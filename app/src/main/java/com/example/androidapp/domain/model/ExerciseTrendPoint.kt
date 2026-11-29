@@ -43,13 +43,15 @@ data class ExerciseTrendPoint(
      */
     val averageMuscleFeel: Double? = null,
     /**
-     * The **worst** joint this session's work reported, whichever it was (ROADMAP N63).
+     * The mean of each exercise's **worst** joint that session, as a level rank, or null (ROADMAP N63, N381).
      *
      * Kept beside [jointPainBySite] rather than replaced by it: this is the one number that says "this
      * session hurt", and the sites say *where*. Averaging the two sides of a knee into one figure is
      * exactly what N130 fixed, and dropping the overall figure would lose the question it still answers.
+     * The mean is over the exercises rather than over their joints — a knee that ached through three
+     * movements is one sore knee — and the rank rather than the level is what lets a family's two
+     * movements average at all, for [averageMuscleFeel]'s reason.
      */
-    /** The worst level's rank among this session's joints, or null (ROADMAP N63, N381). */
     val averageJointPain: Double? = null,
     /**
      * Each joint site's own worst level in this session as a rank, keyed by [jointSiteKey] (N130, N381).
