@@ -304,7 +304,7 @@ class ProgramEditorViewModelTest {
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
 
-        assertThat(viewModel.replaceUndo.value?.outcome?.oldTemplateExerciseId).isEqualTo("old")
+        assertThat(viewModel.replaceUndo.value?.oldTemplateExerciseId).isEqualTo("old")
 
         viewModel.onUndoReplace()
         advanceUntilIdle()

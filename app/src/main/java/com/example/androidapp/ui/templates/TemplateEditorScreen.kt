@@ -28,7 +28,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -57,6 +56,7 @@ import com.example.androidapp.domain.model.WorkoutTemplate
 import com.example.androidapp.domain.repository.TemplateSetEdit
 import com.example.androidapp.ui.components.AppTextButton
 import com.example.androidapp.ui.components.CenteredMessage
+import com.example.androidapp.ui.components.ReplaceUndoNotice
 import com.example.androidapp.ui.components.TestTags
 import com.example.androidapp.ui.components.TopBarTitle
 import com.example.androidapp.ui.components.WriteOutcome
@@ -202,9 +202,9 @@ fun TemplateEditorScreen(
     val currentOnDismissMessage by rememberUpdatedState(onDismissMessage)
 
     // The replace sheet's result returns here with its undo (N308, decision 3a): the plan edit is this
-    // screen's, so taking it back is too.
+    // screen's, so taking it back is too — through the one notice both editors use (N383).
     ReplaceUndoNotice(
-        replaceUndo = replaceUndo,
+        offered = replaceUndo,
         hostState = snackbarHostState,
         onUndo = onUndoReplace,
         onDismiss = onDismissReplaceUndo,
@@ -276,36 +276,6 @@ private fun TemplateEditorLoading(modifier: Modifier = Modifier) {
         text = stringResource(R.string.templates_loading),
         modifier = modifier,
     )
-}
-
-/**
- * The replace sheet's result, said once with its way back (ROADMAP N308, N378).
- *
- * Its own composable because it is a one-shot: the sentence appears when a replace lands, and the snackbar's
- * own result decides whether *Undo* was taken or the message simply went away — the same two outcomes the
- * program editor reads, for the same reason (decision 3a).
- */
-@Composable
-private fun ReplaceUndoNotice(
-    replaceUndo: ReplaceOutcome?,
-    hostState: SnackbarHostState,
-    onUndo: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val message = stringResource(R.string.program_replace_undo)
-    val action = stringResource(R.string.program_replace_undo_action)
-    val currentUndo by rememberUpdatedState(onUndo)
-    val currentDismiss by rememberUpdatedState(onDismiss)
-    LaunchedEffect(replaceUndo) {
-        if (replaceUndo == null) return@LaunchedEffect
-        val result = hostState.showSnackbar(
-            message = message,
-            actionLabel = action,
-            withDismissAction = true,
-        )
-        if (result == SnackbarResult.ActionPerformed) currentUndo()
-        currentDismiss()
-    }
 }
 
 /** The plan's own *Add exercise*, the screen's one floating action (ROADMAP N3). */

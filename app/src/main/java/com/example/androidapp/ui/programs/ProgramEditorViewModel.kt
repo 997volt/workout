@@ -27,6 +27,7 @@ import com.example.androidapp.domain.model.deloadOf
 import com.example.androidapp.domain.repository.ProgramRepository
 import com.example.androidapp.domain.repository.TemplateRepository
 import com.example.androidapp.platform.DocumentIo
+import com.example.androidapp.ui.components.ReplaceUndoState
 import com.example.androidapp.ui.navigation.ProgramEditor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -141,9 +142,6 @@ data class DeloadUndo(
 /** A replace hand-off waiting for the route to open its sheet (N308). */
 data class ReplaceTarget(val templateId: String, val templateExerciseId: String)
 
-/** The replace the plan screen can take back (N308, decision 4a). */
-data class ReplaceUndo(val outcome: ReplaceOutcome)
-
 /**
  * One program: its name, its ordered slots, and whether it is the active one (ROADMAP P3.3).
  *
@@ -176,11 +174,9 @@ class ProgramEditorViewModel @Inject constructor(
     private val _replaceTarget = MutableStateFlow<ReplaceTarget?>(null)
     val replaceTarget: StateFlow<ReplaceTarget?> = _replaceTarget.asStateFlow()
 
-    /** The replace the snackbar can still undo (N308). */
-    private val _replaceUndo = MutableStateFlow<ReplaceUndo?>(null)
-    val replaceUndo: StateFlow<ReplaceUndo?> = _replaceUndo.asStateFlow()
-
-    private val replaceResult = savedStateHandle.getStateFlow<String?>("replaceOldId", null)
+    /** The replace the snackbar can still undo (N308), held by the one mechanism both editors use (N383). */
+    private val replaceUndoState = ReplaceUndoState(savedStateHandle, viewModelScope)
+    val replaceUndo: StateFlow<ReplaceOutcome?> = replaceUndoState.outcome
 
     init {
         val (templateId, exerciseId) = deloadTarget
@@ -195,17 +191,6 @@ class ProgramEditorViewModel @Inject constructor(
             savedStateHandle.remove<String>("replaceTemplateId")
             savedStateHandle.remove<String>("replaceTemplateExerciseId")
             _replaceTarget.value = ReplaceTarget(replaceTemplate, replaceExercise)
-        }
-        viewModelScope.launch {
-            replaceResult.collect { old ->
-                if (old == null) return@collect
-                val newId = savedStateHandle.get<String>("replaceNewId") ?: return@collect
-                val ids = savedStateHandle.get<ArrayList<String>>("replaceSetIds").orEmpty()
-                savedStateHandle.remove<String>("replaceOldId")
-                savedStateHandle.remove<String>("replaceNewId")
-                savedStateHandle.remove<ArrayList<String>>("replaceSetIds")
-                _replaceUndo.value = ReplaceUndo(ReplaceOutcome(old, newId, ids))
-            }
         }
     }
 
@@ -491,10 +476,10 @@ class ProgramEditorViewModel @Inject constructor(
     }
 
     fun onUndoReplace() {
-        val undo = _replaceUndo.value ?: return
-        _replaceUndo.value = null
+        val undo = replaceUndoState.outcome.value ?: return
+        replaceUndoState.clear()
         viewModelScope.launch {
-            when (val read = templateRepository.undoReplaceExercise(undo.outcome)) {
+            when (val read = templateRepository.undoReplaceExercise(undo)) {
                 is DataResult.Success -> stallRefresh.update { it + 1 }
                 is DataResult.Failure -> error.value = read.error
             }
@@ -502,7 +487,7 @@ class ProgramEditorViewModel @Inject constructor(
     }
 
     fun onReplaceUndoShown() {
-        _replaceUndo.value = null
+        replaceUndoState.clear()
     }
 
     /** The card's "Deload this lift" (N307): read the plan, then ask. */

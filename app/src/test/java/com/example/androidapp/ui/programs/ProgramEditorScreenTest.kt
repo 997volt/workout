@@ -16,6 +16,7 @@ import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.PlanStall
 import com.example.androidapp.domain.model.ProgramKind
 import com.example.androidapp.domain.model.ProgramSlot
+import com.example.androidapp.domain.model.ReplaceOutcome
 import com.example.androidapp.domain.model.SetType
 import com.example.androidapp.domain.model.TemplateExercise
 import com.example.androidapp.domain.model.TemplateSet
@@ -72,7 +73,7 @@ class ProgramEditorScreenTest {
         onUndoDeload: () -> Unit = {},
         onDismissDeloadUndo: () -> Unit = {},
         onReplaceLift: (String, String) -> Unit = { _, _ -> },
-        replaceUndo: ReplaceUndo? = null,
+        replaceUndo: ReplaceOutcome? = null,
         onUndoReplace: () -> Unit = {},
         onDismissReplaceUndo: () -> Unit = {},
         onAddVolume: (VolumeSuggestion) -> Unit = {},

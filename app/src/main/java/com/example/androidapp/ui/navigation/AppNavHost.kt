@@ -25,6 +25,9 @@ import com.example.androidapp.ui.HousekeepingViewModel
 import com.example.androidapp.ui.adherence.AdherenceRoute
 import com.example.androidapp.ui.components.HousekeepingAlert
 import com.example.androidapp.ui.components.LocalWeightUnit
+import com.example.androidapp.ui.components.REPLACE_NEW_ID
+import com.example.androidapp.ui.components.REPLACE_OLD_ID
+import com.example.androidapp.ui.components.REPLACE_SET_IDS
 import com.example.androidapp.ui.exercises.ExerciseDetailRoute
 import com.example.androidapp.ui.exercises.ExerciseLibraryRoute
 import com.example.androidapp.ui.history.WorkoutDetailRoute
@@ -301,11 +304,12 @@ private fun NavGraphBuilder.workoutDestinations(navController: NavHostController
             onBack = { navController.popBackStack() },
             onBrowse = { navController.navigate(ExercisePicker(replaceFor = route.templateExerciseId)) },
             onReplace = { outcome ->
-                // The parent plan screen owns the undo (decision 3a); the result travels through its handle.
+                // The parent plan screen owns the undo (decision 3a); the result travels through its handle,
+                // under the keys the shared holder reads (N383).
                 val previous = navController.previousBackStackEntry
-                previous?.savedStateHandle?.set("replaceOldId", outcome.oldTemplateExerciseId)
-                previous?.savedStateHandle?.set("replaceNewId", outcome.newTemplateExerciseId)
-                previous?.savedStateHandle?.set("replaceSetIds", ArrayList(outcome.newSetIds))
+                previous?.savedStateHandle?.set(REPLACE_OLD_ID, outcome.oldTemplateExerciseId)
+                previous?.savedStateHandle?.set(REPLACE_NEW_ID, outcome.newTemplateExerciseId)
+                previous?.savedStateHandle?.set(REPLACE_SET_IDS, ArrayList(outcome.newSetIds))
                 navController.popBackStack()
             },
         )

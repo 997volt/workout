@@ -16,6 +16,7 @@ import com.example.androidapp.domain.model.warmUpRampFor
 import com.example.androidapp.domain.repository.SettingsRepository
 import com.example.androidapp.domain.repository.TemplateRepository
 import com.example.androidapp.domain.repository.TemplateSetEdit
+import com.example.androidapp.ui.components.ReplaceUndoState
 import com.example.androidapp.ui.components.WriteOutcome
 import com.example.androidapp.ui.navigation.TemplateEditor
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -105,30 +106,15 @@ class TemplateEditorViewModel @Inject constructor(
     val deleted: StateFlow<Boolean> = _deleted
 
     /**
-     * The replace the snackbar can still undo (ROADMAP N308, opened from here by N378).
+     * The replace the snackbar can still undo (ROADMAP N308, opened from here by N378), held by the one
+     * mechanism both editors use (N383).
      *
      * The sheet is the same one a stalled lift uses, so it leaves the same three ids in this entry's saved
      * state; the plan editor owns the undo for the same reason the program editor does (decision 3a) — the
      * edit is the plan's, and the screen that made it is the one that can take it back.
      */
-    private val _replaceUndo = MutableStateFlow<ReplaceOutcome?>(null)
-    val replaceUndo: StateFlow<ReplaceOutcome?> = _replaceUndo.asStateFlow()
-
-    private val replaceResult = savedStateHandle.getStateFlow<String?>("replaceOldId", null)
-
-    init {
-        viewModelScope.launch {
-            replaceResult.collect { old ->
-                if (old == null) return@collect
-                val newId = savedStateHandle.get<String>("replaceNewId") ?: return@collect
-                val ids = savedStateHandle.get<ArrayList<String>>("replaceSetIds").orEmpty()
-                savedStateHandle.remove<String>("replaceOldId")
-                savedStateHandle.remove<String>("replaceNewId")
-                savedStateHandle.remove<ArrayList<String>>("replaceSetIds")
-                _replaceUndo.value = ReplaceOutcome(old, newId, ids)
-            }
-        }
-    }
+    private val replaceUndoState = ReplaceUndoState(savedStateHandle, viewModelScope)
+    val replaceUndo: StateFlow<ReplaceOutcome?> = replaceUndoState.outcome
 
     /** The version being read, or null (ROADMAP N134). */
     private val _openVersion = MutableStateFlow<TemplateVersionPlan?>(null)
@@ -287,11 +273,10 @@ class TemplateEditorViewModel @Inject constructor(
         }
     }
 
-    /** Puts the removed set back where it was (ROADMAP N90). */
     /** Takes the replace back: the new row and its sets go, the old row comes back (N308, decision 4a). */
     fun onUndoReplace() {
-        val undo = _replaceUndo.value ?: return
-        _replaceUndo.value = null
+        val undo = replaceUndoState.outcome.value ?: return
+        replaceUndoState.clear()
         viewModelScope.launch {
             when (val read = repository.undoReplaceExercise(undo)) {
                 is DataResult.Success -> Unit
@@ -302,9 +287,10 @@ class TemplateEditorViewModel @Inject constructor(
 
     /** The snackbar is gone, with or without its action (N308). */
     fun onReplaceUndoShown() {
-        _replaceUndo.value = null
+        replaceUndoState.clear()
     }
 
+    /** Puts the removed set back where it was (ROADMAP N90). */
     fun onUndoRemoveSet() {
         val set = pendingUndo.value ?: return
         pendingUndo.value = null

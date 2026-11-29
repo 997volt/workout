@@ -67,12 +67,14 @@ import com.example.androidapp.domain.model.PlanStall
 import com.example.androidapp.domain.model.ProgramKind
 import com.example.androidapp.domain.model.ProgramPhases
 import com.example.androidapp.domain.model.ProgramSlot
+import com.example.androidapp.domain.model.ReplaceOutcome
 import com.example.androidapp.domain.model.VolumeSuggestion
 import com.example.androidapp.domain.model.WorkoutProgram
 import com.example.androidapp.domain.model.WorkoutTemplate
 import com.example.androidapp.ui.components.AppTextButton
 import com.example.androidapp.ui.components.CenteredMessage
 import com.example.androidapp.ui.components.MessageSnackbar
+import com.example.androidapp.ui.components.ReplaceUndoNotice
 import com.example.androidapp.ui.components.TestTags
 import com.example.androidapp.ui.components.TopBarTitle
 import com.example.androidapp.ui.components.dataErrorMessage
@@ -227,7 +229,7 @@ fun ProgramEditorScreen(
     onDismissDeloadUndo: () -> Unit,
     /** The card's replace, and the undo the sheet's result leaves on this screen (N308). */
     onReplaceLift: (String, String) -> Unit,
-    replaceUndo: ReplaceUndo?,
+    replaceUndo: ReplaceOutcome?,
     onUndoReplace: () -> Unit,
     onDismissReplaceUndo: () -> Unit,
     onOpenWeeks: () -> Unit,
@@ -301,21 +303,14 @@ fun ProgramEditorScreen(
         )
     }
 
-    // The replace sheet's result returns here with its undo (N308, decision 3a).
-    val replaceUndoMessage = stringResource(R.string.program_replace_undo)
-    val replaceUndoAction = stringResource(R.string.program_replace_undo_action)
-    val currentUndoReplace by rememberUpdatedState(onUndoReplace)
-    val currentDismissReplace by rememberUpdatedState(onDismissReplaceUndo)
-    LaunchedEffect(replaceUndo) {
-        if (replaceUndo == null) return@LaunchedEffect
-        val result = snackbarHostState.showSnackbar(
-            message = replaceUndoMessage,
-            actionLabel = replaceUndoAction,
-            withDismissAction = true,
-        )
-        if (result == SnackbarResult.ActionPerformed) currentUndoReplace()
-        currentDismissReplace()
-    }
+    // The replace sheet's result returns here with its undo (N308, decision 3a), through the one notice
+    // both editors use (N383).
+    ReplaceUndoNotice(
+        offered = replaceUndo,
+        hostState = snackbarHostState,
+        onUndo = onUndoReplace,
+        onDismiss = onDismissReplaceUndo,
+    )
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
