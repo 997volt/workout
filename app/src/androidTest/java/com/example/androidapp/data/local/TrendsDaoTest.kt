@@ -121,6 +121,35 @@ class TrendsDaoTest {
     }
 
     @Test
+    fun everyLevel_isTheRankBothReadsReport() = runTest {
+        // ROADMAP N387: the two SQL CASEs restate `Level.rank`, and the tests above only insert the levels
+        // they happen to need. A level added to the enum would read as *no rating* — a NULL rank, an AVG
+        // that skips it — rather than fail, so every constant is walked here and compared back to the enum.
+        Level.entries.forEachIndexed { index, level ->
+            val sessionId = "session-$index"
+            database.workoutDao().insertSession(session(id = sessionId, startedAt = (index + 1) * 1_000L))
+            exercise(sessionId, "feel-$index", feel = level)
+            joint("feel-$index", Joint.KNEE, Side.LEFT, level, position = 0)
+        }
+
+        val joints = dao.observeJointPainByExercise().first().associateBy { it.sessionExerciseId }
+        val feels = dao.observeFeelTrend(limit = 10).first().associateBy { it.sessionId }
+
+        Level.entries.forEachIndexed { index, level ->
+            assertEquals(
+                "the joint read for $level",
+                level.rank,
+                joints.getValue("feel-$index").jointRank,
+            )
+            assertEquals(
+                "the feel read for $level",
+                level.rank.toDouble(),
+                feels.getValue("session-$index").averageMuscleFeel,
+            )
+        }
+    }
+
+    @Test
     fun theFeelAverage_skipsWhatWasNotRecorded() = runTest {
         val sessionId = "s1"
         database.workoutDao().insertSession(session(id = sessionId, startedAt = 1_000L))
