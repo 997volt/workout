@@ -34,6 +34,7 @@ import com.example.androidapp.domain.model.Equipment
 import com.example.androidapp.domain.model.Exercise
 import com.example.androidapp.domain.model.ExerciseTrendMetric
 import com.example.androidapp.domain.model.Joint
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MovementPattern
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.PlanTarget
@@ -819,6 +820,28 @@ class StatisticsScreenTest {
         )
 
         composeTestRule.onNodeWithTag(TestTags.Statistics.CHART_MIN).assertTextEquals("0")
+    }
+
+    @Test
+    fun aLevelMetric_namesItsAxisEndsInWords() {
+        // N388: the scale read 0 and 3 under the unit "level" — the vocabulary N381 replaced rather than
+        // kept. A recorded value is one of the four levels, so the ends say the words a lifter chose.
+        setScreen(
+            state = StatisticsUiState(
+                isLoading = false,
+                selection = StatisticsSelection(metric = MetricKey.Workout(TrendMetric.MUSCLE_FEEL)),
+                series = MetricSeries(
+                    key = MetricKey.Workout(TrendMetric.MUSCLE_FEEL),
+                    readings = listOf(
+                        MetricReading(Instant.parse("2026-09-01T08:00:00Z"), Level.HIGH.rank.toDouble()),
+                        MetricReading(Instant.parse("2026-09-15T08:00:00Z"), Level.VERY_HIGH.rank.toDouble()),
+                    ),
+                ),
+            ),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.CHART_MIN).assertTextEquals("Low")
+        composeTestRule.onNodeWithTag(TestTags.Statistics.CHART_MAX).assertTextEquals("Very high")
     }
 
     @Test

@@ -161,15 +161,24 @@ enum class MetricUnit(
     },
     LEVEL(R.string.unit_level) {
         /**
-         * A level is a *position*, so a reading is its rank (ROADMAP N381): a whole number on the scale,
-         * and a tenth once it is a mean over a session's exercises — a mean of 2.4 sits between two words,
-         * and rounding it to one would state a level nobody chose.
+         * The level an exact rank names, or the number a mean sits at (ROADMAP N381, N388).
+         *
+         * A recorded reading is a level's own rank, so it reads as its word — the axis ends and every point
+         * in the readings list say *very high*, not 3. A mean over a session's exercises is not a level:
+         * 1.8 sits between two words, and rounding it would state one nobody chose, so it stays a number.
          */
-        override fun format(value: Double): String = value.asTenthsOrWhole()
+        override fun format(value: Double): String = value.asLevelOrNumber()
 
+        /** A rate is a change on the scale rather than a position on it, so it stays a number. */
         override fun formatRate(value: Double): String = value.asTenthsOrWhole()
 
-        override fun parse(text: String): Double? = measure(text) { it }
+        /**
+         * A rank, or a level's own word (ROADMAP N388).
+         *
+         * The goal editor seeds its field from [format], so the word it shows has to be one it can read
+         * back; a number is still accepted for a target between two levels.
+         */
+        override fun parse(text: String): Double? = levelRankOrNull(text) ?: measure(text) { it }
     },
     RATING(R.string.unit_rating) {
         // **Points, because that is what every read produces** (B270). A series divides the stored halves
@@ -258,6 +267,19 @@ private inline fun measure(text: String, convert: (Double) -> Double): Double? =
 /** Finite and not negative: what every stored measurement in this app is. */
 private fun finite(value: Double?): Double? =
     value?.takeIf { it.isFinite() && it >= 0.0 }
+
+/**
+ * The rank an exact value names, or the number when it sits between two levels (ROADMAP N388).
+ *
+ * The label rather than a second vocabulary: the chip in the rating editor and the point on the figure say
+ * the same word. A tenth is kept for a mean, because that is a reading the lifter did not give as a level.
+ */
+private fun Double.asLevelOrNumber(): String =
+    Level.entries.firstOrNull { it.rank.toDouble() == this }?.label ?: asTenthsOrWhole()
+
+/** A level's own word as its rank, or null when [text] is not one (ROADMAP N388). */
+private fun levelRankOrNull(text: String): Double? =
+    Level.entries.firstOrNull { it.label.equals(text.trim(), ignoreCase = true) }?.rank?.toDouble()
 
 /**
  * A typed *signed* measurement in stored units, or null when it is not a number.

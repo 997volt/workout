@@ -71,6 +71,17 @@ class ChartAxisTest {
     }
 
     @Test
+    fun aFixedScale_endsAtItsOwnEndWhenAReadingReachesIt() {
+        // N388: the level axis names its ends in words, which is only true if an end *is* a level. The
+        // padding that keeps a fitted line off the edge pushed a top reading to 3.1 — not one of the four,
+        // so the axis could not say it. A reading past the end still gets its room, as the case above shows.
+        val axis = axisBounds(values = listOf(2.0, 3.0), fromZero = false, fixedRange = 0.0..3.0)
+
+        assertThat(axis.min).isEqualTo(0.0)
+        assertThat(axis.max).isEqualTo(3.0)
+    }
+
+    @Test
     fun aFixedScale_stillHoldsWhenThereIsNothingToDraw() {
         // An empty rating chart should read 1–10 rather than the generic 0–1 used by a metric with no scale.
         val axis = axisBounds(emptyList(), fromZero = false, fixedRange = 1.0..10.0)

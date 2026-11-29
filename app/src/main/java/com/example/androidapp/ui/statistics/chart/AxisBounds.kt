@@ -20,8 +20,8 @@ data class AxisBounds(val min: Double, val max: Double)
  *
  * [fixedRange] is the span a metric never narrows below, in the metric's *display* units: a rating's scale
  * is fixed — 1–10 for RPE, the four levels' ranks for the ratings (N381) — so its axis keeps those ends
- * however tightly the readings cluster. The axis still
- * widens past the range, because a target outside it is a claim the user made and it has to be visible.
+ * whether the readings cluster tightly or reach them. The axis still widens past the range, because a
+ * target outside it is a claim the user made and it has to be visible.
  *
  * Non-finite input is discarded rather than propagated. One `NaN` — from a typed target, say — would
  * otherwise make both ends `NaN`, and `NaN.coerceIn(0f, 1f)` is still `NaN`, so every coordinate on the
@@ -53,10 +53,13 @@ fun axisBounds(
     val pad = if (span == 0.0) 1.0 else span * AXIS_PAD_FRACTION
 
     return when {
-        // A fixed range keeps its own ends, widened only if a reading or a target left them.
+        // A fixed range keeps its own ends: the scale *is* the axis, so a reading on its top level sits on
+        // the top of the figure rather than pushing the axis to 3.1 (N388). Only a reading or a target past
+        // the ends widens it, and then with the room the branch below gives, because that is a value outside
+        // the scale rather than the scale's own end.
         floor != null && ceiling != null -> AxisBounds(
-            min = minOf(floor, lowest),
-            max = maxOf(ceiling, highest + pad),
+            min = if (lowest < floor) lowest - pad else floor,
+            max = if (highest > ceiling) highest + pad else ceiling,
         )
 
         fromZero -> AxisBounds(

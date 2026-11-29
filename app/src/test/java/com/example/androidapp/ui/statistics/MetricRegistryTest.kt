@@ -4,6 +4,7 @@ import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.ExerciseTrendMetric
 import com.example.androidapp.domain.model.JOINT_SITES
 import com.example.androidapp.domain.model.Joint
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.SORE_MUSCLE_GROUPS
 import com.example.androidapp.domain.model.Side
 import com.example.androidapp.domain.model.TapeSite
@@ -304,6 +305,26 @@ class MetricRegistryTest {
         }
         assertThat(MetricRegistry.entryFor(MetricKey.Workout(TrendMetric.RPE)).fromZero).isFalse()
         assertThat(MetricRegistry.entryFor(MetricKey.Body(BodyMetric.WEIGHT)).fromZero).isFalse()
+    }
+
+    @Test
+    fun aLevelReadsAsItsWord_andAMeanStaysANumber() {
+        // N388: a reading on a level series is one of the four words, so the figure and the reading list
+        // say it rather than its rank. A mean over a session's exercises sits between two words, and
+        // rounding it would state a level nobody chose, so it stays a number.
+        val unit = MetricRegistry.entryFor(MetricKey.Workout(TrendMetric.MUSCLE_FEEL)).unit
+
+        Level.entries.forEach { level ->
+            assertThat(unit.format(level.rank.toDouble())).isEqualTo(level.label)
+        }
+        assertThat(unit.format(1.5)).isEqualTo("1.5")
+        assertThat(unit.formatRate(0.5)).isEqualTo("0.5")
+        // The goal editor seeds its field from format, so every word it can show has to parse back.
+        Level.entries.forEach { level ->
+            assertThat(unit.parse(level.label)).isEqualTo(level.rank.toDouble())
+        }
+        assertThat(unit.parse("very high")).isEqualTo(Level.VERY_HIGH.rank.toDouble())
+        assertThat(unit.parse("1.5")).isEqualTo(1.5)
     }
 
     @Test
