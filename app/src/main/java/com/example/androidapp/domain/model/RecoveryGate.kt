@@ -25,10 +25,14 @@ import java.time.temporal.ChronoUnit
  * today's.
  *
  * **The levels replaced four cut points on a 1–10 scale (N381).** A lifter could not say whether a knee was a
- * 3 or a 4, so the old boundary was the code's rather than theirs; a word is a line the lifter can hold. The
- * asymmetry the numbers drew is kept in words — the muscle the lift trains argues against more volume sooner
- * than one it only assists — while the *boundaries* moved to the nearest level, which is what the change is
- * for. Both are stated above rather than derived, so a later re-tune is one constant.
+ * 3 or a 4, so the old boundary was the code's rather than theirs; a word is a line the lifter can hold. Pain
+ * holds from *medium* — the level the old 4 sat in — and owes the finish its deload question at *very high*,
+ * not the *high* the old 7 sat in: asking every *high* would make the question noise. Soreness keeps the
+ * asymmetry the numbers drew — the muscle the lift trains argues against more volume sooner than one it only
+ * assists — and keeping it is why the primary boundary sits a level below the old numbers. A 5 and a 6 both
+ * mapped into *high*, so a faithful map would have given both muscles one line and lost the asymmetry the
+ * numbers had; primary at *medium* and secondary at *high* are the two lines that keep it. Each boundary is
+ * a named constant rather than arithmetic on a level, so a later re-tune is one edit.
  *
  * **Muscle feel is not an input at all.** The rating is *how thoroughly the muscle was worked* (low = barely,
  * very high = fully), not how recovered it is, so it cannot say whether another set is safe or a step is
