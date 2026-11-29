@@ -176,6 +176,11 @@ interface TrendsDao {
      * `jointPainRank` is the exercise's **worst** joint that session (ROADMAP N63), as a level rank
      * (N381) — the per-lift counterpart of the feel read above.
      *
+     * **The alias below is this property's name, and has to be** (B499): Room refuses a missing column
+     * for a non-null field or a primary key, but binds a *nullable* projection field it cannot find as
+     * `null`. A rename on one side alone therefore compiles, migrates and silently empties the series
+     * instead of failing.
+     *
      * The inner subquery takes the *sessions*, not the rows: `LIMIT` on a join would cut
      * a workout in half and silently drop the sets that did not fit the window. It groups by the session
      * and orders by that session's start, so the window is [limit] **sessions** however many of the family's
@@ -191,7 +196,7 @@ interface TrendsDao {
                (
                    SELECT MAX(${RANK_OF_JOINT_LEVEL}) FROM session_exercise_joints j
                    WHERE j.sessionExerciseId = se.id AND j.deletedAt IS NULL
-               ) AS jointPain,
+               ) AS jointPainRank,
                s.weightGrams AS weightGrams,
                s.reps AS reps,
                s.rpeHalves AS rpeHalves,
