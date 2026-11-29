@@ -403,6 +403,88 @@ class StatisticsScreenTest {
     }
 
     @Test
+    fun openingCustom_fromARollingRange_endsOnToday_andLeavesTheStartToPick() {
+        // N379: "since August" is the window a lifter asks for, so the end is the day they already know.
+        val today = LocalDate.of(2026, 10, 5)
+        setScreen(
+            state = StatisticsUiState(
+                isLoading = false,
+                range = StatisticsRange(RangeKind.LAST_MONTH),
+                today = today,
+                series = series,
+            ),
+        )
+
+        openCustomRange()
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.CUSTOM_FROM)
+            .assertTextContains(noDateLabel(), substring = true)
+        // Read from the state's own day, not from the clock the test runs on.
+        composeTestRule.onNodeWithTag(TestTags.Statistics.CUSTOM_TO)
+            .assertTextContains("Oct 5, 2026", substring = true)
+        composeTestRule.onNodeWithTag(TestTags.Statistics.CUSTOM_APPLY).assertIsNotEnabled()
+    }
+
+    @Test
+    fun openingCustom_keepsAStoredStart() {
+        // Reopening a window edits it rather than starting over: only the end is pre-filled.
+        setScreen(
+            state = StatisticsUiState(
+                isLoading = false,
+                range = StatisticsRange(
+                    kind = RangeKind.CUSTOM,
+                    from = LocalDate.of(2026, 1, 10),
+                    to = LocalDate.of(2026, 3, 20),
+                ),
+                today = LocalDate.of(2026, 10, 5),
+                series = series,
+            ),
+        )
+
+        openCustomRange()
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.CUSTOM_FROM)
+            .assertTextContains("Jan 10, 2026", substring = true)
+    }
+
+    @Test
+    fun aStartAfterToday_holdsApplyAndSaysWhichEndToMove() {
+        // The kept start can be in the future — a window chosen ahead, or a clock that moved back — and then
+        // the pre-filled end makes the pair reversed. The shared dialog's rule is the answer (N332).
+        val today = LocalDate.of(2026, 10, 5)
+        setScreen(
+            state = StatisticsUiState(
+                isLoading = false,
+                range = StatisticsRange(
+                    kind = RangeKind.CUSTOM,
+                    from = today.plusDays(2),
+                    to = today.plusDays(9),
+                ),
+                today = today,
+                series = series,
+            ),
+        )
+
+        openCustomRange()
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.CUSTOM_APPLY).assertIsNotEnabled()
+        composeTestRule.onNodeWithText(orderRule()).assertExists()
+    }
+
+    /** Opens the More menu and takes Custom, the way the range row is driven in the tests above. */
+    private fun openCustomRange() {
+        composeTestRule.onNodeWithTag(TestTags.Statistics.RANGE_MORE).performClick()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.range(RangeKind.CUSTOM.name)).performClick()
+    }
+
+    private fun noDateLabel(): String =
+        ApplicationProvider.getApplicationContext<Context>()
+            .getString(R.string.statistics_custom_no_date)
+
+    private fun orderRule(): String =
+        ApplicationProvider.getApplicationContext<Context>().getString(R.string.custom_range_order)
+
+    @Test
     fun theOpenCustomRangeDialog_andItsPickedFromDate_surviveAStateRestore() {
         // B465/N323: the open flag and both picked dates were plain remember, so a rotation closed the
         // question and lost a half-chosen window. This half picks From; the other test picks To.
@@ -457,6 +539,9 @@ class StatisticsScreenTest {
                             from = java.time.LocalDate.of(2026, 1, 10),
                             to = java.time.LocalDate.of(2026, 3, 20),
                         ),
+                        // The end opens on today (N379), and the picker opens on the month of the day it
+                        // starts from — so the day this test chooses has to be visible from here.
+                        today = java.time.LocalDate.of(2026, 3, 20),
                         series = series,
                     ),
                     onSelectRange = {},

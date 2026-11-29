@@ -33,16 +33,6 @@ Three changes asked for after using the plan editor and Statistics.
   the family is shown before Browse, Browse reaches a movement outside the family, the kept sets and
   targets are the N308 rule, and the undo restores the old row.
 
-- **N379 — Statistics' custom range opens with To = today.** Choosing the custom range in Statistics
-  starts with **To already on today's date**, so the common "since X" window needs one pick rather than
-  two; **From** keeps the range's current start when it has one and is empty otherwise. Today comes from
-  the same source the range windows already use — the statistics ViewModel's `TimeSource` today, passed
-  to the dialog — not a second clock inside the composable. When the kept From is after today, the shared
-  dialog's order rule holds Apply and says which end to move (N35, N332). The block export's custom range
-  is not Statistics and keeps its blank ends. **Tests**: opening Custom from a rolling range shows From
-  empty and To today; a stored From is kept; a From after today is refused; the export dialog is
-  unchanged.
-
 - **N380 — A favourite series cannot also be in Latest.** The Latest row draws the recent selections
   **minus** the ones already in Favourites, using the same `StatisticsSelection` identity the pin stores,
   so one series has one home and the same chip cannot sit in both rows. The stored recents are filtered,

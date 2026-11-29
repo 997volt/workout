@@ -907,6 +907,12 @@ the rule; that one argues it.
   thumb reaches for stay out; six months, a year, all time and custom sit behind one *More* control, which takes
   the active range's own name while it is chosen — a window must never be selected and unsaid. Custom still asks
   its dates before it applies, because an unbounded window makes a chart look broken rather than empty.
+  **Its end opens on today** (N379): "since August" is the window a lifter asks for, so the day it runs to is
+  pre-filled and only the start is left to pick; a range that already had a start keeps it, and a start after
+  today holds Apply and says which end to move (N332). Today is the statistics ViewModel's `TimeSource` day,
+  carried in the state rather than read in the composable — the chart behind the dialog was windowed by that
+  clock, and a second one could disagree with it around midnight. The block export's own custom range is not
+  Statistics and keeps both ends blank.
 
 - **The figure's height is the screen's, and its scale sits beside it** (N196). The chart component drew at one
   fixed height because every caller until statistics was a sparkline in a card; statistics' subject *is* the

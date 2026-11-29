@@ -95,6 +95,15 @@ internal fun StatisticsSelection.recentTag(): String =
 data class StatisticsUiState(
     val isLoading: Boolean = true,
     val range: StatisticsRange = StatisticsRange(),
+    /**
+     * Today, as the ViewModel's [com.example.androidapp.domain.TimeSource] states it (ROADMAP N379).
+     *
+     * The custom-range dialog opens its end on this day, and it must be the same clock the range windows
+     * are measured against — a second `LocalDate.now()` inside a composable is a reading that can disagree
+     * with the chart behind it. Defaulted only for the tests that do not exercise dates: the ViewModel
+     * always states it.
+     */
+    val today: LocalDate = LocalDate.now(),
     val selection: StatisticsSelection = StatisticsSelection(),
     /**
      * The series read most recently, newest first, at most three (N212).
@@ -497,6 +506,7 @@ class StatisticsViewModel @Inject constructor(
                 StatisticsUiState(
                     isLoading = false,
                     range = sources.range,
+                    today = today(),
                     selection = sources.selection,
                     recentSeries = sources.recentSeries,
                     error = readFailure,
@@ -531,6 +541,7 @@ class StatisticsViewModel @Inject constructor(
                 StatisticsUiState(
                     isLoading = false,
                     range = sources.range,
+                    today = today(),
                     selection = sources.selection,
                     recentSeries = sources.recentSeries,
                     favouriteSeries = sources.favouriteSeries,

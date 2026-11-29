@@ -29,6 +29,10 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   muscle holds the extra set from *medium* and a sore secondary from *high*. The block export's
   `sore_score`/`joint_score` columns become `sore_level`/`joint_level` and carry the level's name, and each
   statistics series plots the level's rank on a four-point axis.
+- **Statistics' custom range opens with its end on today** (N379). Choosing Custom starts with *To* on the
+  statistics clock's today and *From* empty unless the range already had a start, so the usual "since August"
+  window is one pick rather than two; a start after today holds Apply and says which end to move. The block
+  export's custom range is not Statistics and keeps both ends blank.
 
 ## [2.35] — 2026-11-28 (versionCode 56)
 

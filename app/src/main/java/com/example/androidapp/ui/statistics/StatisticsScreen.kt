@@ -63,6 +63,7 @@ import com.example.androidapp.ui.components.dataErrorMessage
 import com.example.androidapp.ui.history.HistoryFormat
 import com.example.androidapp.ui.statistics.chart.SeriesChart
 import com.example.androidapp.ui.theme.EyebrowStyle
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
 
@@ -142,6 +143,7 @@ fun StatisticsScreen(
     if (choosingDates) {
         StatisticsCustomRange(
             initial = state.range,
+            today = state.today,
             onDismiss = { choosingDates = false },
             onSelectRange = onSelectRange,
         )
@@ -655,14 +657,22 @@ private fun ReadingRow(label: String, value: String, testTag: String) {
 }
 
 /**
- * The custom window, on the shared two-date dialog (ROADMAP N35, N332).
+ * The custom window, on the shared two-date dialog (ROADMAP N35, N332, N379).
  *
  * The dialog itself is shared with the block export: the same two calendars, the same refusal of a reversed
  * or half-chosen window. Only the strings and tags are Statistics'.
+ *
+ * **The end opens on today** (N379): "since August" is the window a lifter asks for, so the day that window
+ * runs to is the one they already know, and only the start is left to pick. It is [today] from the
+ * ViewModel's own clock, not a reading taken here — the chart behind the dialog was windowed by that clock,
+ * and a second one could disagree with it by a day around midnight. The kept start is the range's own, so
+ * reopening a window edits it rather than starting over; when that start is after today the shared order
+ * rule holds Apply and says which end to move.
  */
 @Composable
 private fun StatisticsCustomRange(
     initial: StatisticsRange,
+    today: LocalDate,
     onDismiss: () -> Unit,
     onSelectRange: (StatisticsRange) -> Unit,
 ) {
@@ -676,7 +686,7 @@ private fun StatisticsCustomRange(
             HistoryFormat.date(date.atStartOfDay(ZoneOffset.UTC).toInstant(), zone = ZoneOffset.UTC)
         },
         initialFrom = initial.from,
-        initialTo = initial.to,
+        initialTo = today,
         fromTestTag = TestTags.Statistics.CUSTOM_FROM,
         toTestTag = TestTags.Statistics.CUSTOM_TO,
         applyTestTag = TestTags.Statistics.CUSTOM_APPLY,
