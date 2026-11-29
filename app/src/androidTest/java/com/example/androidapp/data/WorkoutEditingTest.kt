@@ -440,7 +440,7 @@ class WorkoutEditingTest {
 
         assertTrue(result is DataResult.Success)
         val stored = repository.observeSessionExercises(sessionId).first().single()
-        assertEquals(8, stored.muscleFeel)
+        assertEquals(Level.VERY_HIGH, stored.muscleFeel)
         // Left and right are two rows with their own scores (ROADMAP N63), in pick order.
         assertEquals(
             listOf(
@@ -474,7 +474,7 @@ class WorkoutEditingTest {
 
             assertTrue(result is DataResult.Failure)
             val stored = repository.observeSessionExercises(sessionId).first().single()
-            assertEquals("the old rating stays", 8, stored.muscleFeel)
+            assertEquals("the old rating stays", Level.VERY_HIGH, stored.muscleFeel)
             assertEquals(
                 "and the old list is not left hidden",
                 listOf(JointPain(Joint.KNEE, Side.LEFT, Level.HIGH)),
@@ -529,38 +529,6 @@ class WorkoutEditingTest {
     }
 
     @Test
-    fun aRatingOutsideTheScale_isRefused_withoutTouchingTheExercise() = runTest {
-        val sessionId = seedOpenWorkoutWithASet()
-
-        val result = repository.rateExercise("se1", muscleFeel = Level.VERY_HIGH, joints = emptyList())
-
-        assertTrue((result as DataResult.Failure).error is DataError.Invalid)
-        assertNull(
-            "a refused write must leave the exercise unrated",
-            database.workoutDao().observeSessionExerciseDetails(sessionId).first().single().muscleFeel,
-        )
-    }
-
-    @Test
-    fun aJointScoreOutsideTheScale_isRefused_beforeAnythingIsWritten() = runTest {
-        // N63: the picked list carries its own scores, so the one validator covers them too — and it
-        // runs before the muscle feel is stored, so a bad list cannot leave half a rating.
-        val sessionId = seedOpenWorkoutWithASet()
-
-        val result = repository.rateExercise(
-            "se1",
-            muscleFeel = Level.VERY_HIGH,
-            joints = listOf(JointPain(Joint.KNEE, Side.LEFT, Level.VERY_HIGH)),
-        )
-
-        assertTrue((result as DataResult.Failure).error is DataError.Invalid)
-        assertNull(
-            "nothing is written when a joint score is off the scale",
-            database.workoutDao().observeSessionExerciseDetails(sessionId).first().single().muscleFeel,
-        )
-    }
-
-    @Test
     fun aWorkoutComment_isStored_andABlankOneClearsIt() = runTest {
         val sessionId = seedOpenWorkoutWithASet()
 
@@ -595,7 +563,7 @@ class WorkoutEditingTest {
 
         // Reopening is for fixing a mis-tap; it must not wipe how it felt.
         val stored = repository.observeSessionExercises(sessionId).first().single()
-        assertEquals(8, stored.muscleFeel)
+        assertEquals(Level.VERY_HIGH, stored.muscleFeel)
         assertEquals(listOf(JointPain(Joint.KNEE, Side.LEFT, Level.LOW)), stored.joints)
     }
 

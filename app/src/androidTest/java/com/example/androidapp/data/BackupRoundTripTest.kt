@@ -132,7 +132,7 @@ class BackupRoundTripTest {
 
         // The muscle feel survives the restore.
         val exercise = database.backupDao().allSessionExercises().single()
-        assertEquals(8, exercise.muscleFeel)
+        assertEquals(Level.VERY_HIGH, exercise.muscleFeel)
     }
 
     @Test

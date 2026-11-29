@@ -204,24 +204,6 @@ class MeasurementRepositoryTest {
     }
 
     @Test
-    fun aSoreScoreOffTheScale_isRefused_andNothingIsWritten() = runTest {
-        val failure = repository.save(
-            entry(
-                at = localHour(8),
-                weightGrams = 82_000L,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
-            ),
-        ) as DataResult.Failure
-
-        assertTrue(failure.error is DataError.Invalid)
-        assertEquals(
-            "a refused save must not write the entry either",
-            emptyList<BodyMeasurement>(),
-            repository.observeAll().first(),
-        )
-    }
-
-    @Test
     fun deleting_removesItFromTheList() = runTest {
         repository.save(entry(at = localHour(8), weightGrams = 82_000L))
         val saved = repository.observeAll().first().single()

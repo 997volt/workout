@@ -1,11 +1,10 @@
 package com.example.androidapp.data.local
 
 import androidx.room.Room
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MeasurementKind
-import com.example.androidapp.domain.model.MuscleGroup
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -118,31 +117,40 @@ class MeasurementMigrationTest {
 
         assertEquals(
             "the table the daily record's soreness lands in is created empty",
-            emptyList<String>(),
-            database.measurementSoreMuscleDao().allForBackup().map { it.id },
+            0,
+            soreRowCount(db),
         )
 
-        database.measurementSoreMuscleDao().insertAll(
-            listOf(
-                MeasurementSoreMuscleEntity(
-                    id = "s1",
-                    measurementId = "m1",
-                    muscle = MuscleGroup.QUADS,
-                    severity = Level.VERY_HIGH,
-                    position = 0,
-                    createdAt = 1,
-                    updatedAt = 1,
-                    deletedAt = null,
-                ),
-            ),
+        // Read it as the shape this migration builds, not as today's entity: the table is version 3's
+        // here, and N381's rebuild of it belongs to the rest of the chain rather than to this one step.
+        db.execSQL(
+            "INSERT INTO measurement_sore_muscles " +
+                "(id, measurementId, muscle, score, position, createdAt, updatedAt) " +
+                "VALUES ('s1', 'm1', 'QUADS', 8, 0, 1, 1)",
         )
 
+        assertEquals("the row it holds is readable", 1, soreRowCount(db))
         assertEquals(
-            "and its foreign key points at a record the migration wrote",
-            listOf("s1"),
-            database.measurementSoreMuscleDao().allForBackup().map { it.id },
+            "and its foreign key points at the record the migration wrote",
+            listOf("measurements"),
+            soreTableReferences(db),
         )
     }
+
+    /** How many sore rows the migrated, version-3 table holds. */
+    private fun soreRowCount(db: SupportSQLiteDatabase): Int =
+        db.query("SELECT COUNT(*) FROM measurement_sore_muscles").use { cursor ->
+            if (cursor.moveToFirst()) cursor.getInt(0) else -1
+        }
+
+    /** The tables the sore table's foreign keys name. */
+    private fun soreTableReferences(db: SupportSQLiteDatabase): List<String> =
+        db.query("PRAGMA foreign_key_list(measurement_sore_muscles)").use { cursor ->
+            buildList {
+                val table = cursor.getColumnIndexOrThrow("table")
+                while (cursor.moveToNext()) add(cursor.getString(table))
+            }
+        }
 
     /**
      * A schema-2 store with the two tables this migration touches rewound to their old shape.

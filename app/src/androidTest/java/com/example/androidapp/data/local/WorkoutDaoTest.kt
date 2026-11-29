@@ -243,7 +243,7 @@ class WorkoutDaoTest {
             dao.setSessionExerciseRating(id = rowId, muscleFeel = Level.VERY_HIGH, at = 5_000L),
         )
         val rated = dao.observeSessionExerciseDetails(session.id).first().single()
-        assertEquals(8, rated.muscleFeel)
+        assertEquals(Level.VERY_HIGH, rated.muscleFeel)
 
         // Null clears, because from the detail's editor the field is the state.
         assertEquals(
