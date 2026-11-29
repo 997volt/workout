@@ -44,6 +44,14 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   undo — with the plan editor as its parent, so the undo lands there. Replacing with the movement already on
   the row is not offered, a movement with no family offers Browse alone, and because the template editor has
   no program in scope the sharing line names every program that schedules the plan.
+- **A level reading says its level, not its rank** (N388). N381 replaced the three ratings' numbers with
+  four words, and then the figure printed the rank back as a number: the axis said 0, 1.5 and 3, a recorded
+  reading said "2", and the unit label "level" did not restore the meaning. An exact rank now reads as its
+  level — the axis ends say *Low* and *Very high*, a reading says *High* — while a mean over a session's
+  exercises stays a number (`1.8` sits between two words and rounding it would state one nobody chose) and
+  a rate stays numeric. The goal field seeds and accepts the same words, so a target shown as *High* can be
+  saved unchanged. The axis no longer pads a fixed scale past its own ceiling, which is what had made the
+  top of a level chart 3.1 — not a level, so not nameable.
 
 ### Fixed
 
@@ -53,6 +61,23 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   stacked over it. A **bar** still starts at zero — its length is the quantity — but a **line** now follows
   its readings, the axis labels stating the values. Plans that ask for the same weight are one line,
   named together under the figure, instead of a line each; plans at different weights stay separate lines.
+- **The per-lift joint pain series is back** (B499). N381 renamed the trend projection's index to
+  `jointPainRank` and left the query's alias as `jointPain`. Room refuses a missing column only for a
+  non-null field or a primary key, and binds a nullable projection field it cannot find as `null` — so the
+  query compiled, the migration passed and every exercise's point carried no worst joint. The lift's *Joint
+  pain* series was blank, while the workout-level series and the per-site series were unaffected. The alias
+  is the property's name again, and the query says the two have to move together.
+- **The review's cleanups: one replace undo, and the words the levels changed** (N383–N387). The replace
+  sheet's result had two implementations, one per editor, already holding different types; one holder and
+  one snackbar notice now serve both, and the saved-state keys are named once where the nav host and the
+  editors all read them. The `onUndoRemoveSet` KDoc that had been left over `onUndoReplace` is back on the
+  function it describes. The trend point's joint average carried two KDoc blocks, so the older argument was
+  an orphan; they are one block now, and it says the value is a mean over the exercises rather than "the
+  worst joint". The entity, database, trend and string comments that still said "score" after the levels
+  landed say "level", and the recovery gate's account of its own boundaries now states what actually moved
+  (the sore primary line was pulled down a level on purpose, because a 5 and a 6 both mapped into *high*).
+  The DAO's two level-rank `CASE` tables are pinned to `Level.entries` by an instrumented test, so a level
+  added later fails rather than reading as no rating.
 
 ## [2.35] — 2026-11-28 (versionCode 56)
 
