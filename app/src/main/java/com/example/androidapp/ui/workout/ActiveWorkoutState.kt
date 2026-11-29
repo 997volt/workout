@@ -186,7 +186,7 @@ data class SessionExerciseRow(
      * is hidden, its sets are dimmed and not editable, and Reopen restores both.
      */
     val isFinished: Boolean = false,
-    /** How well the target muscle was worked, 1–10, or null (ROADMAP N8). */
+    /** How well the target muscle was worked, as one of four levels, or null (ROADMAP N8, N381). */
     val muscleFeel: Level? = null,
     /**
      * The joints that hurt, each with its side and its own score (ROADMAP N63).

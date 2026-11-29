@@ -18,8 +18,9 @@ data class AxisBounds(val min: Double, val max: Double)
  * where every reading is equal gets a range anyway rather than collapsing — except when the axis starts at
  * zero, where the top is the reading itself plus the same padding and the bottom is zero by definition.
  *
- * [fixedRange] is the span a metric never narrows below, in the metric's *display* units: a rating is
- * definitionally 1–10, so its axis keeps those ends however tightly the readings cluster. The axis still
+ * [fixedRange] is the span a metric never narrows below, in the metric's *display* units: a rating's scale
+ * is fixed — 1–10 for RPE, the four levels' ranks for the ratings (N381) — so its axis keeps those ends
+ * however tightly the readings cluster. The axis still
  * widens past the range, because a target outside it is a claim the user made and it has to be visible.
  *
  * Non-finite input is discarded rather than propagated. One `NaN` — from a typed target, say — would
@@ -43,7 +44,8 @@ fun axisBounds(
     val floor = fixedRange?.start
     val ceiling = fixedRange?.endInclusive
     if (lowest == null || highest == null) {
-        // Nothing drawable: a fixed scale still holds, so an empty rating chart reads 1–10 rather than 0–1.
+        // Nothing drawable: a fixed scale still holds, so an empty rating chart reads its ends rather
+        // than 0–1.
         return if (floor != null && ceiling != null) AxisBounds(floor, ceiling) else AxisBounds(0.0, 1.0)
     }
 

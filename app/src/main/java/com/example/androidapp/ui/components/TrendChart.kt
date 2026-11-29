@@ -262,8 +262,6 @@ private class TrendAxis(private val min: Double, private val max: Double) {
         if (max - min == 0.0) MID_AXIS else ((value - min) / (max - min)).coerceIn(0.0, 1.0)
 }
 
-/** The 1–10 rating axis: fixed, so the three ratings read against each other. */
-
 /** The chart's ink, in pixels: it is a fixed-size glyph, not a responsive layout. */
 private const val GRID_STROKE_PX = 1f
 private const val LINE_STROKE_PX = 3f

@@ -95,7 +95,7 @@ data class HistoryExercise(
     /** This exercise's own display unit, or null to follow the app setting (ROADMAP N64). */
     val weightUnit: WeightUnit? = null,
     val sets: List<HistorySet>,
-    /** How well the target muscle was worked, 1–10, or null (ROADMAP N8). */
+    /** How well the target muscle was worked, as one of four levels, or null (ROADMAP N8, N381). */
     val muscleFeel: Level? = null,
     /** The joints that hurt, each with its side and own score (ROADMAP N63), or empty. */
     val joints: List<JointPain> = emptyList(),
