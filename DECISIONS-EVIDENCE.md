@@ -3121,3 +3121,30 @@ does for the program editor, and the plan screen — not the sheet — offers th
 ones pin the *entry point*: the row's ⋮ offers Replace and names its row; the family is drawn above Browse and
 Browse is how past it; a movement with no family gets Browse alone; the template entry asks the sharing read
 for every program; and the sheet's three ids, arriving at the plan, become an undo that calls the repository.
+
+## B498
+
+"Heaviest set" drew a flat band of lines across the top of the figure, and the figure looked smaller than
+the screen it was on.
+
+**Reproduced, not guessed.** A Robolectric render of the card at 360 × 260 dp with a week of 100 → 107.5 kg
+readings and four plan targets put the whole series in a band about a tenth of the height, with four dashed
+plan lines over it (two of them the same 105 kg), plus the average, the trailing mean and the fitted trend —
+nine horizontal lines, of which the data was one. The axis read 0 … 112.5 kg.
+
+**Two rules, each right where it came from and wrong where it landed.** N38's "a load is drawn from zero"
+was argued for a quantity whose *length* is the value, and it had been attached to `isLoad`, which also
+covers heaviest set, estimated 1RM and assistance — all lines. N39's "one line per plan" is right when two
+plans differ and was drawing the same line twice when they did not; the legend repeated the value with it.
+
+**What changed, and why it is not a heuristic.** The axis rule is now derived from the one predicate that
+decides bars, so a metric cannot be a bar without starting at zero or a line without following its readings.
+The bodyweight chart already worked this way — the app was drawing a 100 kg body and a 100 kg squat with two
+different axis policies depending only on which screen asked. A "zero unless the readings are compact
+enough" rule was rejected: the same series would change axis as the window moved, and the number at the top
+of the chart would stop meaning one thing.
+
+**What the tests hold.** `ChartOverlayTest` asserts that a 100 → 107.5 kg heaviest-set series uses more than
+half the axis, that a volume series still starts at zero, and that three plans at two weights draw two lines
+naming three plans. The registry's own test asserts the derivation, so an edit that makes a bar a line — or
+vice versa — fails there rather than on a device.

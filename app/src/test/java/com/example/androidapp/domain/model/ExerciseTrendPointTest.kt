@@ -279,15 +279,6 @@ class ExerciseTrendPointTest {
     }
 
     @Test
-    fun theLoadAxis_startsAtZero_whileTheRatingAxisDoesNot() {
-        // A kilogram is a quantity, so its chart runs from zero; a rating is a position on
-        // the level scale (N381), and drawing it from zero would flatten every real difference.
-        assertEquals(false, ExerciseTrendMetric.RPE.isLoad)
-        assertEquals(true, ExerciseTrendMetric.HEAVIEST_SET.isLoad)
-        assertEquals(true, ExerciseTrendMetric.ASSISTANCE.isLoad)
-    }
-
-    @Test
     fun onlyAssistance_saysLowerIsBetter() {
         assertEquals(false, ExerciseTrendMetric.ASSISTANCE.higherIsBetter)
         assertEquals(true, ExerciseTrendMetric.HEAVIEST_SET.higherIsBetter)

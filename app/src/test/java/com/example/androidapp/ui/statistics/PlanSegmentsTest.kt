@@ -41,7 +41,7 @@ class PlanSegmentsTest {
         assertThat(segments.single().fromX).isEqualTo(0f)
         assertThat(segments.single().toX).isEqualTo(1f)
         assertThat(segments.single().value).isEqualTo(100_000.0)
-        assertThat(segments.single().planName).isEqualTo("Push day")
+        assertThat(segments.single().planNames).containsExactly("Push day")
     }
 
     @Test
@@ -52,7 +52,23 @@ class PlanSegmentsTest {
             MetricKey.Exercise(ExerciseTrendMetric.HEAVIEST_SET),
         )
 
-        assertThat(segments.map { it.planName }).containsExactly("Push day", "Heavy day")
+        assertThat(segments.map { it.planNames.single() }).containsExactly("Push day", "Heavy day")
+    }
+
+    @Test
+    fun twoPlansAtTheSameLevel_drawOneLine_namingBoth() {
+        // N382: identical prescriptions drew on top of each other and were named twice, which is how a
+        // lifter with a few programs saw "a lot of horizontal lines" where there was one level.
+        val segments = planSegments(
+            series,
+            listOf(plan("Push day", 100_000L), plan("Upper A", 100_000L), plan("Heavy day", 85_000L)),
+            MetricKey.Exercise(ExerciseTrendMetric.HEAVIEST_SET),
+        )
+
+        assertThat(segments).hasSize(2)
+        assertThat(segments.first { it.value == 100_000.0 }.planNames)
+            .containsExactly("Push day", "Upper A")
+        assertThat(segments.first { it.value == 85_000.0 }.planNames).containsExactly("Heavy day")
     }
 
     @Test

@@ -222,12 +222,14 @@ data class ChartSegment(
     val toX: Float,
     val value: Double,
     /**
-     * The plan this line is the target of, or null when it is the lifter's own goal (ROADMAP N39).
+     * The plans this line is the target of, or empty when it is the lifter's own goal (ROADMAP N39).
      *
      * A chart can carry both, and they mean different things — "what you asked yourself for" and "what your
-     * plan asks you for" — so the two are drawn differently and the plan is named under the chart.
+     * plans ask you for" — so the two are drawn differently and the plans are named under the chart. A list
+     * rather than one name: several plans can prescribe the same level, and drawing one line per plan put a
+     * stack of identical lines on the figure (N382).
      */
-    val planName: String? = null,
+    val planNames: List<String> = emptyList(),
 )
 
 /** Thinner than the data, because a fitted line is a summary rather than a measurement. */
@@ -362,7 +364,7 @@ private fun DrawScope.drawReferenceLines(
     goals.forEach { segment ->
         // A plan's target is **dashed** where the lifter's own goal is **dotted** (N39): two lines that mean
         // different things must not be drawn the same, and the plan is named under the chart as well.
-        val fromPlan = segment.planName != null
+        val fromPlan = segment.planNames.isNotEmpty()
         drawLine(
             color = if (fromPlan) planColor else color,
             start = Offset(segment.fromX * size.width, y(segment.value)),

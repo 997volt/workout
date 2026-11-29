@@ -23,8 +23,13 @@ internal data class ChartOverlay(
     val fittedLine: ChartLine?,
     /** One line per goal period, and one per plan that prescribes the lift (ROADMAP N137, N39). */
     val goals: List<ChartSegment>,
-    /** The plans drawn, named, so the line under the chart can say which is which (ROADMAP N39). */
-    val planLevels: List<Pair<String, Double>>,
+    /**
+     * The levels the plans draw, with every plan that asks for each (ROADMAP N39, N382).
+     *
+     * Grouped by level for the reason the drawing is: one line, and the line under the chart names all the
+     * plans that asked for it rather than repeating one value per plan.
+     */
+    val planLevels: List<Pair<List<String>, Double>>,
     val axis: AxisBounds,
 )
 
@@ -66,7 +71,7 @@ internal fun chartOverlay(
         mean = mean,
         fittedLine = fittedLine,
         goals = goals,
-        planLevels = planSegments.mapNotNull { segment -> segment.planName?.let { it to segment.value } },
+        planLevels = planSegments.map { it.planNames to it.value },
         axis = axisBounds(
             recorded + listOfNotNull(endAt(0.0), endAt(1.0)),
             fromZero = metric.fromZero,

@@ -462,19 +462,26 @@ private fun exerciseEntry(metric: ExerciseTrendMetric): MetricEntry {
 
         else -> MetricUnit.KILOGRAMS
     }
+    // Counting is what bars are for: a volume or a rep count is a quantity, not a position on a scale.
+    // Stated once, because the axis rule below is derived from it rather than restated beside it.
+    val bars = metric == ExerciseTrendMetric.VOLUME || metric == ExerciseTrendMetric.TOTAL_REPS
     return MetricEntry(
         key = MetricKey.Exercise(metric),
         group = MetricGroup.EXERCISE,
         labelRes = metric.labelRes(),
         unit = unit,
-        // Counting is what bars are for: a volume or a rep count is a quantity, not a position on a scale.
-        isBars = metric == ExerciseTrendMetric.VOLUME || metric == ExerciseTrendMetric.TOTAL_REPS,
+        isBars = bars,
         // A rating keeps the scale's ends; a load does not have ends to keep (ROADMAP N39).
         fixedRange = scaleOf(unit),
         // The direction the app already knows (ROADMAP N17), plus pain, which works the same way.
         higherIsBetter = metric.higherIsBetter,
-        // A load starts at zero; a rating does not (ROADMAP N17, N38).
-        fromZero = metric.isLoad,
+        // A **bar** starts at zero, because its length is the quantity and a truncated baseline would
+        // misstate the magnitude while looking zero-based. A **line** follows its readings (N38, amended by
+        // N382): a lifter's 100→107 kg needed the whole figure, and anchoring it at zero drew it as a flat
+        // line across a tenth of the height. The axis labels state the values, which is what keeps a fitted
+        // line from exaggerating anything, and it is the same treatment the body weight chart already gave a
+        // line — the zero rule was about bars and had been inherited by the lines beside them.
+        fromZero = bars,
         needsExercise = true,
         acceptsHead = metric.acceptsHead(),
     )

@@ -97,11 +97,6 @@ enum class ExerciseTrendMetric {
      * is plotted as recorded; only the label changes.
      */
     val higherIsBetter: Boolean get() = this != ASSISTANCE && this != JOINT_PAIN
-
-    /** Whether this metric is a load, and so drawn from zero rather than on 1–10. */
-    val isLoad: Boolean
-        get() = this == HEAVIEST_SET || this == ESTIMATED_1RM || this == VOLUME ||
-            this == TOTAL_REPS || this == ASSISTANCE
 }
 
 /** One metric's values across the window, oldest first, null where it was not recorded. */

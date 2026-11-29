@@ -45,6 +45,15 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   the row is not offered, a movement with no family offers Browse alone, and because the template editor has
   no program in scope the sharing line names every program that schedules the plan.
 
+### Fixed
+
+- **A load's line fills the figure, and one prescription draws one line** (B498). "Heaviest set" (and the
+  estimated 1RM and assistance series beside it) drew the axis from zero, so a lifter's 100 → 107.5 kg was a
+  flat line across a tenth of the chart with the average, the mean, the fitted trend and a line per plan
+  stacked over it. A **bar** still starts at zero — its length is the quantity — but a **line** now follows
+  its readings, the axis labels stating the values. Plans that ask for the same weight are one line,
+  named together under the figure, instead of a line each; plans at different weights stay separate lines.
+
 ## [2.35] — 2026-11-28 (versionCode 56)
 
 ### Added

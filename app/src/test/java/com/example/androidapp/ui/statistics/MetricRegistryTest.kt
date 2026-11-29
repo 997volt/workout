@@ -276,10 +276,10 @@ class MetricRegistryTest {
 
     @Test
     fun everyBarSeries_alsoStartsAtZero() {
-        // The two rules are tested separately above, and the chart depends on their *combination*: a bar's
-        // length is the quantity, so a bar drawn from a truncated baseline would misstate the magnitude while
-        // looking zero-based. It holds today because {VOLUME, TOTAL_REPS} happens to sit inside `isLoad`, so
-        // this asserts the implication rather than the coincidence — one registry edit is all it would take.
+        // The chart depends on this *combination*: a bar's length is the quantity, so a bar drawn from a
+        // truncated baseline would misstate the magnitude while looking zero-based. It holds because the
+        // registry derives both from `isBars` (N382), and this asserts the implication rather than the
+        // coincidence — one registry edit is all it would take.
         MetricRegistry.entries.filter { it.isBars }.forEach { entry ->
             assertWithMessage("a bar series must be anchored at zero: ${entry.key.id}")
                 .that(entry.fromZero)
@@ -288,12 +288,19 @@ class MetricRegistryTest {
     }
 
     @Test
-    fun loadsStartAtZero_andRatingsAndBodyReadingsDoNot() {
-        // A weight axis that started at the lightest set would exaggerate every change; a weight of zero
-        // is a real weight, which is why a load is drawn from it.
-        ExerciseTrendMetric.entries.filter { it.isLoad }.forEach { metric ->
-            assertWithMessage("$metric is a load").that(MetricRegistry.entryFor(MetricKey.Exercise(metric)).fromZero)
-                .isTrue()
+    fun aLineFollowsItsReadings_andOnlyBarsStartAtZero() {
+        // N382: the zero anchor is the *encoding's*, not a property of being a load. A bar's length is the
+        // quantity, so its baseline must be zero; a line is a position, and anchoring one at zero drew a
+        // lifter's 100→107 kg as a flat line across a tenth of the figure.
+        listOf(
+            ExerciseTrendMetric.HEAVIEST_SET,
+            ExerciseTrendMetric.ESTIMATED_1RM,
+            ExerciseTrendMetric.ASSISTANCE,
+            ExerciseTrendMetric.RPE,
+        ).forEach { metric ->
+            assertWithMessage("$metric is a line, so it follows its readings")
+                .that(MetricRegistry.entryFor(MetricKey.Exercise(metric)).fromZero)
+                .isFalse()
         }
         assertThat(MetricRegistry.entryFor(MetricKey.Workout(TrendMetric.RPE)).fromZero).isFalse()
         assertThat(MetricRegistry.entryFor(MetricKey.Body(BodyMetric.WEIGHT)).fromZero).isFalse()

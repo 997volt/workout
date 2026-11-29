@@ -73,17 +73,23 @@ internal fun goalSegments(series: MetricSeries, periods: List<GoalPeriod>): List
  *
  * Empty for any series a plan target does not speak to, which is [levelFor]'s question: a rep range has no
  * level, and a total is a sum of a prescription rather than a line in it.
+ *
+ * **One line per level, not per plan** (N382). Templates that prescribe the same weight drew the same line
+ * on top of itself and named it twice under the chart, so a lifter with a few programs saw a stack of
+ * horizontal lines where there was one prescription. Plans are grouped by the level they ask for, and the
+ * line carries every name that asks for it.
  */
 internal fun planSegments(series: MetricSeries, plans: List<PlanTarget>, key: MetricKey): List<ChartSegment> {
     val metric = (key as? MetricKey.Exercise)?.metric
     return if (metric == null || series.readings.size < 2) {
         emptyList()
     } else {
-        plans.mapNotNull { plan ->
-            plan.levelFor(metric)?.let { level ->
-                ChartSegment(fromX = 0f, toX = 1f, value = level, planName = plan.templateName)
+        plans
+            .mapNotNull { plan -> plan.levelFor(metric)?.let { level -> level to plan.templateName } }
+            .groupBy({ (level, _) -> level }, { (_, name) -> name })
+            .map { (level, names) ->
+                ChartSegment(fromX = 0f, toX = 1f, value = level, planNames = names.distinct().sorted())
             }
-        }
     }
 }
 

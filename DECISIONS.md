@@ -794,6 +794,23 @@ the rule; that one argues it.
   everything" expensive. The existing enums stay and the registry references them —
   `TrendMetric` is what a workout's ratings are read through — since replacing them would
   be a rename dressed as a refactor.
+
+- **A bar starts at zero; a line follows its readings** (B498, amending N38's axis rule). The zero anchor
+  belongs to the **encoding**, not to being a load: a bar's length is the quantity, so a truncated baseline
+  would misstate the magnitude while looking zero-based, while a line is a position and its axis labels state
+  the values. The rule had been derived from `isLoad`, which is true of the bars *and* of a heaviest set, an
+  estimate and an assistance — so "Heaviest set" drew a lifter's 100 → 107.5 kg as a flat line across a tenth
+  of the figure. Both halves now derive from the one predicate that decides bars, so they cannot drift. The
+  bodyweight chart already fitted its line; the app had been giving a 100 kg body two different treatments
+  depending on which screen drew it. Rejected: a heuristic that anchors at zero only when the readings span
+  more than some fraction of their size — the same series would change axis as a lifter's window moved, and
+  nobody could say what the axis meant.
+- **A plan's target is one line per level, named by every plan that asks for it** (B498, amending N39). Several
+  templates prescribing the same weight drew the same line on top of itself and were named once each under
+  the figure, which is what a lifter with a few programs saw as "a lot of horizontal lines". The lines are
+  grouped by the level they ask for and the line beneath the chart names the plans together ("Push day, Upper
+  A 105 kg"). Two plans at *different* weights are still two lines: that is a difference worth seeing, and
+  N39's rule that a prescription has no period is unchanged.
 - **Arriving at Statistics with a lift selects estimated 1RM** (N35). An Exercise series
   means nothing until a lift is chosen, and of the eight exercise metrics 1RM is the one
   that answers "how is my bench going" — the heaviest set ignores reps, and volume rewards

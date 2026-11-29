@@ -113,7 +113,12 @@ internal fun tickDates(series: MetricSeries): List<String> {
 private fun planLines(overlay: ChartOverlay, metric: MetricEntry): List<String> {
     if (overlay.planLevels.isEmpty()) return emptyList()
     val unit = stringResource(metric.unit.labelRes)
-    return overlay.planLevels.map { (plan, level) ->
-        stringResource(R.string.statistics_plan_target, plan, metric.unit.format(level), unit)
+    return overlay.planLevels.map { (plans, level) ->
+        stringResource(
+            R.string.statistics_plan_target,
+            plans.joinToString(", "),
+            metric.unit.format(level),
+            unit,
+        )
     }
 }
