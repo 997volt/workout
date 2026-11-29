@@ -14,6 +14,7 @@ import com.example.androidapp.domain.DataResult
 import com.example.androidapp.domain.TimeSource
 import com.example.androidapp.domain.ZoneOffsetSource
 import com.example.androidapp.domain.model.Equipment
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MovementPattern
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.SetType
@@ -122,7 +123,7 @@ class RoomWorkoutSessionTest {
                     id = "sore-1",
                     sessionId = started.id,
                     muscle = MuscleGroup.CORE,
-                    score = 4,
+                    severity = Level.MEDIUM,
                     position = 0,
                     createdAt = 1L,
                     updatedAt = 1L,

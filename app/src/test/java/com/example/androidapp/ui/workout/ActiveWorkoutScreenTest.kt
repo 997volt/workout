@@ -26,6 +26,7 @@ import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.Activity
 import com.example.androidapp.domain.model.Joint
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.PendingProgression
 import com.example.androidapp.domain.model.PersonalRecordMoment
 import com.example.androidapp.domain.model.ProgressionDirection
@@ -84,7 +85,7 @@ class ActiveWorkoutScreenTest {
         val onOpenExercise: (String) -> Unit = {},
         val onSubstituteExercise: (String) -> Unit = {},
         val onRemoveExercise: (String) -> Unit = {},
-        val onRateExercise: (String, Int?, List<JointPain>) -> Unit = { _, _, _ -> },
+        val onRateExercise: (String, Level?, List<JointPain>) -> Unit = { _, _, _ -> },
         val onFinish: (String?) -> Unit = {},
         val onLogSet: (String, SetEdit) -> Unit = { _, _ -> },
         val onToggleSuperset: (String) -> Unit = {},
@@ -441,7 +442,7 @@ class ActiveWorkoutScreenTest {
         clickExerciseAction(TestTags.EXERCISE_DONE)
 
         composeTestRule.onNodeWithTag(TestTags.Progression.CONFIRM).assertDoesNotExist()
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.HIGH)).assertDoesNotExist()
         assertEquals("Done writes nothing", null, rated)
         assertEquals("se1", finished)
     }
@@ -497,7 +498,7 @@ class ActiveWorkoutScreenTest {
         )
 
         composeTestRule.onNodeWithTag(TestTags.Progression.set("ts-0")).assertExists()
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.HIGH)).assertDoesNotExist()
         assertEquals("nothing in the prompt rates the exercise", null, rated)
     }
 
@@ -518,21 +519,23 @@ class ActiveWorkoutScreenTest {
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_RATING_ROW, useUnmergedTree = true)
             .performScrollTo()
             .performClick()
-        // Muscle feel is left at the 7 it opens on: the inline rating is what this test is about.
+        // Muscle feel is the high the test picks, and nothing else: the inline rating is what this test
+        // is about. A level is a tap now, where the stepper this replaced had to be stepped (N381).
+        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.HIGH)).performClick()
         composeTestRule.onNodeWithTag(TestTags.Rating.JOINT_ADD).performScrollTo().performClick()
         composeTestRule.onNodeWithTag(TestTags.Rating.jointOption(jointSiteKey(Joint.ELBOW, Side.RIGHT)))
             .performClick()
         composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).performClick()
 
-        assertEquals(Rounding("se1", 7, listOf(JointPain(Joint.ELBOW, Side.RIGHT, 1))), rated)
+        assertEquals(Rounding("se1", Level.HIGH, listOf(JointPain(Joint.ELBOW, Side.RIGHT, Level.LOW))), rated)
     }
 
     @Test
     fun anExerciseAlreadyRated_showsWhatItSaid() {
         setScreen(state(isFinished = false).copy(exercises = listOf(finishedRow(rated = true))))
 
-        // N63: the picked joint and its own score ride in the same summary.
-        composeTestRule.onNodeWithText("Muscle feel 8 · Left knee 2/10").assertExists()
+        // N63: the picked joint and its own level ride in the same summary (N381 says it in words).
+        composeTestRule.onNodeWithText("Muscle feel very high · Left knee low").assertExists()
     }
 
     @Test
@@ -550,18 +553,16 @@ class ActiveWorkoutScreenTest {
 
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_RATING_ROW, useUnmergedTree = true)
             .performClick()
-        // Two steps down from the 7 the stepper opens on.
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_DECREASE).performClick()
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_DECREASE).performClick()
+        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.MEDIUM)).performClick()
         composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).performClick()
 
-        assertEquals(Rounding("se1", 5, emptyList()), rated)
+        assertEquals(Rounding("se1", Level.MEDIUM, emptyList()), rated)
     }
 
     /** What the screen reports when a rating is saved outside the Done prompt. */
     private data class Rounding(
         val id: String,
-        val muscleFeel: Int?,
+        val muscleFeel: Level?,
         val joints: List<JointPain>,
     )
 
@@ -571,8 +572,8 @@ class ActiveWorkoutScreenTest {
         name = "Back Squat",
         subtitle = "Quads · Barbell",
         isFinished = true,
-        muscleFeel = if (rated) 8 else null,
-        joints = if (rated) listOf(JointPain(Joint.KNEE, Side.LEFT, 2)) else emptyList(),
+        muscleFeel = if (rated) Level.VERY_HIGH else null,
+        joints = if (rated) listOf(JointPain(Joint.KNEE, Side.LEFT, Level.LOW)) else emptyList(),
         sets = listOf(SetRow(id = "set1", number = 1, reps = 5, weightGrams = 100_000)),
         suggestion = SetSuggestion(reps = 5, weightGrams = 100_000),
     )
@@ -1602,19 +1603,20 @@ class ActiveWorkoutScreenTest {
     @Test
     fun aHeldDone_isStatedAboveTheWork_andNamesItsReason() {
         // N377: the auto path's silence has to say what it did not write, or it reads as the bug it is not.
+        // The reason is the level the lifter chose (N381).
         var dismissed = 0
         setScreen(
             state = state(isFinished = false),
             recoveryHold = RecoveryHoldMoment(
                 exerciseName = "Back Squat",
-                hold = RecoveryHold.Joint(JointPain(Joint.KNEE, Side.RIGHT, 6)),
+                hold = RecoveryHold.Joint(JointPain(Joint.KNEE, Side.RIGHT, Level.HIGH)),
             ),
             onDismissRecoveryHold = { dismissed++ },
         )
 
         composeTestRule.onNodeWithTag(TestTags.RECOVERY_HOLD).assertExists()
         composeTestRule.onNodeWithText(
-            "Back Squat — Right knee 6/10. No next step was written; the plan is unchanged.",
+            "Back Squat — Right knee high. No next step was written; the plan is unchanged.",
         ).assertExists()
         composeTestRule.onNodeWithTag(TestTags.RECOVERY_HOLD_DISMISS).performClick()
 
@@ -1623,7 +1625,8 @@ class ActiveWorkoutScreenTest {
 
     @Test
     fun severeJointPain_atTheFinish_offersTheLiftDecision() {
-        // N377: seven or more is the plan's question, and its answer is the plan editor's Deload/Replace.
+        // N377: the worst level is the plan's question, and its answer is the plan editor's Deload/Replace
+        // (N381 puts the line at *very high*).
         var deloaded: RecoveryNotice? = null
         setScreen(
             state = state(isFinished = false),
@@ -1633,14 +1636,14 @@ class ActiveWorkoutScreenTest {
                     templateId = "t1",
                     templateExerciseId = "te-0",
                     exerciseId = "back-squat",
-                    pain = JointPain(Joint.KNEE, Side.RIGHT, 7),
+                    pain = JointPain(Joint.KNEE, Side.RIGHT, Level.HIGH),
                 ),
             ),
             onDeloadRecovery = { deloaded = it },
         )
 
         composeTestRule.onNodeWithTag(TestTags.RECOVERY_DIALOG).assertExists()
-        composeTestRule.onNodeWithText("Right knee 7/10", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Right knee high", substring = true).assertExists()
         composeTestRule.onNodeWithTag(TestTags.recoveryDialogReplace("te-0")).assertExists()
         composeTestRule.onNodeWithTag(TestTags.RECOVERY_DONE).assertExists()
         composeTestRule.onNodeWithTag(TestTags.recoveryDialogDeload("te-0")).performClick()

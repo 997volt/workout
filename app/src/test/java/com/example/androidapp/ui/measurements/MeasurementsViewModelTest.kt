@@ -6,6 +6,7 @@ import com.example.androidapp.domain.TimeSource
 import com.example.androidapp.domain.ZoneSource
 import com.example.androidapp.domain.model.BodyMeasurement
 import com.example.androidapp.domain.model.LatestWeight
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MeasurementKind
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.SoreMuscle
@@ -501,7 +502,7 @@ class MeasurementsViewModelTest {
                 id = "s1",
                 measuredAt = LAST_DAY,
                 kind = MeasurementKind.DAILY,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 8)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
             ),
         )
         advanceUntilIdle()

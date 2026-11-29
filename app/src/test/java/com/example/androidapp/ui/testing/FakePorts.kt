@@ -12,6 +12,7 @@ import com.example.androidapp.domain.model.BodyMeasurement
 import com.example.androidapp.domain.model.DeloadWeek
 import com.example.androidapp.domain.model.Exercise
 import com.example.androidapp.domain.model.LatestWeight
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MeasurementKind
 import com.example.androidapp.domain.model.PendingOccurrence
 import com.example.androidapp.domain.model.PersonalRecords
@@ -136,7 +137,7 @@ internal class FakeWorkoutRepository : WorkoutRepository {
 
     override suspend fun rateExercise(
         sessionExerciseId: String,
-        muscleFeel: Int?,
+        muscleFeel: Level?,
         joints: List<com.example.androidapp.domain.model.JointPain>,
     ): DataResult<Unit> = unused()
 

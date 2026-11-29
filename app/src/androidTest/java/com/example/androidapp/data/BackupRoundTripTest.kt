@@ -29,6 +29,7 @@ import com.example.androidapp.domain.ZoneOffsetSource
 import com.example.androidapp.domain.model.BodyMeasurement
 import com.example.androidapp.domain.model.Equipment
 import com.example.androidapp.domain.model.Joint
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MeasurementKind
 import com.example.androidapp.domain.model.MovementPattern
 import com.example.androidapp.domain.model.MuscleGroup
@@ -267,7 +268,7 @@ class BackupRoundTripTest {
                 measuredAt = Instant.parse("2026-09-28T08:00:00Z"),
                 kind = MeasurementKind.DAILY,
                 weightGrams = 82_000L,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 8)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
             ),
         )
         val json = exportedJson()
@@ -286,7 +287,7 @@ class BackupRoundTripTest {
         assertEquals("the entry comes back, not only its sore rows", id, restored.id)
         assertEquals(
             "and its soreness comes back with it",
-            listOf(SoreMuscle(MuscleGroup.QUADS, 8)),
+            listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
             restored.soreMuscles,
         )
     }
@@ -338,7 +339,7 @@ class BackupRoundTripTest {
                 measuredAt = Instant.parse("2026-09-28T08:00:00Z"),
                 kind = MeasurementKind.DAILY,
                 weightGrams = 82_000L,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 8)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
             ),
         )
         val json = exportedJson()
@@ -351,7 +352,7 @@ class BackupRoundTripTest {
                 measuredAt = Instant.parse("2026-09-28T08:00:00Z"),
                 kind = MeasurementKind.DAILY,
                 weightGrams = 82_000L,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 6)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.HIGH)),
             ),
         )
 
@@ -359,7 +360,7 @@ class BackupRoundTripTest {
 
         assertEquals(
             "the replaced list is what stands: one row per site, and the newer score",
-            listOf(SoreMuscle(MuscleGroup.QUADS, 6)),
+            listOf(SoreMuscle(MuscleGroup.QUADS, Level.HIGH)),
             measurements.observeAll().first().single().soreMuscles,
         )
     }
@@ -378,7 +379,7 @@ class BackupRoundTripTest {
                     id = "sore-1",
                     sessionId = sessionId,
                     muscle = MuscleGroup.QUADS,
-                    score = 7,
+                    severity = Level.HIGH,
                     position = 0,
                     createdAt = 1_000L,
                     updatedAt = 1_000L,
@@ -393,7 +394,7 @@ class BackupRoundTripTest {
                     sessionExerciseId = sessionExerciseId,
                     joint = Joint.KNEE,
                     side = Side.LEFT,
-                    score = 4,
+                    severity = Level.MEDIUM,
                     position = 0,
                     createdAt = 1_000L,
                     updatedAt = 1_000L,
@@ -852,7 +853,7 @@ class BackupRoundTripTest {
                 // The rating is a column the hand-written codec has to name explicitly: one
                 // missing from the DTO is dropped by export and lost on restore, silently. The
                 // round trip is what catches that.
-                muscleFeel = 8,
+                muscleFeel = Level.VERY_HIGH,
                 createdAt = 1_000L,
                 updatedAt = 1_000L,
                 deletedAt = null,
@@ -1061,7 +1062,7 @@ class BackupRoundTripTest {
                     id = "sore-1",
                     sessionId = session.id,
                     muscle = MuscleGroup.QUADS,
-                    score = 8,
+                    severity = Level.VERY_HIGH,
                     position = 0,
                     createdAt = 1_000L,
                     updatedAt = 1_000L,
@@ -1071,7 +1072,7 @@ class BackupRoundTripTest {
                     id = "sore-2",
                     sessionId = session.id,
                     muscle = MuscleGroup.CALVES,
-                    score = 3,
+                    severity = Level.MEDIUM,
                     position = 1,
                     createdAt = 1_000L,
                     updatedAt = 1_000L,
@@ -1087,9 +1088,9 @@ class BackupRoundTripTest {
         val restored = database.sessionSoreMuscleDao().allForBackup().sortedBy { it.position }
         assertEquals(2, restored.size)
         assertEquals(MuscleGroup.QUADS, restored[0].muscle)
-        assertEquals(8, restored[0].score)
+        assertEquals(Level.VERY_HIGH, restored[0].severity)
         assertEquals(MuscleGroup.CALVES, restored[1].muscle)
-        assertEquals(3, restored[1].score)
+        assertEquals(Level.MEDIUM, restored[1].severity)
     }
 
     @Test
@@ -1106,7 +1107,7 @@ class BackupRoundTripTest {
                     sessionExerciseId = sessionExerciseId,
                     joint = Joint.KNEE,
                     side = Side.LEFT,
-                    score = 6,
+                    severity = Level.HIGH,
                     position = 0,
                     createdAt = 1_000L,
                     updatedAt = 1_000L,
@@ -1117,7 +1118,7 @@ class BackupRoundTripTest {
                     sessionExerciseId = sessionExerciseId,
                     joint = Joint.KNEE,
                     side = Side.RIGHT,
-                    score = 3,
+                    severity = Level.MEDIUM,
                     position = 1,
                     createdAt = 1_000L,
                     updatedAt = 1_000L,
@@ -1134,9 +1135,9 @@ class BackupRoundTripTest {
         assertEquals(2, restored.size)
         assertEquals(Joint.KNEE, restored[0].joint)
         assertEquals("left and right come back apart", Side.LEFT, restored[0].side)
-        assertEquals(6, restored[0].score)
+        assertEquals(Level.HIGH, restored[0].severity)
         assertEquals(Side.RIGHT, restored[1].side)
-        assertEquals(3, restored[1].score)
+        assertEquals(Level.MEDIUM, restored[1].severity)
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.example.androidapp.data.local
 
 import android.content.Context
+import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -74,6 +75,90 @@ class MigrationSchemaTest {
             room.close()
         }
     }
+
+    /**
+     * Every 1–10 rating becomes the level N381's mapping states, not merely *a* level.
+     *
+     * The opening test proves the schema and the rows survive; it cannot prove the *values* are right, and
+     * a table rebuild that copied every score as "low" would pass it. So a store at 26 gets one sore row per
+     * point of the old scale and one feel of 5, the chain runs, and the eight boundaries are read back:
+     * 1–2 low, 3–4 medium, 5–7 high, 8–10 very high — the same table the backup reader applies to a file
+     * written before N381, which is what keeps a migrated row and a restored one the same.
+     */
+    @Test
+    fun theRatingsMigrate_toTheLevelsTheMappingStates() {
+        val name = "migration-rating-levels.db"
+        createStore(name, 26)
+        opened += name
+        plantScores(name)
+
+        assertThat(openThroughRoom(name)).isNull()
+
+        assertThat(migratedLevels(name)).isEqualTo(EXPECTED_LEVELS)
+        assertThat(migratedFeel(name)).isEqualTo("HIGH")
+    }
+
+    /**
+     * One sore row per point of the old scale, and a feel of 5 on the planted exercise row.
+     *
+     * The opening test plants one row per table with its columns' defaults; this adds the values the
+     * mapping has to read, so the assertion below is about *levels* rather than about survival.
+     */
+    private fun plantScores(name: String) {
+        SQLiteDatabase.openDatabase(
+            context.getDatabasePath(name).path,
+            null,
+            SQLiteDatabase.OPEN_READWRITE,
+        ).use { database ->
+            database.beginTransaction()
+            (1..10).forEach { score ->
+                database.execSQL(
+                    "INSERT INTO session_sore_muscles " +
+                        "(id, sessionId, muscle, score, position, createdAt, updatedAt) " +
+                        "VALUES ('sore-$score', ?, 'QUADS', $score, 0, 1, 1)",
+                    arrayOf(ROW_ID),
+                )
+            }
+            database.execSQL("UPDATE session_exercises SET muscleFeel = 5 WHERE id = ?", arrayOf(ROW_ID))
+            database.setTransactionSuccessful()
+            database.endTransaction()
+        }
+    }
+
+    /** Every sore row's level after the chain, keyed by the score its id carries. */
+    private fun migratedLevels(name: String): Map<Int, String> {
+        val levels = mutableMapOf<Int, String>()
+        SQLiteDatabase.openDatabase(
+            context.getDatabasePath(name).path,
+            null,
+            SQLiteDatabase.OPEN_READONLY,
+        ).use { database ->
+            database.rawQuery(LEVELS_QUERY, null).use { cursor -> collectLevels(cursor, levels) }
+        }
+        return levels
+    }
+
+    private fun collectLevels(cursor: Cursor, into: MutableMap<Int, String>) {
+        while (cursor.moveToNext()) {
+            val score = cursor.getString(0)?.removePrefix("sore-")?.toIntOrNull() ?: continue
+            into[score] = cursor.getString(1)
+        }
+    }
+
+    /** The exercise's feel as the rebuilt `session_exercises` states it. */
+    private fun migratedFeel(name: String): String? =
+        SQLiteDatabase.openDatabase(
+            context.getDatabasePath(name).path,
+            null,
+            SQLiteDatabase.OPEN_READONLY,
+        ).use { database ->
+            database.rawQuery(
+                "SELECT muscleFeel FROM session_exercises WHERE id = ?",
+                arrayOf(ROW_ID),
+            ).use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }
 
     /** The failure this version produced, or null when the migrated store opened and kept its row. */
     private fun upgradeAndCheck(from: Int): String? {
@@ -251,6 +336,22 @@ class MigrationSchemaTest {
          * editing the shipped 10 → 11 to repair a state nobody has is refused.
          */
         val NEVER_SHIPPED = setOf(10)
+
+        const val LEVELS_QUERY = "SELECT id, severity FROM session_sore_muscles"
+
+        /** N381's mapping: 1–2 low, 3–4 medium, 5–7 high, 8–10 very high. */
+        val EXPECTED_LEVELS = mapOf(
+            1 to "LOW",
+            2 to "LOW",
+            3 to "MEDIUM",
+            4 to "MEDIUM",
+            5 to "HIGH",
+            6 to "HIGH",
+            7 to "HIGH",
+            8 to "VERY_HIGH",
+            9 to "VERY_HIGH",
+            10 to "VERY_HIGH",
+        )
 
         const val SCHEMAS =
             "app/schemas/com.example.androidapp.data.local.WorkoutDatabase"

@@ -27,6 +27,7 @@ import com.example.androidapp.domain.DataError
 import com.example.androidapp.domain.model.Activity
 import com.example.androidapp.domain.model.Joint
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.ProgressionDirection
 import com.example.androidapp.domain.model.SetType
@@ -368,7 +369,7 @@ class WorkoutDetailScreenTest {
                         exerciseId = "back-squat",
                         name = "Back Squat",
                         sets = emptyList(),
-                        muscleFeel = 8,
+                        muscleFeel = Level.VERY_HIGH,
                     ),
                 ),
             ),
@@ -580,7 +581,7 @@ class WorkoutDetailScreenTest {
         onUpdateSet: (String, Int, Long, Int?, String?, SetType, Long, Int?) -> Unit =
             { _, _, _, _, _, _, _, _ -> },
         onDeleteSet: (String) -> Unit = {},
-        onRateExercise: (String, Int?, List<JointPain>) -> Unit = { _, _, _ -> },
+        onRateExercise: (String, Level?, List<JointPain>) -> Unit = { _, _, _ -> },
         onDeleteWorkout: () -> Unit = {},
         onMoveToDay: (LocalDate) -> Unit = {},
         onOpenExerciseTrends: (String) -> Unit = {},
@@ -805,17 +806,17 @@ class WorkoutDetailScreenTest {
                 session = state.session?.copy(
                     readinessNote = "Slept badly",
                     soreMuscles = listOf(
-                        SoreMuscle(MuscleGroup.QUADS, 8),
-                        SoreMuscle(MuscleGroup.CALVES, 3),
+                        SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH),
+                        SoreMuscle(MuscleGroup.CALVES, Level.MEDIUM),
                     ),
                 ),
             ),
         )
 
         composeTestRule.onNodeWithTag(TestTags.Readiness.soreLine("QUADS"))
-            .assertTextContains("Quads 8/10")
+            .assertTextContains("Quads very high")
         composeTestRule.onNodeWithTag(TestTags.Readiness.soreLine("CALVES"))
-            .assertTextContains("Calves 3/10")
+            .assertTextContains("Calves medium")
     }
 
     @Test
@@ -824,12 +825,12 @@ class WorkoutDetailScreenTest {
         // reported something, and hiding it would lose what they said.
         setScreen(
             uiState = state.copy(
-                session = state.session?.copy(soreMuscles = listOf(SoreMuscle(MuscleGroup.CORE, 4))),
+                session = state.session?.copy(soreMuscles = listOf(SoreMuscle(MuscleGroup.CORE, Level.MEDIUM))),
             ),
         )
 
         composeTestRule.onNodeWithTag(TestTags.Readiness.soreLine("CORE"))
-            .assertTextContains("Core 4/10")
+            .assertTextContains("Core medium")
     }
 
     @Test
@@ -884,14 +885,14 @@ class WorkoutDetailScreenTest {
                         exerciseId = "back-squat",
                         name = "Back Squat",
                         sets = emptyList(),
-                        muscleFeel = 8,
-                        joints = listOf(JointPain(Joint.KNEE, Side.LEFT, 2)),
+                        muscleFeel = Level.VERY_HIGH,
+                        joints = listOf(JointPain(Joint.KNEE, Side.LEFT, Level.LOW)),
                     ),
                 ),
             ),
         )
 
-        composeTestRule.onNodeWithText("Muscle feel 8 · Left knee 2/10").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Muscle feel very high · Left knee low").assertIsDisplayed()
     }
 
     @Test
@@ -902,7 +903,7 @@ class WorkoutDetailScreenTest {
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_RATING_ROW, useUnmergedTree = true)
             .performClick()
 
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertExists()
+        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.HIGH)).assertExists()
     }
 
     @Test

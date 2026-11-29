@@ -4,6 +4,7 @@ import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.Activity
 import com.example.androidapp.domain.model.Joint
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.SetType
 import com.example.androidapp.domain.model.Side
@@ -58,7 +59,7 @@ class TrainingReportCsvTest {
                 // spreadsheet, and this is the test that says so.
                 comment = "felt, \"good\"\nnext",
                 readinessNote = "slept 6h",
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 6)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.HIGH)),
                 activity = Activity.SWIMMING,
                 activityDurationSeconds = 1_800,
                 activityDistanceMeters = 1_000,
@@ -100,7 +101,7 @@ class TrainingReportCsvTest {
                                 plannedRpeHalves = 17,
                             ),
                         ),
-                        joints = listOf(JointPain(Joint.KNEE, Side.LEFT, 4)),
+                        joints = listOf(JointPain(Joint.KNEE, Side.LEFT, Level.MEDIUM)),
                     ),
                 ),
             ),
@@ -113,7 +114,7 @@ class TrainingReportCsvTest {
                 bodyFatTenths = 155,
                 muscleTenths = 450,
                 tape = mapOf(TapeSite.WAIST to 850L),
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.CHEST, 3)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.CHEST, Level.MEDIUM)),
             ),
         ),
     )
@@ -184,13 +185,14 @@ class TrainingReportCsvTest {
 
         val sored = records.filter { it["record_type"] == "sore_muscle" }
         assertThat(sored.map { it["sore_muscle"] }).containsExactly("Quads", "Chest")
-        assertThat(sored.map { it["sore_score"] }).containsExactly("6", "3")
+        // The level travels as its stored name, which is what a spreadsheet can sort and count (N381).
+        assertThat(sored.map { it["sore_level"] }).containsExactly("HIGH", "MEDIUM")
 
         val joint = records.single { it["record_type"] == "joint_pain" }
         assertThat(joint["exercise"]).isEqualTo("Bench Press")
         assertThat(joint["joint"]).isEqualTo("Knee")
         assertThat(joint["side"]).isEqualTo("LEFT")
-        assertThat(joint["joint_score"]).isEqualTo("4")
+        assertThat(joint["joint_level"]).isEqualTo("MEDIUM")
     }
 
     @Test

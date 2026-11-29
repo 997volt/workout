@@ -3,6 +3,7 @@ package com.example.androidapp.data.local
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MeasurementKind
 import com.example.androidapp.domain.model.MuscleGroup
 import kotlinx.coroutines.test.runTest
@@ -127,7 +128,7 @@ class MeasurementMigrationTest {
                     id = "s1",
                     measurementId = "m1",
                     muscle = MuscleGroup.QUADS,
-                    score = 8,
+                    severity = Level.VERY_HIGH,
                     position = 0,
                     createdAt = 1,
                     updatedAt = 1,

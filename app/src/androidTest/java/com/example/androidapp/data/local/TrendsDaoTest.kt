@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.androidapp.domain.model.Equipment
 import com.example.androidapp.domain.model.Joint
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MovementPattern
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.SetType
@@ -123,15 +124,17 @@ class TrendsDaoTest {
     fun theFeelAverage_skipsWhatWasNotRecorded() = runTest {
         val sessionId = "s1"
         database.workoutDao().insertSession(session(id = sessionId, startedAt = 1_000L))
-        exercise(sessionId, "se1", feel = 6)
-        exercise(sessionId, "se2", feel = 8)
-        joint("se2", Joint.KNEE, Side.LEFT, 4, position = 0)
+        exercise(sessionId, "se1", feel = Level.HIGH)
+        exercise(sessionId, "se2", feel = Level.VERY_HIGH)
+        joint("se2", Joint.KNEE, Side.LEFT, Level.MEDIUM, position = 0)
 
         val row = dao.observeFeelTrend(limit = 10).first().single()
 
-        assertEquals(7.0, row.averageMuscleFeel)
+        // The mean of the two levels' ranks (N381): high is 2 and very high is 3, so 2.5 — and the
+        // average is over the values that exist, not over the two exercises.
+        assertEquals(2.5, row.averageMuscleFeel)
         // Only one of the two recorded pain; averaging over both would halve it.
-        assertEquals(4.0, row.averageJointPain)
+        assertEquals(Level.MEDIUM.rank.toDouble(), row.averageJointPain)
     }
 
     @Test
@@ -139,12 +142,12 @@ class TrendsDaoTest {
         val sessionId = "s1"
         database.workoutDao().insertSession(session(id = sessionId, startedAt = 1_000L))
         exercise(sessionId, "se1", feel = null)
-        joint("se1", Joint.KNEE, Side.LEFT, 3, position = 0)
+        joint("se1", Joint.KNEE, Side.LEFT, Level.MEDIUM, position = 0)
 
         val row = dao.observeFeelTrend(limit = 10).first().single()
 
         assertNull(row.averageMuscleFeel)
-        assertEquals(3.0, row.averageJointPain)
+        assertEquals(Level.MEDIUM.rank.toDouble(), row.averageJointPain)
     }
 
     @Test
@@ -154,12 +157,12 @@ class TrendsDaoTest {
         val sessionId = "s1"
         database.workoutDao().insertSession(session(id = sessionId, startedAt = 1_000L))
         exercise(sessionId, "se1")
-        joint("se1", Joint.KNEE, Side.LEFT, 3, position = 0)
-        joint("se1", Joint.KNEE, Side.RIGHT, 8, position = 1)
+        joint("se1", Joint.KNEE, Side.LEFT, Level.MEDIUM, position = 0)
+        joint("se1", Joint.KNEE, Side.RIGHT, Level.VERY_HIGH, position = 1)
 
         val row = dao.observeFeelTrend(limit = 10).first().single()
 
-        assertEquals(8.0, row.averageJointPain)
+        assertEquals(Level.VERY_HIGH.rank.toDouble(), row.averageJointPain)
         assertNull(row.averageMuscleFeel)
     }
 
@@ -170,11 +173,11 @@ class TrendsDaoTest {
         val sessionId = "s1"
         database.workoutDao().insertSession(session(id = sessionId, startedAt = 1_000L))
         exercise(sessionId, "se1")
-        joint("se1", Joint.SHOULDER, Side.LEFT, 5, position = 0)
+        joint("se1", Joint.SHOULDER, Side.LEFT, Level.HIGH, position = 0)
 
         val row = dao.observeFeelTrend(limit = 10).first().single()
 
-        assertEquals(5.0, row.averageJointPain)
+        assertEquals(Level.HIGH.rank.toDouble(), row.averageJointPain)
     }
 
     @Test
@@ -184,10 +187,13 @@ class TrendsDaoTest {
         val sessionId = "s1"
         database.workoutDao().insertSession(session(id = sessionId, startedAt = 1_000L))
         exercise(sessionId, "se1")
-        joint("se1", Joint.KNEE, Side.LEFT, 9, position = 0, deleted = true)
-        joint("se1", Joint.KNEE, Side.RIGHT, 3, position = 1)
+        joint("se1", Joint.KNEE, Side.LEFT, Level.VERY_HIGH, position = 0, deleted = true)
+        joint("se1", Joint.KNEE, Side.RIGHT, Level.MEDIUM, position = 1)
 
-        assertEquals(3.0, dao.observeFeelTrend(limit = 10).first().single().averageJointPain)
+        assertEquals(
+            Level.MEDIUM.rank.toDouble(),
+            dao.observeFeelTrend(limit = 10).first().single().averageJointPain,
+        )
     }
 
     @Test
@@ -195,13 +201,13 @@ class TrendsDaoTest {
         // ROADMAP N63: the exercise's worst picked joint that session (N17).
         val sessionId = "s1"
         database.workoutDao().insertSession(session(id = sessionId, startedAt = 1_000L))
-        exercise(sessionId, "se1", feel = 8)
-        joint("se1", Joint.KNEE, Side.LEFT, 4, position = 0)
-        joint("se1", Joint.ANKLE, Side.RIGHT, 7, position = 1)
+        exercise(sessionId, "se1", feel = Level.VERY_HIGH)
+        joint("se1", Joint.KNEE, Side.LEFT, Level.MEDIUM, position = 0)
+        joint("se1", Joint.ANKLE, Side.RIGHT, Level.HIGH, position = 1)
 
         val withJoints = dao.observeExerciseTrendRows(listOf("library-se1"), limit = 10).first()
 
-        assertEquals(7, withJoints.first().jointPain)
+        assertEquals(Level.HIGH.rank, withJoints.first().jointPainRank)
     }
 
     @Test
@@ -212,18 +218,18 @@ class TrendsDaoTest {
         val sessionId = "s1"
         database.workoutDao().insertSession(session(id = sessionId, startedAt = 1_000L))
         exercise(sessionId, "se1")
-        joint("se1", Joint.KNEE, Side.LEFT, 6, position = 0)
-        joint("se1", Joint.KNEE, Side.RIGHT, 2, position = 1)
-        joint("se1", Joint.NECK, Side.CENTRE, 4, position = 2)
+        joint("se1", Joint.KNEE, Side.LEFT, Level.HIGH, position = 0)
+        joint("se1", Joint.KNEE, Side.RIGHT, Level.LOW, position = 1)
+        joint("se1", Joint.NECK, Side.CENTRE, Level.MEDIUM, position = 2)
 
         // Keyed the way the repository keys it, so the test and the series cannot disagree about what
         // "one site" means.
         val rows = dao.observeJointPainBySite(limit = 10).first()
             .associateBy { jointSiteKey(Joint.valueOf(it.joint), Side.valueOf(it.side)) }
 
-        assertEquals(6, rows[jointSiteKey(Joint.KNEE, Side.LEFT)]?.score)
-        assertEquals(2, rows[jointSiteKey(Joint.KNEE, Side.RIGHT)]?.score)
-        assertEquals(4, rows[jointSiteKey(Joint.NECK, Side.CENTRE)]?.score)
+        assertEquals(Level.HIGH.rank, rows[jointSiteKey(Joint.KNEE, Side.LEFT)]?.jointRank)
+        assertEquals(Level.LOW.rank, rows[jointSiteKey(Joint.KNEE, Side.RIGHT)]?.jointRank)
+        assertEquals(Level.MEDIUM.rank, rows[jointSiteKey(Joint.NECK, Side.CENTRE)]?.jointRank)
     }
 
     @Test
@@ -235,12 +241,12 @@ class TrendsDaoTest {
         database.workoutDao().insertSession(session(id = sessionId, startedAt = 1_000L))
         exercise(sessionId, "se1")
         exercise(sessionId, "se2")
-        joint("se1", Joint.KNEE, Side.LEFT, 7, position = 0)
-        joint("se2", Joint.KNEE, Side.LEFT, 3, position = 0)
+        joint("se1", Joint.KNEE, Side.LEFT, Level.HIGH, position = 0)
+        joint("se2", Joint.KNEE, Side.LEFT, Level.MEDIUM, position = 0)
 
         val row = dao.observeJointPainBySite(limit = 10).first().single()
 
-        assertEquals(7, row.score)
+        assertEquals(Level.HIGH.rank, row.jointRank)
     }
 
     @Test
@@ -251,13 +257,13 @@ class TrendsDaoTest {
         database.workoutDao().insertSession(session(id = sessionId, startedAt = 1_000L))
         exercise(sessionId, "se1")
         exercise(sessionId, "se2")
-        joint("se1", Joint.KNEE, Side.LEFT, 7, position = 0)
-        joint("se2", Joint.KNEE, Side.LEFT, 3, position = 0)
+        joint("se1", Joint.KNEE, Side.LEFT, Level.HIGH, position = 0)
+        joint("se2", Joint.KNEE, Side.LEFT, Level.MEDIUM, position = 0)
 
         val rows = dao.observeJointPainByExercise().first().associateBy { it.sessionExerciseId }
 
-        assertEquals(7, rows["se1"]?.score)
-        assertEquals(3, rows["se2"]?.score)
+        assertEquals(Level.HIGH.rank, rows["se1"]?.jointRank)
+        assertEquals(Level.MEDIUM.rank, rows["se2"]?.jointRank)
     }
 
     @Test
@@ -267,13 +273,13 @@ class TrendsDaoTest {
         val open = "open"
         database.workoutDao().insertSession(session(id = open, startedAt = 3_000L, finishedAt = null))
         exercise(open, "open-se")
-        joint("open-se", Joint.KNEE, Side.LEFT, 9, position = 0)
+        joint("open-se", Joint.KNEE, Side.LEFT, Level.VERY_HIGH, position = 0)
 
         val sessionId = "s1"
         database.workoutDao().insertSession(session(id = sessionId, startedAt = 1_000L))
         exercise(sessionId, "se1")
-        joint("se1", Joint.KNEE, Side.LEFT, 8, position = 0, deleted = true)
-        joint("se1", Joint.ANKLE, Side.RIGHT, 2, position = 1)
+        joint("se1", Joint.KNEE, Side.LEFT, Level.VERY_HIGH, position = 0, deleted = true)
+        joint("se1", Joint.ANKLE, Side.RIGHT, Level.LOW, position = 1)
 
         val rows = dao.observeJointPainBySite(limit = 10).first()
 
@@ -333,7 +339,7 @@ class TrendsDaoTest {
     private suspend fun exercise(
         sessionId: String,
         id: String,
-        feel: Int? = null,
+        feel: Level? = null,
     ) {
         database.exerciseDao().insertAll(
             listOf(
@@ -370,7 +376,7 @@ class TrendsDaoTest {
         sessionExerciseId: String,
         joint: Joint,
         side: Side,
-        score: Int,
+        severity: Level,
         position: Int,
         deleted: Boolean = false,
     ) {
@@ -381,7 +387,7 @@ class TrendsDaoTest {
                     sessionExerciseId = sessionExerciseId,
                     joint = joint,
                     side = side,
-                    score = score,
+                    severity = severity,
                     position = position,
                     createdAt = 0L,
                     updatedAt = 0L,

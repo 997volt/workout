@@ -8,6 +8,7 @@ import com.example.androidapp.domain.model.Activity
 import com.example.androidapp.domain.model.Equipment
 import com.example.androidapp.domain.model.Joint
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.PendingOccurrence
 import com.example.androidapp.domain.model.PersonalRecords
@@ -357,8 +358,8 @@ class WorkoutDetailViewModelTest {
         advanceUntilIdle()
 
         val exercise = viewModel.uiState.value.exercises.single()
-        assertEquals(8, exercise.muscleFeel)
-        assertEquals(listOf(JointPain(Joint.SHOULDER, Side.LEFT, 4)), exercise.joints)
+        assertEquals(Level.VERY_HIGH, exercise.muscleFeel)
+        assertEquals(listOf(JointPain(Joint.SHOULDER, Side.LEFT, Level.MEDIUM)), exercise.joints)
     }
 
     @Test
@@ -421,8 +422,8 @@ class WorkoutDetailViewModelTest {
                     exerciseName = "Back Squat",
                     primaryMuscle = MuscleGroup.QUADS,
                     equipment = Equipment.BARBELL,
-                    muscleFeel = 8,
-                    joints = listOf(JointPain(Joint.SHOULDER, Side.LEFT, 4)),
+                    muscleFeel = Level.VERY_HIGH,
+                    joints = listOf(JointPain(Joint.SHOULDER, Side.LEFT, Level.MEDIUM)),
                 ),
             ),
         )
@@ -457,7 +458,7 @@ class WorkoutDetailViewModelTest {
         ): DataResult<Unit> = unused()
         override suspend fun rateExercise(
             sessionExerciseId: String,
-            muscleFeel: Int?,
+            muscleFeel: Level?,
             joints: List<JointPain>,
         ): DataResult<Unit> = unused()
 

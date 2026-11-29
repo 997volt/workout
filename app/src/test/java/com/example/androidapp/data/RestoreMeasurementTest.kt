@@ -9,6 +9,7 @@ import com.example.androidapp.data.transfer.BackupCodec
 import com.example.androidapp.domain.DataResult
 import com.example.androidapp.domain.TimeSource
 import com.example.androidapp.domain.model.BodyMeasurement
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MeasurementKind
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.SoreMuscle
@@ -134,7 +135,7 @@ class RestoreMeasurementTest {
                 measuredAt = day,
                 kind = MeasurementKind.DAILY,
                 bodyFatTenths = 220,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 7)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.HIGH)),
             ),
         )
         val exported = (repository(source).export() as DataResult.Success).data

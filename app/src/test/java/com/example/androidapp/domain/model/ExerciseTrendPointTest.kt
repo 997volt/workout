@@ -158,43 +158,66 @@ class ExerciseTrendPointTest {
     @Test
     fun theRatingAverages_arePerSession_andRpeComesBackInPoints() {
         // 19 and 16 halves are 9.5 and 8.0, so the session's average is 8.75 — not 8.75
-        // halves, and not 17.5.
+        // halves, and not 17.5. The ratings read as their level's rank (N381): very high is 3,
+        // medium is 1.
         val points = rows(
             row(weight = 100_000L, reps = 5, rpeHalves = 19),
             row(weight = 100_000L, reps = 5, rpeHalves = 16),
-            muscleFeel = 8,
-            jointPain = 4,
+            muscleFeel = Level.VERY_HIGH,
+            jointPain = Level.MEDIUM,
         ).toExerciseTrendPoints()
 
         assertEquals(8.75, points.single().averageRpe!!, 0.0001)
-        assertEquals(8.0, points.single().averageMuscleFeel!!, 0.0001)
-        assertEquals(4.0, points.single().averageJointPain!!, 0.0001)
+        assertEquals(3.0, points.single().averageMuscleFeel!!, 0.0001)
+        assertEquals(1.0, points.single().averageJointPain!!, 0.0001)
     }
 
     @Test
     fun theJointPainPoint_isTheWorstJointTheQueryReported() {
         // ROADMAP N63: the SQL resolves one exercise's live joint rows to the **worst** of them and
-        // keeps the `jointPain` alias, so the series is that number — a left knee 8 beside a right
-        // knee 3 is 8, not 5.5. The SQL itself is covered by `TrendsDaoTest` on a device.
-        val points = rows(row(weight = 100_000L, reps = 5), jointPain = 8).toExerciseTrendPoints()
+        // keeps the `jointPainRank` alias, so the series is that level's rank (N381) — a left knee very
+        // high beside a right knee low is very high, not the mean of the two. The SQL itself is covered
+        // by `TrendsDaoTest` on a device.
+        val points = rows(
+            row(weight = 100_000L, reps = 5),
+            jointPain = Level.VERY_HIGH,
+        ).toExerciseTrendPoints()
 
-        assertEquals(8.0, points.single().averageJointPain!!, 0.0001)
+        assertEquals(3.0, points.single().averageJointPain!!, 0.0001)
     }
 
     @Test
     fun aFamilysRatings_areAveragedOncePerExercise_notOncePerSet() {
         // ROADMAP N97, B97: a head feeds two movements of one family into one session, and each states its
         // own rating while the DAO repeats it on that movement's every set row. The family's value is the two
-        // exercises' average — 9 and 3 is 6 — not the first row's 9, and not weighted by set count, which
-        // would have made it 7.
+        // exercises' average — very high (3) and medium (1) is 2 — not the first row's 3, and not weighted by
+        // set count, which would have made it 2.33.
         val points = rows(
-            row(exercise = "bench", weight = 100_000L, reps = 5, muscleFeel = 9, jointPain = 1),
-            row(exercise = "bench", weight = 100_000L, reps = 5, muscleFeel = 9, jointPain = 1),
-            row(exercise = "speed", weight = 60_000L, reps = 5, muscleFeel = 3, jointPain = 7),
+            row(
+                exercise = "bench",
+                weight = 100_000L,
+                reps = 5,
+                muscleFeel = Level.VERY_HIGH,
+                jointPain = Level.LOW,
+            ),
+            row(
+                exercise = "bench",
+                weight = 100_000L,
+                reps = 5,
+                muscleFeel = Level.VERY_HIGH,
+                jointPain = Level.LOW,
+            ),
+            row(
+                exercise = "speed",
+                weight = 60_000L,
+                reps = 5,
+                muscleFeel = Level.MEDIUM,
+                jointPain = Level.HIGH,
+            ),
         ).toExerciseTrendPoints()
 
-        assertEquals(6.0, points.single().averageMuscleFeel!!, 0.0001)
-        assertEquals(4.0, points.single().averageJointPain!!, 0.0001)
+        assertEquals(2.0, points.single().averageMuscleFeel!!, 0.0001)
+        assertEquals(1.0, points.single().averageJointPain!!, 0.0001)
     }
 
     @Test
@@ -203,11 +226,17 @@ class ExerciseTrendPointTest {
         // rating, even though another movement of the family had recorded one.
         val points = rows(
             row(exercise = "speed", weight = 60_000L, reps = 5),
-            row(exercise = "bench", weight = 100_000L, reps = 5, muscleFeel = 8, jointPain = 2),
+            row(
+                exercise = "bench",
+                weight = 100_000L,
+                reps = 5,
+                muscleFeel = Level.VERY_HIGH,
+                jointPain = Level.LOW,
+            ),
         ).toExerciseTrendPoints()
 
-        assertEquals(8.0, points.single().averageMuscleFeel!!, 0.0001)
-        assertEquals(2.0, points.single().averageJointPain!!, 0.0001)
+        assertEquals(3.0, points.single().averageMuscleFeel!!, 0.0001)
+        assertEquals(0.0, points.single().averageJointPain!!, 0.0001)
     }
 
     @Test
@@ -233,8 +262,8 @@ class ExerciseTrendPointTest {
                 sessionId = "s1",
                 sessionExerciseId = "se-1",
                 startedAt = Instant.ofEpochMilli(1_000L),
-                muscleFeel = 7,
-                jointPain = null,
+                muscleFeelRank = Level.HIGH.rank,
+                jointPainRank = null,
                 weightGrams = null,
                 reps = null,
                 rpeHalves = null,
@@ -246,13 +275,13 @@ class ExerciseTrendPointTest {
         val point = points.single()
         assertNull(point.heaviestSetGrams)
         assertEquals(0L, point.volumeGrams)
-        assertEquals(7.0, point.averageMuscleFeel!!, 0.0001)
+        assertEquals(2.0, point.averageMuscleFeel!!, 0.0001)
     }
 
     @Test
     fun theLoadAxis_startsAtZero_whileTheRatingAxisDoesNot() {
-        // A kilogram is a quantity, so its chart runs from zero; a 1–10 rating is a
-        // scale, and drawing it from zero would flatten every real difference.
+        // A kilogram is a quantity, so its chart runs from zero; a rating is a position on
+        // the level scale (N381), and drawing it from zero would flatten every real difference.
         assertEquals(false, ExerciseTrendMetric.RPE.isLoad)
         assertEquals(true, ExerciseTrendMetric.HEAVIEST_SET.isLoad)
         assertEquals(true, ExerciseTrendMetric.ASSISTANCE.isLoad)
@@ -276,12 +305,12 @@ class ExerciseTrendPointTest {
             row(exercise = "incline", weight = 80_000L, reps = 5),
         ).toExerciseTrendPoints(
             jointPainBySite = mapOf(
-                "bench" to mapOf(jointSiteKey(Joint.KNEE, Side.LEFT) to 7.0),
-                "incline" to mapOf(jointSiteKey(Joint.KNEE, Side.LEFT) to 3.0),
+                "bench" to mapOf(jointSiteKey(Joint.KNEE, Side.LEFT) to Level.HIGH.rank.toDouble()),
+                "incline" to mapOf(jointSiteKey(Joint.KNEE, Side.LEFT) to Level.MEDIUM.rank.toDouble()),
             ),
         )
 
-        assertEquals(7.0, points.single().jointPainAt(Joint.KNEE, Side.LEFT)!!, 0.0001)
+        assertEquals(2.0, points.single().jointPainAt(Joint.KNEE, Side.LEFT)!!, 0.0001)
     }
 
     @Test
@@ -289,28 +318,33 @@ class ExerciseTrendPointTest {
         // The distinction this whole id turns on: the session reported a right knee and nothing else, so
         // the left knee has no reading. Falling back to the overall worst — or to zero — would draw a
         // series for a joint nobody said anything about.
-        val points = rows(row(weight = 100_000L, reps = 5), jointPain = 8).toExerciseTrendPoints(
+        val points = rows(
+            row(weight = 100_000L, reps = 5),
+            jointPain = Level.VERY_HIGH,
+        ).toExerciseTrendPoints(
             jointPainBySite = mapOf(
-                "exercise-1" to mapOf(jointSiteKey(Joint.KNEE, Side.RIGHT) to 8.0),
+                "exercise-1" to mapOf(
+                    jointSiteKey(Joint.KNEE, Side.RIGHT) to Level.VERY_HIGH.rank.toDouble(),
+                ),
             ),
         )
 
-        assertEquals(8.0, points.single().jointPainAt(Joint.KNEE, Side.RIGHT)!!, 0.0001)
+        assertEquals(3.0, points.single().jointPainAt(Joint.KNEE, Side.RIGHT)!!, 0.0001)
         assertNull("the left knee was never mentioned", points.single().jointPainAt(Joint.KNEE, Side.LEFT))
-        assertEquals("and the overall figure is untouched", 8.0, points.single().averageJointPain!!, 0.0001)
+        assertEquals("and the overall figure is untouched", 3.0, points.single().averageJointPain!!, 0.0001)
     }
 
     private fun rows(
         vararg sets: SetRow,
-        muscleFeel: Int? = null,
-        jointPain: Int? = null,
+        muscleFeel: Level? = null,
+        jointPain: Level? = null,
     ): List<ExerciseTrendRow> = sets.map {
         ExerciseTrendRow(
             sessionId = it.session,
             sessionExerciseId = it.exercise,
             startedAt = Instant.ofEpochMilli(it.startedAt),
-            muscleFeel = it.muscleFeel ?: muscleFeel,
-            jointPain = it.jointPain ?: jointPain,
+            muscleFeelRank = (it.muscleFeel ?: muscleFeel)?.rank,
+            jointPainRank = (it.jointPain ?: jointPain)?.rank,
             weightGrams = it.weight,
             reps = it.reps,
             rpeHalves = it.rpeHalves,
@@ -330,8 +364,8 @@ class ExerciseTrendPointTest {
         assistance: Long? = null,
         /** The logged exercise this set belongs to (B97): one identity per exercise per session. */
         exercise: String = "exercise-1",
-        muscleFeel: Int? = null,
-        jointPain: Int? = null,
+        muscleFeel: Level? = null,
+        jointPain: Level? = null,
         bodyweight: Long? = null,
     ) = SetRow(
         session,
@@ -356,8 +390,8 @@ class ExerciseTrendPointTest {
         val type: SetType,
         val assistance: Long?,
         val exercise: String,
-        val muscleFeel: Int?,
-        val jointPain: Int?,
+        val muscleFeel: Level?,
+        val jointPain: Level?,
         val bodyweight: Long?,
     )
 }

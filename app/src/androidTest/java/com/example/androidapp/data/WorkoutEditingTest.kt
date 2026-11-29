@@ -17,6 +17,7 @@ import com.example.androidapp.domain.ZoneOffsetSource
 import com.example.androidapp.domain.model.Equipment
 import com.example.androidapp.domain.model.Joint
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MAX_REPS
 import com.example.androidapp.domain.model.MovementPattern
 import com.example.androidapp.domain.model.MuscleGroup
@@ -430,10 +431,10 @@ class WorkoutEditingTest {
 
         val result = repository.rateExercise(
             "se1",
-            muscleFeel = 8,
+            muscleFeel = Level.VERY_HIGH,
             joints = listOf(
-                JointPain(Joint.KNEE, Side.LEFT, 6),
-                JointPain(Joint.KNEE, Side.RIGHT, 3),
+                JointPain(Joint.KNEE, Side.LEFT, Level.HIGH),
+                JointPain(Joint.KNEE, Side.RIGHT, Level.MEDIUM),
             ),
         )
 
@@ -443,8 +444,8 @@ class WorkoutEditingTest {
         // Left and right are two rows with their own scores (ROADMAP N63), in pick order.
         assertEquals(
             listOf(
-                JointPain(Joint.KNEE, Side.LEFT, 6),
-                JointPain(Joint.KNEE, Side.RIGHT, 3),
+                JointPain(Joint.KNEE, Side.LEFT, Level.HIGH),
+                JointPain(Joint.KNEE, Side.RIGHT, Level.MEDIUM),
             ),
             stored.joints,
         )
@@ -457,8 +458,8 @@ class WorkoutEditingTest {
         val sessionId = seedOpenWorkoutWithASet()
         repository.rateExercise(
             "se1",
-            muscleFeel = 8,
-            joints = listOf(JointPain(Joint.KNEE, Side.LEFT, 6)),
+            muscleFeel = Level.VERY_HIGH,
+            joints = listOf(JointPain(Joint.KNEE, Side.LEFT, Level.HIGH)),
         )
         database.openHelper.writableDatabase.execSQL(
             "CREATE TRIGGER fail_joint_insert BEFORE INSERT ON session_exercise_joints " +
@@ -467,8 +468,8 @@ class WorkoutEditingTest {
         try {
             val result = repository.rateExercise(
                 "se1",
-                muscleFeel = 7,
-                joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, 9)),
+                muscleFeel = Level.HIGH,
+                joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, Level.VERY_HIGH)),
             )
 
             assertTrue(result is DataResult.Failure)
@@ -476,7 +477,7 @@ class WorkoutEditingTest {
             assertEquals("the old rating stays", 8, stored.muscleFeel)
             assertEquals(
                 "and the old list is not left hidden",
-                listOf(JointPain(Joint.KNEE, Side.LEFT, 6)),
+                listOf(JointPain(Joint.KNEE, Side.LEFT, Level.HIGH)),
                 stored.joints,
             )
         } finally {
@@ -491,18 +492,21 @@ class WorkoutEditingTest {
         val sessionId = seedOpenWorkoutWithASet()
         repository.rateExercise(
             "se1",
-            muscleFeel = 8,
-            joints = listOf(JointPain(Joint.KNEE, Side.LEFT, 6), JointPain(Joint.KNEE, Side.RIGHT, 3)),
+            muscleFeel = Level.VERY_HIGH,
+            joints = listOf(
+                JointPain(Joint.KNEE, Side.LEFT, Level.HIGH),
+                JointPain(Joint.KNEE, Side.RIGHT, Level.MEDIUM)
+            ),
         )
 
         repository.rateExercise(
             "se1",
-            muscleFeel = 8,
-            joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, 9)),
+            muscleFeel = Level.VERY_HIGH,
+            joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, Level.VERY_HIGH)),
         )
 
         assertEquals(
-            listOf(JointPain(Joint.KNEE, Side.RIGHT, 9)),
+            listOf(JointPain(Joint.KNEE, Side.RIGHT, Level.VERY_HIGH)),
             repository.observeSessionExercises(sessionId).first().single().joints,
         )
     }
@@ -512,9 +516,13 @@ class WorkoutEditingTest {
         // ROADMAP N63: the resurrection this guards against — a save with every joint removed leaves
         // no live row, and a reader that fell back to the legacy column would show the old pain again.
         val sessionId = seedOpenWorkoutWithASet()
-        repository.rateExercise("se1", muscleFeel = 8, joints = listOf(JointPain(Joint.KNEE, Side.LEFT, 6)))
+        repository.rateExercise(
+            "se1",
+            muscleFeel = Level.VERY_HIGH,
+            joints = listOf(JointPain(Joint.KNEE, Side.LEFT, Level.HIGH))
+        )
 
-        repository.rateExercise("se1", muscleFeel = 8, joints = emptyList())
+        repository.rateExercise("se1", muscleFeel = Level.VERY_HIGH, joints = emptyList())
 
         val stored = repository.observeSessionExercises(sessionId).first().single { it.id == "se1" }
         assertEquals("the list is cleared, not resurrected", emptyList<JointPain>(), stored.joints)
@@ -524,7 +532,7 @@ class WorkoutEditingTest {
     fun aRatingOutsideTheScale_isRefused_withoutTouchingTheExercise() = runTest {
         val sessionId = seedOpenWorkoutWithASet()
 
-        val result = repository.rateExercise("se1", muscleFeel = 11, joints = emptyList())
+        val result = repository.rateExercise("se1", muscleFeel = Level.VERY_HIGH, joints = emptyList())
 
         assertTrue((result as DataResult.Failure).error is DataError.Invalid)
         assertNull(
@@ -541,8 +549,8 @@ class WorkoutEditingTest {
 
         val result = repository.rateExercise(
             "se1",
-            muscleFeel = 8,
-            joints = listOf(JointPain(Joint.KNEE, Side.LEFT, 11)),
+            muscleFeel = Level.VERY_HIGH,
+            joints = listOf(JointPain(Joint.KNEE, Side.LEFT, Level.VERY_HIGH)),
         )
 
         assertTrue((result as DataResult.Failure).error is DataError.Invalid)
@@ -578,8 +586,8 @@ class WorkoutEditingTest {
         val sessionId = seedOpenWorkoutWithASet()
         repository.rateExercise(
             "se1",
-            muscleFeel = 8,
-            joints = listOf(JointPain(Joint.KNEE, Side.LEFT, 2)),
+            muscleFeel = Level.VERY_HIGH,
+            joints = listOf(JointPain(Joint.KNEE, Side.LEFT, Level.LOW)),
         )
 
         repository.finishExercise("se1")
@@ -588,7 +596,7 @@ class WorkoutEditingTest {
         // Reopening is for fixing a mis-tap; it must not wipe how it felt.
         val stored = repository.observeSessionExercises(sessionId).first().single()
         assertEquals(8, stored.muscleFeel)
-        assertEquals(listOf(JointPain(Joint.KNEE, Side.LEFT, 2)), stored.joints)
+        assertEquals(listOf(JointPain(Joint.KNEE, Side.LEFT, Level.LOW)), stored.joints)
     }
 
     private suspend fun historyVolume(): Long =

@@ -1,9 +1,9 @@
 package com.example.androidapp.domain.model
 
 import com.google.common.truth.Truth.assertThat
+import org.junit.Test
 import java.time.Instant
 import java.time.ZoneOffset
-import org.junit.Test
 
 /**
  * The recovery gate N377 settled: what a sore muscle and a painful joint do to a step and to the offer.
@@ -11,6 +11,10 @@ import org.junit.Test
  * The two directions are deliberately different — pain stops the prescription, soreness only stops more
  * volume — and muscle feel is not a signal at all, which the function's signature states by not taking it.
  * These cases pin the thresholds, the precedence and the one day rule.
+ *
+ * The thresholds are **levels** since N381, so each case names the level that crosses the line and the one
+ * below it: pain holds from *medium*, soreness holds a primary muscle from *medium* and an assisting one
+ * from *high*, and only *very high* pain owes the finish the deload question.
  */
 class RecoveryGateTest {
 
@@ -29,8 +33,8 @@ class RecoveryGateTest {
         joints = joints,
     )
 
-    private fun pain(score: Int, joint: Joint = Joint.KNEE, side: Side = Side.RIGHT) =
-        JointPain(joint, side, score)
+    private fun pain(level: Level, joint: Joint = Joint.KNEE, side: Side = Side.RIGHT) =
+        JointPain(joint, side, level)
 
     @Test
     fun nothingRecorded_isClear() {
@@ -43,76 +47,90 @@ class RecoveryGateTest {
     }
 
     @Test
-    fun jointPainAtThree_isStillClear() {
-        assertThat(verdict(joints = listOf(pain(3))).isClear).isTrue()
+    fun jointPainAtLow_isStillClear() {
+        assertThat(verdict(joints = listOf(pain(Level.LOW))).isClear).isTrue()
     }
 
     @Test
-    fun jointPainAtFour_holdsTheStepAndTheOffer() {
-        val result = verdict(joints = listOf(pain(4)))
+    fun jointPainAtMedium_holdsTheStepAndTheOffer() {
+        val result = verdict(joints = listOf(pain(Level.MEDIUM)))
 
         assertThat(result.holdsStep).isTrue()
         assertThat(result.holdsAdd).isTrue()
         assertThat(result.severeJoint).isNull()
         val hold = result.hold
         assertThat(hold).isInstanceOf(RecoveryHold.Joint::class.java)
-        assertThat((hold as RecoveryHold.Joint).pain.score).isEqualTo(4)
+        assertThat((hold as RecoveryHold.Joint).pain.severity).isEqualTo(Level.MEDIUM)
     }
 
     @Test
     fun theWorstJointIsTheReason() {
         val result = verdict(
-            joints = listOf(pain(5, Joint.SHOULDER, Side.LEFT), pain(6, Joint.KNEE, Side.RIGHT)),
+            joints = listOf(
+                pain(Level.MEDIUM, Joint.SHOULDER, Side.LEFT),
+                pain(Level.HIGH, Joint.KNEE, Side.RIGHT),
+            ),
         )
 
         assertThat((result.hold as RecoveryHold.Joint).pain.joint).isEqualTo(Joint.KNEE)
-        assertThat(result.hold?.let { (it as RecoveryHold.Joint).pain.score }).isEqualTo(6)
+        assertThat(result.hold?.let { (it as RecoveryHold.Joint).pain.severity })
+            .isEqualTo(Level.HIGH)
     }
 
     @Test
-    fun jointPainAtSeven_isAlsoSevere() {
-        val result = verdict(joints = listOf(pain(6), pain(7)))
+    fun jointPainAtVeryHigh_isAlsoSevere() {
+        val result = verdict(joints = listOf(pain(Level.HIGH), pain(Level.VERY_HIGH)))
 
         assertThat(result.holdsStep).isTrue()
-        assertThat(result.severeJoint?.score).isEqualTo(7)
-        assertThat((result.hold as RecoveryHold.Joint).pain.score).isEqualTo(7)
+        assertThat(result.severeJoint?.severity).isEqualTo(Level.VERY_HIGH)
+        assertThat((result.hold as RecoveryHold.Joint).pain.severity).isEqualTo(Level.VERY_HIGH)
+    }
+
+    @Test
+    fun jointPainAtHigh_isHeldButNotSevere() {
+        // The old deload line was 7 of 10, which maps into *high*: asking the question at every high
+        // would make it noise, so severity starts one level up (N381).
+        val result = verdict(joints = listOf(pain(Level.HIGH)))
+
+        assertThat(result.holdsStep).isTrue()
+        assertThat(result.severeJoint).isNull()
     }
 
     @Test
     fun painOutranksSoreness_asTheReason() {
         val result = verdict(
-            joints = listOf(pain(4)),
-            sore = listOf(SoreMuscle(quads, 9)),
+            joints = listOf(pain(Level.MEDIUM)),
+            sore = listOf(SoreMuscle(quads, Level.VERY_HIGH)),
         )
 
         assertThat(result.hold).isInstanceOf(RecoveryHold.Joint::class.java)
     }
 
     @Test
-    fun aSorePrimaryMuscleAtFour_isClear() {
-        assertThat(verdict(sore = listOf(SoreMuscle(quads, 4))).isClear).isTrue()
+    fun aSorePrimaryMuscleAtLow_isClear() {
+        assertThat(verdict(sore = listOf(SoreMuscle(quads, Level.LOW))).isClear).isTrue()
     }
 
     @Test
-    fun aSorePrimaryMuscleAtFive_holdsTheOfferOnly() {
-        val result = verdict(sore = listOf(SoreMuscle(quads, 5)))
+    fun aSorePrimaryMuscleAtMedium_holdsTheOfferOnly() {
+        val result = verdict(sore = listOf(SoreMuscle(quads, Level.MEDIUM)))
 
         assertThat(result.holdsStep).isFalse()
         assertThat(result.holdsAdd).isTrue()
         val hold = result.hold as RecoveryHold.Sore
         assertThat(hold.primary).isTrue()
         assertThat(hold.muscle).isEqualTo(quads)
-        assertThat(hold.score).isEqualTo(5)
+        assertThat(hold.severity).isEqualTo(Level.MEDIUM)
     }
 
     @Test
-    fun aSoreSecondaryMuscleAtFive_isClear() {
-        assertThat(verdict(sore = listOf(SoreMuscle(glutes, 5))).isClear).isTrue()
+    fun aSoreSecondaryMuscleAtMedium_isClear() {
+        assertThat(verdict(sore = listOf(SoreMuscle(glutes, Level.MEDIUM))).isClear).isTrue()
     }
 
     @Test
-    fun aSoreSecondaryMuscleAtSix_holdsTheOfferOnly() {
-        val result = verdict(sore = listOf(SoreMuscle(glutes, 6)))
+    fun aSoreSecondaryMuscleAtHigh_holdsTheOfferOnly() {
+        val result = verdict(sore = listOf(SoreMuscle(glutes, Level.HIGH)))
 
         assertThat(result.holdsStep).isFalse()
         assertThat(result.holdsAdd).isTrue()
@@ -123,7 +141,9 @@ class RecoveryGateTest {
 
     @Test
     fun aSoreMuscleTheExerciseDoesNotTrain_isIgnored() {
-        assertThat(verdict(sore = listOf(SoreMuscle(MuscleGroup.CALVES, 10))).isClear).isTrue()
+        assertThat(
+            verdict(sore = listOf(SoreMuscle(MuscleGroup.CALVES, Level.VERY_HIGH))).isClear,
+        ).isTrue()
     }
 
     @Test
@@ -131,7 +151,7 @@ class RecoveryGateTest {
         val result = verdict(
             primary = quads,
             secondary = listOf(quads),
-            sore = listOf(SoreMuscle(quads, 5)),
+            sore = listOf(SoreMuscle(quads, Level.MEDIUM)),
         )
 
         val hold = result.hold as RecoveryHold.Sore
@@ -141,7 +161,7 @@ class RecoveryGateTest {
 
     @Test
     fun anUnstatedPrimary_stillReadsTheSecondaryRule() {
-        val result = verdict(primary = null, sore = listOf(SoreMuscle(glutes, 6)))
+        val result = verdict(primary = null, sore = listOf(SoreMuscle(glutes, Level.HIGH)))
 
         assertThat(result.holdsAdd).isTrue()
         assertThat((result.hold as RecoveryHold.Sore).primary).isFalse()
@@ -152,12 +172,12 @@ class RecoveryGateTest {
         val result = verdict(
             primary = quads,
             secondary = listOf(quads, glutes),
-            sore = listOf(SoreMuscle(glutes, 8), SoreMuscle(quads, 6)),
+            sore = listOf(SoreMuscle(glutes, Level.VERY_HIGH), SoreMuscle(quads, Level.HIGH)),
         )
 
         val hold = result.hold as RecoveryHold.Sore
         assertThat(hold.primary).isTrue()
-        assertThat(hold.score).isEqualTo(6)
+        assertThat(hold.severity).isEqualTo(Level.HIGH)
     }
 
     @Test

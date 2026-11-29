@@ -23,6 +23,7 @@ import com.example.androidapp.data.local.TemplateSetEntity
 import com.example.androidapp.data.local.WorkoutSessionEntity
 import com.example.androidapp.domain.model.Equipment
 import com.example.androidapp.domain.model.Joint
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MeasurementKind
 import com.example.androidapp.domain.model.MovementPattern
 import com.example.androidapp.domain.model.MuscleGroup
@@ -87,7 +88,7 @@ class BackupCodecRoundTripTest {
             id = "msm1",
             measurementId = "m1",
             muscle = MuscleGroup.QUADS,
-            score = 8,
+            severity = Level.VERY_HIGH,
             position = 1,
             createdAt = 1_700_000_000_000L,
             updatedAt = 1_700_000_000_001L,
@@ -112,7 +113,7 @@ class BackupCodecRoundTripTest {
             // restore that dropped it would lose the fact rather than re-derive it (B297).
             declinedDirections = "REPS,LOAD",
             finishedAt = 1_700_000_000_000L,
-            muscleFeel = 8,
+            muscleFeel = Level.VERY_HIGH,
             createdAt = 1_600_000_000_000L,
             updatedAt = 1_600_000_000_001L,
             deletedAt = null,
@@ -456,7 +457,7 @@ class BackupCodecRoundTripTest {
             id = "sore1",
             sessionId = "s1",
             muscle = MuscleGroup.HAMSTRINGS,
-            score = 7,
+            severity = Level.HIGH,
             position = 2,
             createdAt = 1_600_000_000_000L,
             updatedAt = 1_600_000_000_001L,
@@ -476,7 +477,7 @@ class BackupCodecRoundTripTest {
             sessionExerciseId = "se1",
             joint = Joint.KNEE,
             side = Side.LEFT,
-            score = 6,
+            severity = Level.HIGH,
             position = 1,
             createdAt = 1_600_000_000_000L,
             updatedAt = 1_600_000_000_001L,

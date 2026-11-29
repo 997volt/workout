@@ -3,6 +3,7 @@ package com.example.androidapp.data.transfer
 import com.example.androidapp.domain.InvalidInputException
 import com.example.androidapp.domain.model.Equipment
 import com.example.androidapp.domain.model.Joint
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MovementPattern
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.RowKind
@@ -78,7 +79,7 @@ class BackupCodecTest {
                 exerciseId = "back-squat",
                 position = 0,
                 finishedAt = 12L,
-                muscleFeel = 8,
+                muscleFeelLevel = Level.VERY_HIGH,
                 createdAt = 10L,
                 updatedAt = 12L,
                 deletedAt = null,
@@ -92,7 +93,7 @@ class BackupCodecTest {
                 sessionExerciseId = "se1",
                 joint = Joint.KNEE,
                 side = Side.LEFT,
-                score = 6,
+                severity = Level.HIGH,
                 position = 0,
                 createdAt = 12L,
                 updatedAt = 12L,
@@ -264,12 +265,13 @@ class BackupCodecTest {
     }
 
     @Test
-    fun theCeilingIsTen_forAFailedAttempt_andAV8FileStillReads() {
+    fun theCeilingIsEleven_forTheLevels_andAV8FileStillReads() {
         // B326 moved the ceiling to 8 for a plan's hold; N292 moved it to 9 because a program's day can
-        // name a phase week; N329 moves it to 10 because a failed attempt is a role name a v9 build cannot
-        // decode, and the gate must refuse the file rather than let the decoder call it corrupt. The fixed
-        // value makes the next move deliberate; a v8 file has none of those and reads exactly as it did.
-        assertEquals(10, BackupCodec.CURRENT_SCHEMA_VERSION)
+        // name a phase week; N329 moved it to 10 because a failed attempt is a role name a v9 build cannot
+        // decode; N381 moves it to 11 because the ratings became four named levels, and a v10 build would
+        // read a current file's ratings as none at all. The gate must refuse it by version instead. The
+        // fixed value makes the next move deliberate; a v8 file has none of those and reads as it did.
+        assertEquals(11, BackupCodec.CURRENT_SCHEMA_VERSION)
 
         val fromBeforeThePhaseWeek = sample.copy(schemaVersion = 8)
 

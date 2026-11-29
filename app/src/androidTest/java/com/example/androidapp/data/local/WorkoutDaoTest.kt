@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.androidapp.domain.model.Equipment
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MovementPattern
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.RowKind
@@ -239,7 +240,7 @@ class WorkoutDaoTest {
 
         assertEquals(
             1,
-            dao.setSessionExerciseRating(id = rowId, muscleFeel = 8, at = 5_000L),
+            dao.setSessionExerciseRating(id = rowId, muscleFeel = Level.VERY_HIGH, at = 5_000L),
         )
         val rated = dao.observeSessionExerciseDetails(session.id).first().single()
         assertEquals(8, rated.muscleFeel)
@@ -256,7 +257,7 @@ class WorkoutDaoTest {
     fun setSessionExerciseRating_reportsZeroRowsForAnUnknownExercise() = runTest {
         assertEquals(
             0,
-            dao.setSessionExerciseRating(id = "nope", muscleFeel = 5, at = 1L),
+            dao.setSessionExerciseRating(id = "nope", muscleFeel = Level.HIGH, at = 1L),
         )
     }
 

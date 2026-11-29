@@ -4,6 +4,7 @@ import com.example.androidapp.domain.DataError
 import com.example.androidapp.domain.DataResult
 import com.example.androidapp.domain.model.Activity
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.PersonalRecords
 import com.example.androidapp.domain.model.PreviousPerformance
 import com.example.androidapp.domain.model.ProgressionDirection
@@ -71,7 +72,7 @@ internal class FakeWorkoutRepository : WorkoutRepository {
     ): DataResult<Unit> = unused()
     override suspend fun rateExercise(
         sessionExerciseId: String,
-        muscleFeel: Int?,
+        muscleFeel: Level?,
         joints: List<JointPain>,
     ): DataResult<Unit> = unused()
 

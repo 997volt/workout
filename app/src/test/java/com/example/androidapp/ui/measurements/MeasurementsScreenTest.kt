@@ -31,6 +31,7 @@ import com.example.androidapp.R
 import com.example.androidapp.domain.DataError
 import com.example.androidapp.domain.Weight
 import com.example.androidapp.domain.model.BodyMeasurement
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MeasurementKind
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.SoreMuscle
@@ -774,7 +775,7 @@ class MeasurementsScreenTest {
             id = "m1",
             measuredAt = Instant.parse("2026-10-02T08:00:00Z"),
             kind = MeasurementKind.DAILY,
-            soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 8)),
+            soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
         )
         setScreen(state = MeasurementsUiState(isLoading = false, entries = listOf(soreOnly)))
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -783,7 +784,7 @@ class MeasurementsScreenTest {
 
         composeTestRule.onNodeWithText(context.getString(R.string.readiness_sore_title)).assertExists()
         composeTestRule.onNodeWithText(MuscleGroup.QUADS.label).assertExists()
-        composeTestRule.onNodeWithText(context.getString(R.string.scored_pick_score, 8)).assertExists()
+        composeTestRule.onNodeWithText(Level.VERY_HIGH.label).assertExists()
         composeTestRule.onNodeWithText(context.getString(R.string.measurements_weight)).assertDoesNotExist()
     }
 

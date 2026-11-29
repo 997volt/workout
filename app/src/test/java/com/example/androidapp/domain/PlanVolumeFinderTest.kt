@@ -3,6 +3,7 @@ package com.example.androidapp.domain
 import com.example.androidapp.domain.model.BodyMeasurement
 import com.example.androidapp.domain.model.Joint
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MeasurementKind
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.PerformedExercise
@@ -340,7 +341,7 @@ class PlanVolumeFinderTest {
                     id = "day",
                     measuredAt = Instant.parse("2026-09-01T06:00:00Z"),
                     kind = MeasurementKind.DAILY,
-                    soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 9)),
+                    soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
                 ),
             )
         }
@@ -377,7 +378,7 @@ class PlanVolumeFinderTest {
                     id = "old-day",
                     measuredAt = Instant.parse("2026-09-02T14:00:00Z"),
                     kind = MeasurementKind.DAILY,
-                    soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 9)),
+                    soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
                 ),
             )
         }
@@ -392,7 +393,7 @@ class PlanVolumeFinderTest {
     fun theCard_withholdsTheOffer_whenTheSessionReportedPain() = runTest {
         // The joint half of the same gate, from the session's own rating rather than the day's record.
         val templates = FakeTemplateRepository().apply { exercises.value = mapOf("t1" to listOf(exercise())) }
-        val pain = listOf(JointPain(Joint.KNEE, Side.RIGHT, 6))
+        val pain = listOf(JointPain(Joint.KNEE, Side.RIGHT, Level.HIGH))
         val trends = FakeTrendsRepository().apply {
             templateSessions = DataResult.Success(
                 listOf(

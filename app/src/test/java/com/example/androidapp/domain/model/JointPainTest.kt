@@ -35,11 +35,11 @@ class JointPainTest {
 
     @Test
     fun aPickedJoint_isNamedWithItsSide_butACentralOneIsNot() {
-        assertEquals("Left knee", JointPain(Joint.KNEE, Side.LEFT, 6).label)
-        assertEquals("Right shoulder", JointPain(Joint.SHOULDER, Side.RIGHT, 2).label)
+        assertEquals("Left knee", JointPain(Joint.KNEE, Side.LEFT, Level.HIGH).label)
+        assertEquals("Right shoulder", JointPain(Joint.SHOULDER, Side.RIGHT, Level.LOW).label)
         // "Centre neck" would be a sentence the body does not say.
-        assertEquals("Neck", JointPain(Joint.NECK, Side.CENTRE, 3).label)
-        assertEquals("Lower back", JointPain(Joint.LOWER_BACK, Side.CENTRE, 3).label)
+        assertEquals("Neck", JointPain(Joint.NECK, Side.CENTRE, Level.MEDIUM).label)
+        assertEquals("Lower back", JointPain(Joint.LOWER_BACK, Side.CENTRE, Level.MEDIUM).label)
     }
 
     @Test

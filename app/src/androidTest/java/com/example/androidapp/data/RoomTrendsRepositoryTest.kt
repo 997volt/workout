@@ -4,20 +4,20 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.androidapp.data.local.ExerciseEntity
-import com.example.androidapp.data.local.SessionPlanSetEntity
-import com.example.androidapp.data.local.SetEntryEntity
 import com.example.androidapp.data.local.SessionExerciseEntity
 import com.example.androidapp.data.local.SessionExerciseJointEntity
+import com.example.androidapp.data.local.SessionPlanSetEntity
+import com.example.androidapp.data.local.SetEntryEntity
 import com.example.androidapp.data.local.WorkoutDatabase
 import com.example.androidapp.data.local.WorkoutSessionEntity
 import com.example.androidapp.domain.DataResult
 import com.example.androidapp.domain.model.Equipment
 import com.example.androidapp.domain.model.Joint
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MovementPattern
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.SetType
 import com.example.androidapp.domain.model.Side
-import java.time.Instant
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -27,6 +27,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.Instant
 
 /**
  * The trends repository against a real database (ROADMAP B10).
@@ -41,7 +42,6 @@ class RoomTrendsRepositoryTest {
 
     private lateinit var database: WorkoutDatabase
     private lateinit var repository: RoomTrendsRepository
-
 
     @Before
     fun setUp() {
@@ -99,7 +99,7 @@ class RoomTrendsRepositoryTest {
             id = "s1",
             startedAt = 1_000L,
             rpeHalves = listOf(16),
-            jointPain = 5,
+            jointPain = Level.HIGH,
             templateId = "t1",
             zoneOffsetMinutes = 120,
         )
@@ -110,7 +110,7 @@ class RoomTrendsRepositoryTest {
         assertEquals("the session's own zone", 120, session.zoneOffsetMinutes)
         val performed = session.performed.single()
         assertEquals("the joint", Joint.KNEE, performed.joints.single().joint)
-        assertEquals("and its score", 5, performed.joints.single().score)
+        assertEquals("and its level", Level.HIGH, performed.joints.single().severity)
     }
 
     @Test
@@ -139,29 +139,35 @@ class RoomTrendsRepositoryTest {
 
     @Test
     fun theRatings_areNotHalved() = runTest {
-        // Muscle feel and joint pain are a different, whole-number scale (N8): dividing
-        // them would be the same class of bug in the other direction.
-        seedSession(id = "s1", startedAt = 1_000L, rpeHalves = listOf(16), muscleFeel = 8, jointPain = 4)
+        // Muscle feel and joint pain are a different scale (N8): their reading is the level's rank
+        // (N381), so neither is halved like the stored RPE.
+        seedSession(
+            id = "s1",
+            startedAt = 1_000L,
+            rpeHalves = listOf(16),
+            muscleFeel = Level.VERY_HIGH,
+            jointPain = Level.MEDIUM,
+        )
 
         val point = (repository.observeTrends(limit = 10).first() as DataResult.Success)
             .data
             .single()
 
-        assertEquals(8.0, point.averageMuscleFeel!!, 0.0001)
-        assertEquals(4.0, point.averageJointPain!!, 0.0001)
+        assertEquals(Level.VERY_HIGH.rank.toDouble(), point.averageMuscleFeel!!, 0.0001)
+        assertEquals(Level.MEDIUM.rank.toDouble(), point.averageJointPain!!, 0.0001)
     }
 
     @Test
     fun aWorkoutRatedForOneSignalOnly_stillAppears() = runTest {
         // The union-merge: RPE and the ratings arrive from two queries, and a session
         // that has one but not the other is a point on the chart, not a gap.
-        seedSession(id = "s1", startedAt = 1_000L, rpeHalves = emptyList(), muscleFeel = 8)
+        seedSession(id = "s1", startedAt = 1_000L, rpeHalves = emptyList(), muscleFeel = Level.VERY_HIGH)
 
         val points = (repository.observeTrends(limit = 10).first() as DataResult.Success).data
 
         assertEquals(1, points.size)
         assertEquals(null, points.single().averageRpe)
-        assertEquals(8.0, points.single().averageMuscleFeel!!, 0.0001)
+        assertEquals(Level.VERY_HIGH.rank.toDouble(), points.single().averageMuscleFeel!!, 0.0001)
     }
 
     @Test
@@ -179,8 +185,8 @@ class RoomTrendsRepositoryTest {
         id: String,
         startedAt: Long,
         rpeHalves: List<Int>,
-        muscleFeel: Int? = null,
-        jointPain: Int? = null,
+        muscleFeel: Level? = null,
+        jointPain: Level? = null,
         finished: Boolean = true,
         sets: List<PlannedSet>? = null,
         templateId: String? = null,
@@ -247,8 +253,8 @@ class RoomTrendsRepositoryTest {
         sessionId: String,
         exerciseId: String,
         startedAt: Long,
-        muscleFeel: Int? = null,
-        jointPain: Int? = null,
+        muscleFeel: Level? = null,
+        jointPain: Level? = null,
     ) {
         val sessionExerciseId = "$sessionId-$exerciseId"
         database.workoutDao().insertSessionExercise(
@@ -270,12 +276,12 @@ class RoomTrendsRepositoryTest {
     }
 
     /** One picked joint, as a rating writes it (ROADMAP N63); the trend reads the worst one. */
-    private fun joint(sessionExerciseId: String, score: Int, at: Long) = SessionExerciseJointEntity(
+    private fun joint(sessionExerciseId: String, severity: Level, at: Long) = SessionExerciseJointEntity(
         id = "$sessionExerciseId-joint",
         sessionExerciseId = sessionExerciseId,
         joint = Joint.KNEE,
         side = Side.LEFT,
-        score = score,
+        severity = severity,
         position = 0,
         createdAt = at,
         updatedAt = at,
@@ -349,8 +355,10 @@ class RoomTrendsRepositoryTest {
             sets = List(8) { PlannedSet(weightGrams = 100_000L, reps = 5) },
         )
 
-        val points = (repository.observeExerciseTrends(listOf("back-squat"), limit = 1).first() as
-            DataResult.Success).data
+        val points = (
+            repository.observeExerciseTrends(listOf("back-squat"), limit = 1).first() as
+                DataResult.Success
+            ).data
 
         assertEquals(1, points.size)
         assertEquals("all eight sets belong to the one session", 4_000_000L, points.single().volumeGrams)
@@ -367,8 +375,10 @@ class RoomTrendsRepositoryTest {
         seedSession(id = "new", startedAt = 3_000L, rpeHalves = emptyList())
         seedFamilyExercise(sessionId = "new", exerciseId = "bench-press", startedAt = 3_000L)
 
-        val points = (repository.observeExerciseTrends(listOf("back-squat", "bench-press"), limit = 2).first()
-            as DataResult.Success).data
+        val points = (
+            repository.observeExerciseTrends(listOf("back-squat", "bench-press"), limit = 2).first()
+                as DataResult.Success
+            ).data
 
         assertEquals(
             "two sessions, not two rows of one",
@@ -380,23 +390,31 @@ class RoomTrendsRepositoryTest {
     @Test
     fun aFamilysRatings_averageTheExercises_ratherThanTakingTheFirstRow() = runTest {
         // ROADMAP B97 through real SQL: the DAO repeats each exercise's own rating on its rows, and the two
-        // movements of one family make **one** point — so that point's rating is their average (9 and 3 is 6),
-        // not whichever row the query happened to return first.
+        // movements of one family make **one** point — so that point's rating is their average (very high 3
+        // and medium 1 is 2), not whichever row the query happened to return first.
         database.exerciseDao().insertAll(listOf(exercise().copy(id = "bench-press", name = "Bench Press")))
-        seedSession(id = "s1", startedAt = 1_000L, rpeHalves = emptyList(), muscleFeel = 9, jointPain = 1)
+        seedSession(
+            id = "s1",
+            startedAt = 1_000L,
+            rpeHalves = emptyList(),
+            muscleFeel = Level.VERY_HIGH,
+            jointPain = Level.LOW,
+        )
         seedFamilyExercise(
             sessionId = "s1",
             exerciseId = "bench-press",
             startedAt = 1_000L,
-            muscleFeel = 3,
-            jointPain = 7,
+            muscleFeel = Level.MEDIUM,
+            jointPain = Level.HIGH,
         )
 
-        val point = (repository.observeExerciseTrends(listOf("back-squat", "bench-press")).first()
-            as DataResult.Success).data.single()
+        val point = (
+            repository.observeExerciseTrends(listOf("back-squat", "bench-press")).first()
+                as DataResult.Success
+            ).data.single()
 
-        assertEquals(6.0, point.averageMuscleFeel!!, 0.0001)
-        assertEquals(4.0, point.averageJointPain!!, 0.0001)
+        assertEquals(2.0, point.averageMuscleFeel!!, 0.0001)
+        assertEquals(1.0, point.averageJointPain!!, 0.0001)
     }
 
     @Test

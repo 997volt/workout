@@ -4,6 +4,7 @@ import com.example.androidapp.domain.model.BodyMeasurement
 import com.example.androidapp.domain.model.ExerciseTrendMetric
 import com.example.androidapp.domain.model.ExerciseTrendPoint
 import com.example.androidapp.domain.model.Joint
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MeasurementKind
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.Side
@@ -256,13 +257,13 @@ class MetricSeriesTest {
             id = "m",
             measuredAt = first,
             kind = MeasurementKind.DAILY,
-            soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 8)),
+            soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
         )
 
         val quads = metricSeries(MetricKey.Soreness(MuscleGroup.QUADS), measurements = listOf(entry))
         val calves = metricSeries(MetricKey.Soreness(MuscleGroup.CALVES), measurements = listOf(entry))
 
-        assertThat(quads.readings.single().value).isEqualTo(8.0)
+        assertThat(quads.readings.single().value).isEqualTo(Level.VERY_HIGH.rank.toDouble())
         assertThat(calves.readings.single().value).isNull()
     }
 

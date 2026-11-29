@@ -19,10 +19,9 @@ import com.example.androidapp.domain.model.Equipment
 import com.example.androidapp.domain.model.Joint
 import com.example.androidapp.domain.model.JointPain
 import com.example.androidapp.domain.model.LatestWeight
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MeasurementKind
 import com.example.androidapp.domain.model.MuscleGroup
-import com.example.androidapp.domain.model.RecoveryHold
-import com.example.androidapp.domain.model.SoreMuscle
 import com.example.androidapp.domain.model.PendingOccurrence
 import com.example.androidapp.domain.model.PerformedExercise
 import com.example.androidapp.domain.model.PersonalRecords
@@ -35,11 +34,13 @@ import com.example.androidapp.domain.model.ProgressionMiss
 import com.example.androidapp.domain.model.ProgressionMode
 import com.example.androidapp.domain.model.ProgressionPerformance
 import com.example.androidapp.domain.model.ProgressionStep
+import com.example.androidapp.domain.model.RecoveryHold
 import com.example.androidapp.domain.model.SequenceSchedule
 import com.example.androidapp.domain.model.SessionExercise
 import com.example.androidapp.domain.model.SetEntry
 import com.example.androidapp.domain.model.SetType
 import com.example.androidapp.domain.model.Side
+import com.example.androidapp.domain.model.SoreMuscle
 import com.example.androidapp.domain.model.StatisticsRange
 import com.example.androidapp.domain.model.TemplateExercise
 import com.example.androidapp.domain.model.TemplateSession
@@ -598,16 +599,16 @@ class ActiveWorkoutViewModelTest {
 
         viewModel.onRateExercise(
             id,
-            muscleFeel = 8,
-            joints = listOf(JointPain(Joint.KNEE, Side.LEFT, 2)),
+            muscleFeel = Level.VERY_HIGH,
+            joints = listOf(JointPain(Joint.KNEE, Side.LEFT, Level.LOW)),
         )
         settle()
         viewModel.onFinishExercise(id)
         settle()
 
         val row = viewModel.uiState.value.exercises.single()
-        assertEquals(8, row.muscleFeel)
-        assertEquals(listOf(JointPain(Joint.KNEE, Side.LEFT, 2)), row.joints)
+        assertEquals(Level.VERY_HIGH, row.muscleFeel)
+        assertEquals(listOf(JointPain(Joint.KNEE, Side.LEFT, Level.LOW)), row.joints)
         assertTrue("the exercise is done either way (N8)", row.isFinished)
     }
 
@@ -624,14 +625,14 @@ class ActiveWorkoutViewModelTest {
 
         viewModel.onRateExercise(
             id,
-            muscleFeel = 7,
-            joints = listOf(JointPain(Joint.SHOULDER, Side.LEFT, 3)),
+            muscleFeel = Level.HIGH,
+            joints = listOf(JointPain(Joint.SHOULDER, Side.LEFT, Level.MEDIUM)),
         )
         settle()
 
         val row = viewModel.uiState.value.exercises.single()
-        assertEquals(7, row.muscleFeel)
-        assertEquals(listOf(JointPain(Joint.SHOULDER, Side.LEFT, 3)), row.joints)
+        assertEquals(Level.HIGH, row.muscleFeel)
+        assertEquals(listOf(JointPain(Joint.SHOULDER, Side.LEFT, Level.MEDIUM)), row.joints)
         assertFalse("rating an exercise must not close it", row.isFinished)
         assertNull(
             "and it is not a Done, so there is no undo to offer",
@@ -650,7 +651,7 @@ class ActiveWorkoutViewModelTest {
         val id = viewModel.uiState.value.exercises.single().id
         repository.failWrites = true
 
-        viewModel.onRateExercise(id, muscleFeel = 7, joints = emptyList())
+        viewModel.onRateExercise(id, muscleFeel = Level.HIGH, joints = emptyList())
         settle()
 
         assertNotNull(viewModel.uiState.value.error)
@@ -942,8 +943,8 @@ class ActiveWorkoutViewModelTest {
         logAnsweredSet(viewModel, repository, reps = 5, weightGrams = 100_000L, rpe = 7)
         viewModel.onRateExercise(
             id,
-            muscleFeel = 6,
-            joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, 6)),
+            muscleFeel = Level.HIGH,
+            joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, Level.HIGH)),
         )
         settle()
 
@@ -957,7 +958,7 @@ class ActiveWorkoutViewModelTest {
         assertNotNull("the hold is stated", hold)
         assertEquals("Back Squat", hold!!.exerciseName)
         assertTrue(hold.hold is RecoveryHold.Joint)
-        assertEquals(6, (hold.hold as RecoveryHold.Joint).pain.score)
+        assertEquals(Level.HIGH, (hold.hold as RecoveryHold.Joint).pain.severity)
 
         viewModel.onDismissRecoveryHold()
         assertNull(viewModel.recoveryHold.value)
@@ -985,8 +986,8 @@ class ActiveWorkoutViewModelTest {
         logAnsweredSet(viewModel, repository, reps = 4, weightGrams = 100_000L, rpe = 7)
         viewModel.onRateExercise(
             id,
-            muscleFeel = 6,
-            joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, 6)),
+            muscleFeel = Level.HIGH,
+            joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, Level.HIGH)),
         )
         settle()
 
@@ -1000,7 +1001,7 @@ class ActiveWorkoutViewModelTest {
 
     @Test
     fun aMildAche_belowTheGate_stillWritesTheStep() = runTest(dispatcher) {
-        // The threshold is a boundary, not a mood: three is a twinge and the step it earned is written.
+        // The threshold is a boundary, not a mood: low is a twinge and the step it earned is written.
         val repository = FakeWorkoutRepository()
         val templates = answeredPlan()
         val progression = FakeProgressionRepository().apply { autoPrograms["t1"] = "p1" }
@@ -1016,7 +1017,11 @@ class ActiveWorkoutViewModelTest {
         settle()
         val id = viewModel.uiState.value.exercises.single().id
         logAnsweredSet(viewModel, repository, reps = 5, weightGrams = 100_000L, rpe = 7)
-        viewModel.onRateExercise(id, muscleFeel = 6, joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, 3)))
+        viewModel.onRateExercise(
+            id,
+            muscleFeel = Level.HIGH,
+            joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, Level.LOW)),
+        )
         settle()
 
         viewModel.onFinishExercise(id)
@@ -1039,7 +1044,7 @@ class ActiveWorkoutViewModelTest {
                 id = "day",
                 measuredAt = Instant.parse("2026-09-28T06:00:00Z"),
                 kind = MeasurementKind.DAILY,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 9)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
             )
         }
         val viewModel = viewModelFor(
@@ -2428,7 +2433,7 @@ class ActiveWorkoutViewModelTest {
                 id = "day",
                 measuredAt = Instant.parse("2026-09-28T06:00:00Z"),
                 kind = MeasurementKind.DAILY,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 9)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
             )
         }
         val viewModel = viewModelFor(
@@ -2466,8 +2471,9 @@ class ActiveWorkoutViewModelTest {
 
     @Test
     fun severeJointPain_atTheFinish_asksForTheDeloadDecision() = runTest(dispatcher) {
-        // N377: seven or more is not a hold for the next session but the plan's own question. The answer is
-        // the existing hand-off, so the workout names the row and leaves the edit and its undo to the plan.
+        // N377: a very high joint is not a hold for the next session but the plan's own question (N381). The
+        // answer is the existing hand-off, so the workout names the row and leaves the edit and its undo to
+        // the plan.
         val repository = FakeWorkoutRepository()
         val programs = FakeProgramRepository().apply { activeWeeklyForTemplate = "p1" }
         val viewModel = viewModelFor(
@@ -2484,8 +2490,8 @@ class ActiveWorkoutViewModelTest {
         val id = viewModel.uiState.value.exercises.single().id
         viewModel.onRateExercise(
             id,
-            muscleFeel = 8,
-            joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, 7)),
+            muscleFeel = Level.VERY_HIGH,
+            joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, Level.VERY_HIGH)),
         )
         settle()
 
@@ -2494,7 +2500,7 @@ class ActiveWorkoutViewModelTest {
 
         val notice = viewModel.recoveryNotice.value?.single()
         assertEquals("Back Squat", notice?.exerciseName)
-        assertEquals("the lifter's own score", 7, notice?.pain?.score)
+        assertEquals("the lifter's own level", Level.VERY_HIGH, notice?.pain?.severity)
         assertEquals(Joint.KNEE, notice?.pain?.joint)
         assertFalse("the workout waits for the answer", viewModel.closed.value)
 
@@ -2527,8 +2533,8 @@ class ActiveWorkoutViewModelTest {
         val id = viewModel.uiState.value.exercises.single().id
         viewModel.onRateExercise(
             id,
-            muscleFeel = 8,
-            joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, 7)),
+            muscleFeel = Level.VERY_HIGH,
+            joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, Level.VERY_HIGH)),
         )
         settle()
 
@@ -2568,8 +2574,8 @@ class ActiveWorkoutViewModelTest {
         rows.forEach { row ->
             viewModel.onRateExercise(
                 row.id,
-                muscleFeel = 8,
-                joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, 7)),
+                muscleFeel = Level.VERY_HIGH,
+                joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, Level.VERY_HIGH)),
             )
         }
         settle()
@@ -2623,8 +2629,8 @@ class ActiveWorkoutViewModelTest {
         val id = viewModel.uiState.value.exercises.single().id
         viewModel.onRateExercise(
             id,
-            muscleFeel = 8,
-            joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, 7)),
+            muscleFeel = Level.VERY_HIGH,
+            joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, Level.VERY_HIGH)),
         )
         settle()
 
@@ -2671,8 +2677,8 @@ class ActiveWorkoutViewModelTest {
         val id = viewModel.uiState.value.exercises.single().id
         viewModel.onRateExercise(
             id,
-            muscleFeel = 8,
-            joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, 7)),
+            muscleFeel = Level.VERY_HIGH,
+            joints = listOf(JointPain(Joint.KNEE, Side.RIGHT, Level.VERY_HIGH)),
         )
         settle()
 
@@ -4097,7 +4103,7 @@ class ActiveWorkoutViewModelTest {
 
         override suspend fun rateExercise(
             sessionExerciseId: String,
-            muscleFeel: Int?,
+            muscleFeel: Level?,
             joints: List<JointPain>,
         ): DataResult<Unit> {
             if (failWrites) return DataResult.Failure(DataError.Storage(IOException("disk full")))

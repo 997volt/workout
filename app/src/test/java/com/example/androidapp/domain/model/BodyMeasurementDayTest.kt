@@ -75,7 +75,7 @@ class BodyMeasurementDayTest {
                 id = "m2",
                 measuredAt = noon(),
                 kind = MeasurementKind.DAILY,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 8)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
             ),
         )
 

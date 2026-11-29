@@ -9,6 +9,7 @@ import com.example.androidapp.domain.DataResult
 import com.example.androidapp.domain.TimeSource
 import com.example.androidapp.domain.model.BodyMeasurement
 import com.example.androidapp.domain.model.LatestWeight
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MeasurementKind
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.SoreMuscle
@@ -181,20 +182,23 @@ class MeasurementRepositoryTest {
             entry(
                 at = localHour(8),
                 weightGrams = 82_000L,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 8), SoreMuscle(MuscleGroup.CALVES, 3)),
+                soreMuscles = listOf(
+                    SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH),
+                    SoreMuscle(MuscleGroup.CALVES, Level.MEDIUM)
+                ),
             ),
         )
         repository.save(
             entry(
                 at = localHour(20),
                 weightGrams = 82_000L,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 9)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
             ),
         )
 
         assertEquals(
             "the list is replaced, so the calf is gone rather than kept",
-            listOf(SoreMuscle(MuscleGroup.QUADS, 9)),
+            listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
             repository.observeAll().first().single().soreMuscles,
         )
     }
@@ -205,7 +209,7 @@ class MeasurementRepositoryTest {
             entry(
                 at = localHour(8),
                 weightGrams = 82_000L,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 11)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
             ),
         ) as DataResult.Failure
 
@@ -233,7 +237,7 @@ class MeasurementRepositoryTest {
             entry(
                 at = localHour(8),
                 weightGrams = 82_000L,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 8)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
             ),
         )
         val saved = repository.observeAll().first().single()
@@ -255,7 +259,7 @@ class MeasurementRepositoryTest {
             entry(
                 at = localHour(8),
                 weightGrams = 82_000L,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 8)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
             ),
         )
         val saved = repository.observeAll().first().single()
@@ -268,7 +272,7 @@ class MeasurementRepositoryTest {
         assertEquals(82_000L, restored.weightGrams)
         assertEquals(
             "the sore list comes back whole, not empty",
-            listOf(SoreMuscle(MuscleGroup.QUADS, 8)),
+            listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
             restored.soreMuscles,
         )
     }
@@ -322,14 +326,14 @@ class MeasurementRepositoryTest {
             entry(
                 at = localHour(8),
                 weightGrams = 82_000L,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 8)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.VERY_HIGH)),
             ),
         )
         frozenClock.save(
             entry(
                 at = localHour(8),
                 weightGrams = 82_000L,
-                soreMuscles = listOf(SoreMuscle(MuscleGroup.CALVES, 7)),
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.CALVES, Level.HIGH)),
             ),
         )
         val saved = frozenClock.observeAll().first().single()
@@ -338,7 +342,7 @@ class MeasurementRepositoryTest {
         assertTrue(frozenClock.restore(saved.id) is DataResult.Success)
         assertEquals(
             "only what the delete hid comes back, not what the save replaced",
-            listOf(SoreMuscle(MuscleGroup.CALVES, 7)),
+            listOf(SoreMuscle(MuscleGroup.CALVES, Level.HIGH)),
             frozenClock.observeAll().first().single().soreMuscles,
         )
     }
@@ -427,7 +431,7 @@ class MeasurementRepositoryTest {
             entry(
                 at = today.atTime(7, 0).atZone(ZoneId.systemDefault()).toInstant(),
                 weightGrams = 74_000L,
-                soreMuscles = listOf(SoreMuscle(muscle = MuscleGroup.QUADS, score = 6)),
+                soreMuscles = listOf(SoreMuscle(muscle = MuscleGroup.QUADS, severity = Level.HIGH)),
             ),
         )
         repository.setDailyWeight(
@@ -488,26 +492,38 @@ class MeasurementRepositoryTest {
         val twoDaysAgo = localHour(8).minusSeconds(2 * 86_400L)
         val yesterday = localHour(9).minusSeconds(86_400L)
         repository.save(
-            entry(at = twoDaysAgo, weightGrams = 80_000L, soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, 7))),
+            entry(
+                at = twoDaysAgo,
+                weightGrams = 80_000L,
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.QUADS, Level.HIGH))
+            ),
         )
         repository.save(
-            entry(at = yesterday, weightGrams = 81_000L, soreMuscles = listOf(SoreMuscle(MuscleGroup.GLUTES, 6))),
+            entry(
+                at = yesterday,
+                weightGrams = 81_000L,
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.GLUTES, Level.HIGH))
+            ),
         )
         repository.save(
-            entry(at = localHour(8), weightGrams = 82_000L, soreMuscles = listOf(SoreMuscle(MuscleGroup.CHEST, 5))),
+            entry(
+                at = localHour(8),
+                weightGrams = 82_000L,
+                soreMuscles = listOf(SoreMuscle(MuscleGroup.CHEST, Level.HIGH))
+            ),
         )
         repository.save(entry(at = localHour(6), kind = MeasurementKind.TAPE, waistMm = 800L))
 
         val beforeToday = repository.latestDailyAtOrBefore(localHour(7)) as DataResult.Success
         assertEquals("yesterday's record, not today's", yesterday, beforeToday.data?.measuredAt)
         assertEquals(
-            listOf(SoreMuscle(MuscleGroup.GLUTES, 6)),
+            listOf(SoreMuscle(MuscleGroup.GLUTES, Level.HIGH)),
             beforeToday.data?.soreMuscles,
         )
 
         val atToday = repository.latestDailyAtOrBefore(localHour(8)) as DataResult.Success
         assertEquals("the boundary is inclusive", localHour(8), atToday.data?.measuredAt)
-        assertEquals(listOf(SoreMuscle(MuscleGroup.CHEST, 5)), atToday.data?.soreMuscles)
+        assertEquals(listOf(SoreMuscle(MuscleGroup.CHEST, Level.HIGH)), atToday.data?.soreMuscles)
     }
 
     private fun entry(
