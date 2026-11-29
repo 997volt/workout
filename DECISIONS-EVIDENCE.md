@@ -3093,3 +3093,31 @@ a legacy field kept beside the new one, two trend queries that had to take a `MA
 because names sort lexically (`'LOW'` beats `'HIGH'`; `AVG` of text is 0.0), the CSV's two columns, the
 four-level editor, and 2501 unit tests to keep green — 20 of which failed on the first run for reasons the
 change *is*: thresholds now sit on different boundaries, and text assertions named "6/10".
+
+## N378
+
+The template editor's row opens the replace sheet N308 already had, rather than growing a second flow.
+
+**The write was already plan-scoped.** `ProgramReplaceViewModel` is keyed by the plan and the row it
+replaces — `templateId` + `templateExerciseId` — and only its *entry point* was the program editor. So the
+work here is an entry, a route argument and an undo owner, not a second implementation: the trim, the seed by
+place, *Empty*, the new set ids and the soft-deleted old row are all N308's, and they were tested as N308's.
+A second sheet would have been a copy of that arithmetic with its own drift.
+
+**What had to change is what "another program" means.** The sheet's sharing warning excluded the program
+being edited, and a template editor has none. Passing a sentinel would have been a lie in an id, so the read
+takes a **null** program and excludes nothing: from the plan, every program that schedules it is the fact
+worth naming — editing "Push day" from the library is precisely when a lifter cannot see that two programs
+use it.
+
+**The entry is the template's, and only the template's.** The shared ⋮ menu gained the action as another
+optional record, the shape warm-ups and *Open exercise* already use. The running workout deliberately does
+not: a session **substitutes** for today (N291) and a control there that rewrote the plan under a live
+session would be the confusing half of two similar words. That is also why the undo stays on the screen that
+made the edit (decision 3a) — the result travels back through the parent entry's saved state, exactly as it
+does for the program editor, and the plan screen — not the sheet — offers the way back.
+
+**What the tests had to reach.** The sheet's own tests already covered the suggestions and *Empty*, so the new
+ones pin the *entry point*: the row's ⋮ offers Replace and names its row; the family is drawn above Browse and
+Browse is how past it; a movement with no family gets Browse alone; the template entry asks the sharing read
+for every program; and the sheet's three ids, arriving at the plan, become an undo that calls the repository.

@@ -288,6 +288,7 @@
          content description names the exercise the menu belongs to, and each entry names the action.
          The names are the menu's, not one screen's, because both the workout and a template draw it. -->
     <string name="exercise_menu_more">%1$s actions</string>
+    <string name="exercise_menu_replace">Replace exercise</string>
     <string name="exercise_menu_remove">Remove exercise</string>
     <!-- Reordering an exercise inside its own list (ROADMAP N54). The words name the effect on the
          list, not a direction on screen, so they read the same way in a right-to-left layout. -->

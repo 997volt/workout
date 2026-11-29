@@ -339,6 +339,16 @@ private fun NavGraphBuilder.templateDestinations(navController: NavHostControlle
             // The lift behind a planned row (N121): the same destination the library reaches, so a plan and
             // the library cannot show one lift two ways.
             onOpenExercise = { exerciseId -> navController.navigate(ExerciseDetail(exerciseId)) },
+            // The same replace sheet a stalled lift uses (N308), with this editor as its parent (N378): the
+            // result and its undo come back here, and no program is in scope to exclude from the warning.
+            onReplaceLift = { templateId, templateExerciseId ->
+                navController.navigate(
+                    ProgramReplace(
+                        templateId = templateId,
+                        templateExerciseId = templateExerciseId,
+                    ),
+                )
+            },
         )
     }
 }
@@ -388,7 +398,13 @@ private fun NavGraphBuilder.programDestinations(navController: NavHostController
             onOpenDeload = { navController.navigate(ProgramDeload(programId)) },
             // The plan edit's sheet (N308); this screen is its parent, so its result and undo come back here.
             onReplaceLift = { templateId, templateExerciseId ->
-                navController.navigate(ProgramReplace(programId, templateId, templateExerciseId))
+                navController.navigate(
+                    ProgramReplace(
+                        templateId = templateId,
+                        templateExerciseId = templateExerciseId,
+                        programId = programId,
+                    ),
+                )
             },
             // Exempt this/next week or build a lighter one (N300).
             onOpenWeeks = { navController.navigate(ProgramWeeks(programId)) },

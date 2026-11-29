@@ -243,6 +243,9 @@ interface ProgramDao {
      * A program is a schedule over templates (N73), so editing a workout through one program's
      * document changes it for every program that uses it. This is the fact a program-scoped document
      * cannot carry, and the one the edit confirmation has to state.
+     *
+     * A **null** [programId] is a caller with no program of its own — the template editor (N381's replace
+     * sheet opened from a plan) — and then every program that schedules the plan is worth naming.
      */
     @Query(
         """
@@ -251,11 +254,11 @@ interface ProgramDao {
         WHERE ps.templateId IN (:templateIds)
           AND ps.deletedAt IS NULL
           AND p.deletedAt IS NULL
-          AND p.id <> :programId
+          AND (:programId IS NULL OR p.id <> :programId)
         ORDER BY p.name ASC
         """,
     )
-    suspend fun otherProgramNamesUsingTemplates(templateIds: List<String>, programId: String): List<String>
+    suspend fun otherProgramNamesUsingTemplates(templateIds: List<String>, programId: String?): List<String>
 
     @Insert
     suspend fun insertProgram(row: ProgramEntity)

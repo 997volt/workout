@@ -131,6 +131,26 @@ class ProgramReplaceViewModelTest {
     }
 
     @Test
+    fun openedFromATemplate_asksWithNoProgram_soEveryProgramUsingThePlanIsNamed() = runTest(dispatcher) {
+        // ROADMAP N378: the template editor has no program in scope, so nothing is excluded from the
+        // warning — a plan two programs schedule says both names, which is the fact that entry needs.
+        programs.otherProgramNames = listOf("Full Body", "Push day")
+        val viewModel = ProgramReplaceViewModel(
+            templates = templates,
+            workouts = workouts,
+            exercises = exercises,
+            programs = programs,
+            savedStateHandle = SavedStateHandle(
+                mapOf("templateId" to "t1", "templateExerciseId" to "te1"),
+            ),
+        )
+        advanceUntilIdle()
+
+        assertThat(programs.otherProgramNameReads.single()).isEqualTo(listOf("t1") to null)
+        assertThat(viewModel.state.value.sharedProgramNames).containsExactly("Full Body", "Push day")
+    }
+
+    @Test
     fun theSeedsAndTheEmptyChoice_reachTheWrite() = runTest(dispatcher) {
         // N319: the fake recorded neither argument, so choosing Empty with stale seeds could not fail.
         val viewModel = viewModel()

@@ -176,12 +176,18 @@ data class ProgramEditor(
     val replaceTemplateExerciseId: String? = null,
 )
 
-/** Replacing one plan's movement with another (N308). */
+/**
+ * Replacing one plan's movement with another (N308, N378).
+ *
+ * A null [programId] is the **template editor's** entry (N378): the plan is edited on its own, with no
+ * program in scope, so the sheet names every program that schedules it rather than excluding one. The
+ * sheet, its result and its undo are the same either way — that is why this is one route, not two.
+ */
 @Serializable
 data class ProgramReplace(
-    val programId: String,
     val templateId: String,
     val templateExerciseId: String,
+    val programId: String? = null,
 )
 
 /**

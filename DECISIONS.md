@@ -403,7 +403,13 @@ the rule; that one argues it.
   plan's own; an unfiled movement has none and the browse picker is the way out. The confirm names another
   program only when the plan is shared, and the undo takes the new row and sets back and restores the old row
   (decision 4a). The weekly review/finish hand-off goes through the program editor first (3a), so the undo
-  lives on the plan screen.
+  lives on the plan screen. **The plan editor reaches the same sheet** (N378): the row's ⋮ gains *Replace
+  exercise* and pushes the one route N308 already has — no second flow, no second confirm, no second undo —
+  with the editor as its parent, so the result comes back to the plan screen and it owns the undo. That
+  screen has **no program in scope**, so the sharing warning excludes nothing and names every program that
+  schedules the plan, which is the fact this entry point needs. The entry is the template's alone: a running
+  workout substitutes a movement for today (N291) and must not gain a control that rewrites the plan under
+  it.
 
 - **A plan can say "find the weight", one session at a time** (N309). The weightless prescription is a
   one-shot marker on the plan's exercise, not a permanent "no load": the next session must start **blank**

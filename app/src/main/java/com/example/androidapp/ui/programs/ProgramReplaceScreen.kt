@@ -165,7 +165,10 @@ private fun ProgramReplaceBody(
                 onClick = { onSelect(exercise.id) },
             )
         }
-        AppTextButton(onClick = onBrowse) {
+        AppTextButton(
+            onClick = onBrowse,
+            modifier = Modifier.testTag(TestTags.Programs.REPLACE_BROWSE),
+        ) {
             Text(stringResource(R.string.program_replace_browse))
         }
 

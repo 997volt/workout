@@ -75,6 +75,8 @@ internal fun TemplateExerciseBlock(
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
     onOpenExercise: () -> Unit,
+    /** Opens the replace sheet for this row (ROADMAP N378). */
+    onReplace: () -> Unit,
     /** The last planned-set write's answer, so the editor closes on success only (B284). */
     setSaveOutcome: WriteOutcome<String>?,
     onDismissSetSave: () -> Unit,
@@ -116,6 +118,7 @@ internal fun TemplateExerciseBlock(
             onMoveDown = onMoveDown,
             onRemove = onRemove,
             onOpenExercise = onOpenExercise,
+            onReplace = onReplace,
             onToggleSuperset = onToggleSuperset,
             addWarmUps = warmUpActionFor(exercise, unit, onAddWarmUpSets),
             supersetLabels = supersetLabels,

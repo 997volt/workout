@@ -38,6 +38,12 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   recents are filtered rather than rewritten: unpinning a series that is still recent brings it straight
   back, and a series pinned without being read never enters the row. The row's own rule still hides it
   while fewer than two series are left to draw.
+- **A planned exercise can be replaced from the template editor** (N378). Its ⋮ gains *Replace exercise*,
+  which opens the **same sheet a stalled lift already uses** — the movement's own family as one-tap
+  suggestions, Browse for the whole library, the same trim, the same seed-by-place or *Empty*, and the same
+  undo — with the plan editor as its parent, so the undo lands there. Replacing with the movement already on
+  the row is not offered, a movement with no family offers Browse alone, and because the template editor has
+  no program in scope the sharing line names every program that schedules the plan.
 
 ## [2.35] — 2026-11-28 (versionCode 56)
 

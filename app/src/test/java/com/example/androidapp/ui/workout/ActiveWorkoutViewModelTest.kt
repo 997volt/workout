@@ -5368,7 +5368,7 @@ private class FakeProgramRepository : ProgramRepository {
     override fun observeSlots(programId: String): Flow<List<ProgramSlot>> = flowOf(emptyList())
     override suspend fun otherProgramNamesUsingTemplates(
         templateIds: List<String>,
-        programId: String,
+        programId: String?,
     ): DataResult<List<String>> = DataResult.Success(emptyList())
 
     override fun observeProgramRun(programId: String): Flow<ProgramRun?> = flowOf(null)

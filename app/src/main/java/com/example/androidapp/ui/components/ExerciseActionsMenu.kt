@@ -57,6 +57,19 @@ data class WarmUpAction(
     val onClick: () -> Unit,
 )
 
+/**
+ * The optional *Replace exercise* entry (N308, N378): label, tag and what opens the replace sheet.
+ *
+ * Optional for the reason [WarmUpAction] and [OpenExerciseAction] are — only a plan's row offers it. A
+ * template replaces a planned movement, which is a plan edit; the live workout substitutes a movement for
+ * today instead (N291) and must not gain a control that rewrites the plan under a running session.
+ */
+data class ReplaceAction(
+    val label: String,
+    val tag: String,
+    val onClick: () -> Unit,
+)
+
 /** The optional *Substitute exercise* entry (N291): label, tag and what it opens. */
 data class SubstituteAction(
     val label: String,
@@ -125,6 +138,14 @@ fun ExerciseActionsMenu(
     openExercise: OpenExerciseAction? = null,
     /** The *Substitute exercise* entry, or null when the row cannot be substituted (N291). */
     substitute: SubstituteAction? = null,
+    /**
+     * The *Replace exercise* entry, or null where this screen offers none — which is the workout's own (N378).
+     *
+     * A template's plan row carries it: replacing a planned movement is a plan edit, and the sheet it opens
+     * is the one a stalled lift already uses (N308). The live workout's menu deliberately does not: a
+     * running session substitutes a movement for today (N291) rather than rewriting the plan under it.
+     */
+    replace: ReplaceAction? = null,
 ) {
     // `rememberSaveable`, like the program slot's own menu (N72): the activity declares no
     // `configChanges`, so rotation rebuilds it, and a confirmation the lifter had open would
@@ -148,6 +169,7 @@ fun ExerciseActionsMenu(
             addWarmUps = addWarmUps,
             openExercise = openExercise,
             substitute = substitute,
+            replace = replace,
             onToggleSuperset = onToggleSuperset,
             onMove = onMove,
             onRemove = { confirmingRemoval = true },
@@ -188,6 +210,7 @@ private fun ExerciseMenuEntries(
     addWarmUps: WarmUpAction?,
     openExercise: OpenExerciseAction?,
     substitute: SubstituteAction?,
+    replace: ReplaceAction?,
     onToggleSuperset: () -> Unit,
     onMove: (Int) -> Unit,
     onRemove: () -> Unit,
@@ -241,9 +264,18 @@ private fun ExerciseMenuEntries(
                 modifier = Modifier.testTag(entry.tag),
             )
         }
-        // Above Remove and below pairing: it writes sets rather than taking them away, so N53's order
-        // puts it after the entry that changes the round and before the destructive one. It is drawn
-        // only where the caller supplies it (N81).
+        // Below the entries that change the round and above the ones that write sets: replacing rewrites
+        // the row, so it is the largest plan edit this menu offers (N378). Drawn only where supplied.
+        replace?.let { entry ->
+            DropdownMenuItem(
+                text = { Text(entry.label) },
+                onClick = menuClick(onDismiss, entry.onClick),
+                modifier = Modifier.testTag(entry.tag),
+            )
+        }
+        // Above Remove: it writes sets rather than taking them away, so N53's order puts it after the
+        // entry that changes the round and before the destructive one. It is drawn only where the caller
+        // supplies it (N81).
         addWarmUps?.let { entry ->
             DropdownMenuItem(
                 text = { Text(entry.label) },

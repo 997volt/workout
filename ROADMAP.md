@@ -15,24 +15,6 @@ work was planned, so they do not always run in order — and an id this file doe
 shipped, with its entry in [CHANGELOG.md](CHANGELOG.md) for the current line or
 [CHANGELOG-1.x.md](CHANGELOG-1.x.md) for the 1.x releases.
 
-## Next — the template editor and two statistics fixes
-
-Three changes asked for after using the plan editor and Statistics.
-
-- **N378 — A template exercise can be replaced, with similar movements first.** The template editor's
-  exercise row gains a **Replace** action, and it opens the **same replace sheet the stalled lift uses**
-  (N308) rather than a second flow: the same confirm, the same *Empty* choice, the same new-plan-row
-  semantics and the same undo. The sheet's first tier is the movement's own library family — the
-  suggestions it already offers when a stalled lift is replaced — so a similar movement is one tap; the
-  browse list remains beside it and reaches the **whole** library, so the suggestion is a shortcut, not a
-  restriction. A movement with no family has no first tier and the browse list is the way out. Everything
-  N308 already settles is unchanged: the new row takes the old position with new set ids, the old row is
-  soft-deleted, the kept work sets are seeded by place from the new movement's last finished session (or
-  cleared by *Empty*), the plan's targets, effort and rungs survive, and the undo takes the new row and
-  sets back. Replacing with the same movement is not offered. **Tests**: the row's Replace opens the sheet,
-  the family is shown before Browse, Browse reaches a movement outside the family, the kept sets and
-  targets are the N308 rule, and the undo restores the old row.
-
 ## Parked — deliberately not planned
 
 Each row is a product in its own right, contradicts "local-only", or both. Parking is a

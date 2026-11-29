@@ -29,9 +29,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,6 +45,7 @@ import com.example.androidapp.ui.components.ExerciseActionsMenu
 import com.example.androidapp.ui.components.ExerciseMenuTags
 import com.example.androidapp.ui.components.NumberStepper
 import com.example.androidapp.ui.components.OpenExerciseAction
+import com.example.androidapp.ui.components.ReplaceAction
 import com.example.androidapp.ui.components.TestTags
 import com.example.androidapp.ui.components.WarmUpAction
 import com.example.androidapp.ui.components.label
@@ -227,6 +227,8 @@ internal fun TemplateExerciseRow(
     onMoveDown: () -> Unit,
     onRemove: () -> Unit,
     onOpenExercise: () -> Unit,
+    /** Opens the replace sheet for this row (ROADMAP N378): the same one a stalled lift uses (N308). */
+    onReplace: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleSuperset: (() -> Unit)? = null,
     /** The warm-up entry this row's ⋮ offers, or null where no ramp can be built (N28, B50, N81). */
@@ -290,6 +292,7 @@ internal fun TemplateExerciseRow(
                 canToggleSuperset = onToggleSuperset != null,
                 addWarmUps = addWarmUps,
                 onOpenExercise = onOpenExercise,
+                onReplace = onReplace,
                 onToggleSuperset = { onToggleSuperset?.invoke() },
                 onMove = { delta -> if (delta < 0) onMoveUp() else onMoveDown() },
                 onRemove = onRemove,
@@ -315,6 +318,7 @@ private fun ExerciseMenu(
     canToggleSuperset: Boolean,
     addWarmUps: WarmUpAction?,
     onOpenExercise: () -> Unit,
+    onReplace: () -> Unit,
     onToggleSuperset: () -> Unit,
     onMove: (Int) -> Unit,
     onRemove: () -> Unit,
@@ -331,6 +335,13 @@ private fun ExerciseMenu(
         openExercise = OpenExerciseAction(
             tag = TestTags.templateOpenExercise(exercise.id),
             onClick = onOpenExercise,
+        ),
+        // A plan edit, so only this screen offers it: a running session substitutes for today (N291) and
+        // must not gain a control that rewrites the plan under it (N378).
+        replace = ReplaceAction(
+            label = stringResource(R.string.exercise_menu_replace),
+            tag = TestTags.templateReplace(exercise.id),
+            onClick = onReplace,
         ),
         removeTitle = stringResource(R.string.template_remove_confirm_title),
         removeText = stringResource(R.string.template_remove_confirm_text, exercise.exerciseName),

@@ -258,11 +258,11 @@ internal class FakeProgramRepository : ProgramRepository {
     var otherProgramNamesResult: DataResult<List<String>>? = null
 
     /** Every sharing read, so a test can assert which plan and program were asked about (N319). */
-    val otherProgramNameReads = mutableListOf<Pair<List<String>, String>>()
+    val otherProgramNameReads = mutableListOf<Pair<List<String>, String?>>()
 
     override suspend fun otherProgramNamesUsingTemplates(
         templateIds: List<String>,
-        programId: String,
+        programId: String?,
     ): DataResult<List<String>> {
         otherProgramNameReads += templateIds to programId
         return otherProgramNamesResult ?: DataResult.Success(otherProgramNames)

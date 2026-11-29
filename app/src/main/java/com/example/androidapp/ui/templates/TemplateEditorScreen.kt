@@ -28,6 +28,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -50,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.androidapp.R
 import com.example.androidapp.domain.model.Equipment
 import com.example.androidapp.domain.model.MuscleGroup
+import com.example.androidapp.domain.model.ReplaceOutcome
 import com.example.androidapp.domain.model.TemplateExercise
 import com.example.androidapp.domain.model.WorkoutTemplate
 import com.example.androidapp.domain.repository.TemplateSetEdit
@@ -82,10 +84,19 @@ fun TemplateEditorRoute(
      * way to them was to leave the template and find the lift in the library.
      */
     onOpenExercise: (String) -> Unit,
+    /**
+     * Opens the replace sheet for one planned exercise (ROADMAP N378).
+     *
+     * The same sheet a stalled lift uses (N308), pushed from here so this entry is its parent: its result
+     * and the undo it offers come back the way they do to the program editor. Both ids travel, because the
+     * sheet is keyed by the plan and the row it replaces.
+     */
+    onReplaceLift: (templateId: String, templateExerciseId: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TemplateEditorViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val replaceUndo by viewModel.replaceUndo.collectAsStateWithLifecycle()
     val deleted by viewModel.deleted.collectAsStateWithLifecycle()
     val openVersion by viewModel.openVersion.collectAsStateWithLifecycle()
     val versionKept by viewModel.versionKept.collectAsStateWithLifecycle()
@@ -105,6 +116,7 @@ fun TemplateEditorRoute(
         onRename = viewModel::onRename,
         onRemoveExercise = viewModel::onRemoveExercise,
         onOpenExercise = onOpenExercise,
+        onReplaceLift = { exerciseId -> templateId?.let { onReplaceLift(it, exerciseId) } },
         onToggleSuperset = viewModel::onToggleSuperset,
         onMoveExercise = viewModel::onMoveExercise,
         onDeleteTemplate = viewModel::onDeleteTemplate,
@@ -131,12 +143,19 @@ fun TemplateEditorRoute(
         onToggleHide = viewModel::onToggleHide,
         hiddenChange = hiddenChange,
         onDismissHiddenNotice = viewModel::onDismissHiddenNotice,
+        replaceUndo = replaceUndo,
+        onUndoReplace = viewModel::onUndoReplace,
+        onDismissReplaceUndo = viewModel::onReplaceUndoShown,
         onDismissMessage = viewModel::onErrorShown,
         onBack = onBack,
         modifier = modifier,
     )
 }
 
+// A parameter hub for one screen: its state, the notices it says and the Scaffold it draws are three
+// composables below, and what is left is one line per action plus the chrome. The ceiling is about a hub's
+// size, and moving any of it out would pass the same list through another signature (N285's shape).
+@Suppress("LongMethod")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TemplateEditorScreen(
@@ -144,6 +163,8 @@ fun TemplateEditorScreen(
     onRename: (String) -> Unit,
     onRemoveExercise: (String) -> Unit,
     onOpenExercise: (String) -> Unit,
+    /** Opens the replace sheet for one planned exercise (ROADMAP N378). */
+    onReplaceLift: (String) -> Unit,
     onMoveExercise: (String, Int) -> Unit,
     onDeleteTemplate: () -> Unit,
     onAddExercise: () -> Unit,
@@ -170,11 +191,24 @@ fun TemplateEditorScreen(
     /** The versions kept of this plan, and what may be done with them (ROADMAP N134). */
     versionUi: TemplateVersionUi = TemplateVersionUi(),
     hiddenChange: Boolean? = null,
+    /** The replace the snackbar can still undo, or null (N308, reached from here by N378). */
+    replaceUndo: ReplaceOutcome? = null,
+    onUndoReplace: () -> Unit = {},
+    onDismissReplaceUndo: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     var showingVersions by rememberSaveable { mutableStateOf(false) } // the versions list, open
     val currentOnDismissMessage by rememberUpdatedState(onDismissMessage)
+
+    // The replace sheet's result returns here with its undo (N308, decision 3a): the plan edit is this
+    // screen's, so taking it back is too.
+    ReplaceUndoNotice(
+        replaceUndo = replaceUndo,
+        hostState = snackbarHostState,
+        onUndo = onUndoReplace,
+        onDismiss = onDismissReplaceUndo,
+    )
 
     TemplateEditorMessages(
         state = state,
@@ -207,6 +241,7 @@ fun TemplateEditorScreen(
             onRename = onRename,
             onRemoveExercise = onRemoveExercise,
             onOpenExercise = onOpenExercise,
+            onReplaceLift = onReplaceLift,
             onToggleSuperset = onToggleSuperset,
             onMoveExercise = onMoveExercise,
             setSaveOutcome = setSaveOutcome,
@@ -232,6 +267,45 @@ fun TemplateEditorScreen(
         showingVersions = showingVersions,
         onDismissVersions = { showingVersions = false },
     )
+}
+
+/** The editor's answer while the plan is being read. */
+@Composable
+private fun TemplateEditorLoading(modifier: Modifier = Modifier) {
+    CenteredMessage(
+        text = stringResource(R.string.templates_loading),
+        modifier = modifier,
+    )
+}
+
+/**
+ * The replace sheet's result, said once with its way back (ROADMAP N308, N378).
+ *
+ * Its own composable because it is a one-shot: the sentence appears when a replace lands, and the snackbar's
+ * own result decides whether *Undo* was taken or the message simply went away — the same two outcomes the
+ * program editor reads, for the same reason (decision 3a).
+ */
+@Composable
+private fun ReplaceUndoNotice(
+    replaceUndo: ReplaceOutcome?,
+    hostState: SnackbarHostState,
+    onUndo: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val message = stringResource(R.string.program_replace_undo)
+    val action = stringResource(R.string.program_replace_undo_action)
+    val currentUndo by rememberUpdatedState(onUndo)
+    val currentDismiss by rememberUpdatedState(onDismiss)
+    LaunchedEffect(replaceUndo) {
+        if (replaceUndo == null) return@LaunchedEffect
+        val result = hostState.showSnackbar(
+            message = message,
+            actionLabel = action,
+            withDismissAction = true,
+        )
+        if (result == SnackbarResult.ActionPerformed) currentUndo()
+        currentDismiss()
+    }
 }
 
 /** The plan's own *Add exercise*, the screen's one floating action (ROADMAP N3). */
@@ -349,6 +423,8 @@ private fun TemplateEditorBody(
     onRename: (String) -> Unit,
     onRemoveExercise: (String) -> Unit,
     onOpenExercise: (String) -> Unit,
+    /** Opens the replace sheet for one planned exercise (ROADMAP N378). */
+    onReplaceLift: (String) -> Unit,
     onMoveExercise: (String, Int) -> Unit,
     /** The last planned-set write's answer, so its editor closes on success only (B284). */
     setSaveOutcome: WriteOutcome<String>?,
@@ -363,10 +439,7 @@ private fun TemplateEditorBody(
     modifier: Modifier = Modifier,
 ) {
     if (state.isLoading) {
-        CenteredMessage(
-            text = stringResource(R.string.templates_loading),
-            modifier = modifier,
-        )
+        TemplateEditorLoading(modifier)
         return
     }
 
@@ -406,6 +479,7 @@ private fun TemplateEditorBody(
                         onMoveDown = { onMoveExercise(exercise.id, 1) },
                         onRemove = { onRemoveExercise(exercise.id) },
                         onOpenExercise = { onOpenExercise(exercise.exerciseId) },
+                        onReplace = { onReplaceLift(exercise.id) },
                         // Same rule as the workout screen: the first planned exercise has no
                         // exercise above it to pair with (ROADMAP B28).
                         onToggleSuperset = if (index == 0) null else { { onToggleSuperset(exercise.id) } },
@@ -496,6 +570,7 @@ private fun DeleteTemplateDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
 private fun TemplateEditorScreenPreview() {
     AndroidAppTheme {
         TemplateEditorScreen(
+            onReplaceLift = {},
             setSaveOutcome = null,
             onDismissSetSave = {},
             state = TemplateEditorUiState(

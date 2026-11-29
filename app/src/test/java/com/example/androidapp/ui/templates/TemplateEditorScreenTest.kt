@@ -65,6 +65,8 @@ class TemplateEditorScreenTest {
         val onRename: (String) -> Unit = {},
         val onRemoveExercise: (String) -> Unit = {},
         val onOpenExercise: (String) -> Unit = {},
+        /** The replace sheet's entry, per planned exercise (ROADMAP N378). */
+        val onReplaceLift: (String) -> Unit = {},
         val onMoveExercise: (String, Int) -> Unit = { _, _ -> },
         val onDeleteTemplate: () -> Unit = {},
         val onAddExercise: () -> Unit = {},
@@ -130,6 +132,7 @@ class TemplateEditorScreenTest {
                 onRename = actions.onRename,
                 onRemoveExercise = actions.onRemoveExercise,
                 onOpenExercise = actions.onOpenExercise,
+                onReplaceLift = actions.onReplaceLift,
                 onMoveExercise = actions.onMoveExercise,
                 onDeleteTemplate = actions.onDeleteTemplate,
                 onAddExercise = actions.onAddExercise,
@@ -421,6 +424,7 @@ class TemplateEditorScreenTest {
                 onRename = {},
                 onRemoveExercise = {},
                 onOpenExercise = {},
+                onReplaceLift = {},
                 onMoveExercise = { _, _ -> },
                 onDeleteTemplate = {},
                 onAddExercise = {},
@@ -465,6 +469,7 @@ class TemplateEditorScreenTest {
                 onRename = {},
                 onRemoveExercise = {},
                 onOpenExercise = {},
+                onReplaceLift = {},
                 onMoveExercise = { _, _ -> },
                 onDeleteTemplate = {},
                 onAddExercise = {},
@@ -641,6 +646,19 @@ class TemplateEditorScreenTest {
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_REMOVE_CANCEL).performClick()
 
         assertNull(removed)
+    }
+
+    @Test
+    fun aPlannedExercisesMenu_offersReplace_andItAsksForThatRow() {
+        // ROADMAP N378: the entry is the plan's, so it names the row it replaces and the sheet it opens is
+        // N308's — this screen hands the ids on and owns the undo that comes back.
+        var replaced: String? = null
+        setScreen(actions = Actions(onReplaceLift = { replaced = it }))
+
+        composeTestRule.onNodeWithTag(TestTags.templateMenu("te1")).performClick()
+        composeTestRule.onNodeWithTag(TestTags.templateReplace("te1")).performClick()
+
+        assertEquals("te1", replaced)
     }
 
     @Test

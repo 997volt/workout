@@ -168,6 +168,13 @@ internal interface WorkoutTags {
     fun exerciseMove(id: String, up: Boolean) = "exercise_move_${if (up) "up" else "down"}_$id"
 
     /**
+     * The template editor's *Replace exercise* entry (ROADMAP N378).
+     *
+     * Per row, like every tag in this menu: a plan lists several exercises and the entry addresses one.
+     */
+    fun templateReplace(id: String) = "template_replace_$id"
+
+    /**
      * How an exercise felt (ROADMAP N8): the muscle-feel chips, the dialog's buttons, and the workout
      * detail's row that reaches it. The joint half moved into [Rating], because it is a picked list
      * whose controls are addressed by the joint they act on (ROADMAP N63).

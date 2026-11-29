@@ -100,7 +100,7 @@ class RoomProgramRepository @Inject constructor(
 
     override suspend fun otherProgramNamesUsingTemplates(
         templateIds: List<String>,
-        programId: String,
+        programId: String?,
     ): DataResult<List<String>> =
         dataResultOf { dao.otherProgramNamesUsingTemplates(templateIds, programId) }
 

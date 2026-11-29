@@ -123,6 +123,39 @@ class TemplateEditorViewModelTest {
     }
 
     @Test
+    fun theReplaceSheetsResult_becomesTheUndo_andTakingItBack_isTheRepositoriesWrite() = runTest(dispatcher) {
+        // ROADMAP N378: the sheet is N308's, so its result arrives the way it does at the program editor —
+        // three ids in this entry's saved state — and the plan screen owns the undo (decision 3a).
+        val repository = FakeTemplateRepository().apply {
+            templates.value = listOf(WorkoutTemplate(id = "t1", name = "Push day"))
+            exercises.value = listOf(exerciseWithSets("te1", plannedSet("s1", 0)))
+        }
+        val handle = SavedStateHandle(
+            mapOf(
+                "templateId" to "t1",
+                "replaceOldId" to "te1",
+                "replaceNewId" to "te9",
+                "replaceSetIds" to arrayListOf("s9"),
+            ),
+        )
+        val viewModel = TemplateEditorViewModel(repository, FakeEditorSettings(), handle)
+        observe(viewModel)
+        advanceUntilIdle()
+
+        val undo = viewModel.replaceUndo.value
+        assertNotNull("the sheet's result becomes an offered undo", undo)
+        assertEquals("te1", undo?.oldTemplateExerciseId)
+        assertEquals("te9", undo?.newTemplateExerciseId)
+        assertEquals(listOf("s9"), undo?.newSetIds)
+
+        viewModel.onUndoReplace()
+        advanceUntilIdle()
+
+        assertEquals(listOf(undo), repository.undoneReplacements)
+        assertNull("one undo, offered once", viewModel.replaceUndo.value)
+    }
+
+    @Test
     fun theUndo_asksTheRepositoryToPutTheSetBackInItsPlace() = runTest(dispatcher) {
         // N90's decision: a plan's order *is* the plan, so the restore is the repository's splice rather
         // than the workout's append — and it is addressed by the set that went, not by a position.
@@ -573,10 +606,16 @@ class TemplateEditorViewModelTest {
         ): DataResult<com.example.androidapp.domain.model.ReplaceOutcome> {
             error("these tests do not write a plan")
         }
+
+        /** The replaces taken back, so the sheet's undo can be asserted where it is offered (N378). */
+        val undoneReplacements =
+            mutableListOf<com.example.androidapp.domain.model.ReplaceOutcome>()
+
         override suspend fun undoReplaceExercise(
             outcome: com.example.androidapp.domain.model.ReplaceOutcome,
         ): DataResult<Unit> {
-            error("these tests do not write a plan")
+            undoneReplacements += outcome
+            return if (failWrites) failure() else DataResult.Success(Unit)
         }
         override suspend fun deloadExercise(
             templateExerciseId: String,
