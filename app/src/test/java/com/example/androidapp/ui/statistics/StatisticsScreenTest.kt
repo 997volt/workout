@@ -42,6 +42,7 @@ import com.example.androidapp.domain.model.RecordEvent
 import com.example.androidapp.domain.model.RowKind
 import com.example.androidapp.domain.model.Side
 import com.example.androidapp.domain.model.StatisticsRange
+import com.example.androidapp.domain.model.TrendMetric
 import com.example.androidapp.domain.model.WeightGoal
 import com.example.androidapp.domain.repository.GoalPeriod
 import com.example.androidapp.ui.components.TestTags
@@ -287,6 +288,69 @@ class StatisticsScreenTest {
 
         composeTestRule.onNodeWithTag(TestTags.Statistics.recentSeries(weight.recentTag()))
             .assertDoesNotExist()
+    }
+
+    @Test
+    fun aPinnedRecent_leavesTheLatestRow() {
+        // N380: one series has one home. The same chip in both rows made one tap mean two things.
+        val weight = StatisticsSelection(metric = MetricKey.Body(BodyMetric.WEIGHT))
+        val muscle = StatisticsSelection(metric = MetricKey.Body(BodyMetric.MUSCLE))
+        val rpe = StatisticsSelection(metric = MetricKey.Workout(TrendMetric.RPE))
+        setScreen(
+            state = StatisticsUiState(
+                isLoading = false,
+                selection = weight,
+                recentSeries = listOf(weight, rpe, muscle),
+                favouriteSeries = listOf(rpe),
+                series = series,
+            ),
+        )
+
+        // Two are left, so the row is up — and the pinned one is not among them.
+        composeTestRule.onNodeWithTag(TestTags.Statistics.recentSeries(weight.recentTag())).assertExists()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.recentSeries(muscle.recentTag())).assertExists()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.recentSeries(rpe.recentTag()))
+            .assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.favouriteSeries(rpe.recentTag())).assertExists()
+    }
+
+    @Test
+    fun unpinning_aRecent_bringsItBackWithoutAWrite() {
+        // The stored recents are filtered at the draw, never rewritten: the older build that had no filter
+        // left the store untouched too, which is why turning the pin off is the whole undo.
+        val weight = StatisticsSelection(metric = MetricKey.Body(BodyMetric.WEIGHT))
+        val volume = StatisticsSelection(metric = MetricKey.Workout(TrendMetric.RPE))
+        setScreen(
+            state = StatisticsUiState(
+                isLoading = false,
+                selection = weight,
+                recentSeries = listOf(weight, volume),
+                favouriteSeries = emptyList(),
+                series = series,
+            ),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.recentSeries(volume.recentTag())).assertExists()
+    }
+
+    @Test
+    fun theLatestRow_hidesWhenPinningLeavesFewerThanTwo() {
+        // The rule is about the row on screen, so it counts what the row would draw: pin one of two recents
+        // and the row has nothing left to offer.
+        val weight = StatisticsSelection(metric = MetricKey.Body(BodyMetric.WEIGHT))
+        val volume = StatisticsSelection(metric = MetricKey.Workout(TrendMetric.RPE))
+        setScreen(
+            state = StatisticsUiState(
+                isLoading = false,
+                recentSeries = listOf(weight, volume),
+                favouriteSeries = listOf(volume),
+                series = series,
+            ),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.recentSeries(weight.recentTag()))
+            .assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.favouriteSeries(volume.recentTag())).assertExists()
     }
 
     @Test

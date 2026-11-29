@@ -718,6 +718,25 @@ class StatisticsViewModelTest {
     }
 
     @Test
+    fun pinningTheCurrentSeries_writesNoRecentsEntryOfItsOwn() = runTest(dispatcher) {
+        // N380: a pin is its own record. The default series is not a recent — only an explicit choice is
+        // recorded (N212) — so pinning here proves the pin adds nothing to Latest; the row is decided by
+        // filtering at the draw, which is what lets an unpinned series that *was* read come back.
+        val settings = FakeSettingsRepository(StatisticsRange(RangeKind.ALL))
+        val viewModel = viewModel(range = StatisticsRange(RangeKind.ALL), settings = settings)
+        observe(viewModel)
+        advanceUntilIdle()
+
+        viewModel.onToggleFavourite()
+        advanceUntilIdle()
+
+        assertThat(settings.recent.value).isEmpty()
+        assertThat(viewModel.uiState.value.recentSeries).isEmpty()
+        assertThat(viewModel.uiState.value.favouriteSeries)
+            .containsExactly(viewModel.uiState.value.selection)
+    }
+
+    @Test
     fun theSixthFavourite_dropsTheOldestRatherThanTheNewPin() = runTest(dispatcher) {
         val settings = FakeSettingsRepository(StatisticsRange(RangeKind.ALL))
         val viewModel = viewModel(range = StatisticsRange(RangeKind.ALL), settings = settings)

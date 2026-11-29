@@ -33,6 +33,11 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   statistics clock's today and *From* empty unless the range already had a start, so the usual "since August"
   window is one pick rather than two; a start after today holds Apply and says which end to move. The block
   export's custom range is not Statistics and keeps both ends blank.
+- **A pinned series is no longer also in Latest** (N380). The Latest row draws the recent series the
+  lifter did not pin, so one series has one home and the same chip cannot answer to two rows. The stored
+  recents are filtered rather than rewritten: unpinning a series that is still recent brings it straight
+  back, and a series pinned without being read never enters the row. The row's own rule still hides it
+  while fewer than two series are left to draw.
 
 ## [2.35] — 2026-11-28 (versionCode 56)
 

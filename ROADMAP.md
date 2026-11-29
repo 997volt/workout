@@ -33,15 +33,6 @@ Three changes asked for after using the plan editor and Statistics.
   the family is shown before Browse, Browse reaches a movement outside the family, the kept sets and
   targets are the N308 rule, and the undo restores the old row.
 
-- **N380 — A favourite series cannot also be in Latest.** The Latest row draws the recent selections
-  **minus** the ones already in Favourites, using the same `StatisticsSelection` identity the pin stores,
-  so one series has one home and the same chip cannot sit in both rows. The stored recents are filtered,
-  not rewritten: unpinning a series brings it back to Latest if it is still a recent selection, and a
-  favourite that was never recent does not enter it. The row's existing rule that it hides while fewer
-  than two series are left still applies to the filtered list. **Tests**: pinning a recent removes it
-  from Latest, unpinning returns it, a favourite pinned from the picker is not added to Latest, and the
-  row hides when filtering leaves fewer than two.
-
 ## Parked — deliberately not planned
 
 Each row is a product in its own right, contradicts "local-only", or both. Parking is a

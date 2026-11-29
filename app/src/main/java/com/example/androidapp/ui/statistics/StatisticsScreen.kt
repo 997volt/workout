@@ -405,14 +405,24 @@ private fun FavouriteToggle(
  * is the same word under every lift. Hidden while there are fewer than two: one chip repeating the picker's own
  * label is not a shortcut, and a row that appears before there is anything in it promises a memory it does not
  * have. The current selection is one of the chips and reads as selected.
+ *
+ * **A favourite is not here** (N380): the same series in both rows made one chip answer to two names and one
+ * tap mean two things. The row draws the recents the lifter did not pin; the identity is the same
+ * [StatisticsSelection] the pin stores, so a lift's series and the same metric without it never collapse.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RecentSeries(state: StatisticsUiState, onSelectRecent: (StatisticsSelection) -> Unit) {
-    if (state.recentSeries.size < 2) return
+    // One series has one home (N380): a pinned series is in Favourites, so it does not also sit here. The
+    // stored recents are **filtered, not rewritten** — unpinning a series that is still recent brings it
+    // straight back, and a favourite that was never recent never enters. Filtering happens at the draw
+    // because that is where the two rows are one decision; the store keeps what the lifter actually read.
+    val latest = state.recentSeries.filterNot { it in state.favouriteSeries }
+    // One chip repeating the picker's own label is not a shortcut — and the count is the filtered one.
+    if (latest.size < 2) return
     val weightUnit = LocalWeightUnit.current
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        state.recentSeries.forEach { recent ->
+        latest.forEach { recent ->
             val entry = MetricRegistry.entryFor(recent.metric, weightUnit)
             val lift = state.lifts.firstOrNull { it.id == recent.exerciseId }?.name
             AppFilterChip(
