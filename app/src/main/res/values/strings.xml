@@ -946,11 +946,6 @@
         <item quantity="other">At the top of %1$d reps, with no weight to raise</item>
     </plurals>
 
-    <!-- One level chip of a scored pick (a sore muscle, a painful joint), said the way a sentence
-         says it: "Quads, high". One format for both lists, which is the point of the shared editor
-         (ROADMAP N62, N63, N381). -->
-    <string name="scored_pick_level">%1$s, %2$s</string>
-
     <!-- Exercise picker -->
     <string name="picker_title">Add exercise</string>
 
