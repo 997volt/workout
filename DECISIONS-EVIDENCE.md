@@ -3050,3 +3050,46 @@ already knows it. The first cut left the host's remembered tab updated only from
 detail left that value stale, and the next tap read as a switch. The host updates it on selection as well, and
 the emulator walk-through is what caught it: detail → Statistics → Library restores the detail, Library again
 floors to the search list, and back from there reaches Workouts.
+
+## N381
+
+Four words instead of ten numbers, for the three ratings that shared one scale (N62's soreness, N63's joint
+pain, N8's muscle feel).
+
+**The number was never the lifter's.** A knee at 3 and a knee at 4 were the same answer given twice, and the
+recovery gate — which had to place its line somewhere — put it between them, so a boundary nobody could
+feel decided whether the app wrote a step. Four levels move that line onto a distinction a person can hold:
+"medium pain holds the step" is checkable against what the lifter said, "4 or more holds it" was checkable
+against a number they had guessed. The old cut points are recorded in N377's entry; the words are the same
+asymmetry, restated.
+
+**One vocabulary, not three.** The three ratings answer the same question about different nouns, and giving
+muscle feel its own words (the first draft: barely/partly/fully) would have been a second scale beside the
+first — two vocabularies for "how much", which is the drift N75 refused for muscle names. `Level` is shared,
+`Level.label` is the one word for it, and a chart reads the shared `rank`.
+
+**Absence had to stay absence.** The request's first draft had *empty* as a level. It is not one: this app
+stores no reading where nothing was said (N32's unmeasured tape site, N130's unnamed joint), and a stored
+"none" would have to be drawn — a zero on a chart that has never invented one, and a row on a list whose
+meaning is "these are the muscles that hurt". So the picker offers the four, an unrated feel is null, and a
+muscle that is fine is simply not picked. The one thing the old scale could not say ("I checked, nothing is
+sore") is a different fact and belongs on the day, not as a level of every muscle.
+
+**The change is a meaning change, so it moves the file.** `MIGRATION_26_27` rebuilds the four tables and
+maps every stored score; the backup's `schemaVersion` moves to 11 because a v10 build would ignore the
+unknown level and read the (now null) old key as no rating at all — a silent emptying of the lifter's
+records, which is exactly what the gate exists to prevent (B62). The floor stays at 5: a v5–v10 file states
+a score, and `levelFromTenPointScore` is the same table the migration applies — asserted from both sides,
+because two implementations of one mapping drift unless a test holds them together.
+
+**Rejected: the display veneer.** Keeping the 1–10 column and drawing four chips over it would have been a
+day's less work, and it was refused: the store would still hold a 6 the lifter never chose, the gate would
+still read 3.5, the chart would still average tenths, and every reader after us would have to learn which
+of the two vocabularies a given number was in. **Rejected: an ordinal column.** `rank` is derived and never
+written; the row stores the name, for the reason `Converters` gives for every enum here.
+
+**Cost, measured.** Four columns, one migration, one mapping each in SQL and Kotlin, three backup DTOs with
+a legacy field kept beside the new one, two trend queries that had to take a `MAX`/`AVG` over the rank
+because names sort lexically (`'LOW'` beats `'HIGH'`; `AVG` of text is 0.0), the CSV's two columns, the
+four-level editor, and 2501 unit tests to keep green — 20 of which failed on the first run for reasons the
+change *is*: thresholds now sit on different boundaries, and text assertions named "6/10".

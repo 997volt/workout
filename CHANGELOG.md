@@ -13,6 +13,23 @@ repeated here.
 **1.0–1.18 live in [CHANGELOG-1.x.md](CHANGELOG-1.x.md)**, kept whole rather than deleted because the
 id a 1.x commit names is still looked up by it. This file carries the current release.
 
+## [Unreleased]
+
+### Changed
+
+- **The three ratings are four levels, not a 1–10 number** (N381). Sore muscles, joint pain and muscle feel
+  are **low / medium / high / very high** — one vocabulary for all three, chosen with a single tap where a
+  stepper had to be stepped, and read back as words ("quads high", "left knee low") everywhere the app used
+  to print "8/10". **No level is "none"**: a muscle that is not sore stays off the list and an unrated feel
+  saves nothing, so absence keeps its old meaning of *not recorded*. Entries already on the device are
+  carried across by the store's migration and a backup written before this build by the file reader — 1–2
+  low, 3–4 medium, 5–7 high, 8–10 very high — and the file's schema version moves to 11, so an older build
+  refuses a current file rather than reading its ratings as none. The recovery gate states the same rules in
+  words: pain holds the step from *medium* and asks the deload question at *very high*, a sore primary
+  muscle holds the extra set from *medium* and a sore secondary from *high*. The block export's
+  `sore_score`/`joint_score` columns become `sore_level`/`joint_level` and carry the level's name, and each
+  statistics series plots the level's rank on a four-point axis.
+
 ## [2.35] — 2026-11-28 (versionCode 56)
 
 ### Added

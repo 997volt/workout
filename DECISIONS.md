@@ -92,6 +92,23 @@ the rule; that one argues it.
   because the first failure has already destroyed the prior value. Rejected: ordering the writes so the
   visible half lands last, which only chooses which broken state a failure leaves.
 
+- **A rating is four named levels, never a number, and absence is not one** (N381). Soreness, joint pain and
+  muscle feel — the three ratings N62, N63 and N8 introduced — are one `Level`: `LOW`, `MEDIUM`, `HIGH`,
+  `VERY_HIGH`, stored **by name** in four columns (`severity` in the two sore lists and the picked joints,
+  `muscleFeel` on a session exercise). The whole 1–10 scale they shared is gone; RPE's half-point scale is
+  untouched, because effort was always another question. A rating nobody gave stays **absent** — no row, a
+  null feel — so there is no "none" to store and no zero to draw: N32's rule that a site nobody named has no
+  reading, and N113's that a day may state only soreness, both survive unchanged. `Level.rank` is arithmetic
+  only (a chart's value, the gate's comparison) and is never persisted, so a level inserted later cannot
+  reinterpret a stored row. **Old data is mapped, not refused**: `levelFromTenPointScore` takes 1–2 to low,
+  3–4 to medium, 5–7 to high and 8–10 to very high, and `MIGRATION_26_27` and the backup reader both apply
+  that table — the migration states it a second time in SQL, which `MigrationSchemaTest` pins against the
+  Kotlin one. **The backup's schema version moves to 11** (floor still 5) because a field's *meaning* changed
+  rather than a field being added: a v10 build would read a current file's ratings as none at all. Rejected:
+  keeping the 1–10 store and drawing five words over it, which leaves two vocabularies on one value — every
+  average, chart and threshold still reading a number nobody chose; and a `NONE` level, which would have to
+  be drawn as the zero this app has always refused to invent.
+
 ## Templates and plans
 
 - **A plan's sets are targets, and nothing verifies them** (N14). The logged set is a
@@ -453,7 +470,10 @@ the rule; that one argues it.
   *fully worked*, not *recovered*. The day is the daily record as it stood at the session's start (a record
   older than three days is stale), read in the session's own zone and mapped through the plan row's muscles.
   A held session is not one of N311's clear sessions, so it breaks the pattern, and the Done snackbar and the
-  plan card read the same verdict. **Nothing writes a set count and no hold is stored**: the gate is derived,
+  plan card read the same verdict. **The thresholds are levels since N381** (amending N377): pain holds from
+  *medium* and asks the deload question at *very high*, a sore primary muscle holds the extra set from
+  *medium* and a sore secondary from *high* — the same asymmetry in words, on a boundary a lifter can
+  actually state. **Nothing writes a set count and no hold is stored**: the gate is derived,
   and the plan editor keeps every edit and its undo. **This is not N22's rejected rotation**: that chose the
   next template from fatigue and hid the reason; this keeps the session's plan, withholds one offer for one
   lift, and states the lifter's own rating. A recovery score derived from volume or feel is still rejected.
