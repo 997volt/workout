@@ -89,10 +89,10 @@ object TrainingReportCsv {
         "measurement_unit",
         "date",
         "sore_muscle",
-        "sore_score",
+        "sore_level",
         "joint",
         "side",
-        "joint_score",
+        "joint_level",
     )
 
     /** The file's text, ready to write as UTF-8. */
@@ -248,7 +248,7 @@ object TrainingReportCsv {
         "session_date" to localDate(session, offsetOf(session)).toString(),
         "date" to localDate(session, offsetOf(session)).toString(),
         "sore_muscle" to sore.muscle.label,
-        "sore_score" to sore.score.toString(),
+        "sore_level" to sore.severity.name,
     )
 
     private fun jointRow(
@@ -264,7 +264,7 @@ object TrainingReportCsv {
         "exercise" to exercise,
         "joint" to joint.joint.label,
         "side" to joint.side.name,
-        "joint_score" to joint.score.toString(),
+        "joint_level" to joint.severity.name,
     )
 
     private fun addMeasurementRows(measurement: TrainingMeasurement, unit: WeightUnit): List<Map<String, String?>> {
@@ -284,7 +284,7 @@ object TrainingReportCsv {
                     "record_type" to "sore_muscle",
                     "date" to date.toString(),
                     "sore_muscle" to sore.muscle.label,
-                    "sore_score" to sore.score.toString(),
+                    "sore_level" to sore.severity.name,
                 ),
             )
         }

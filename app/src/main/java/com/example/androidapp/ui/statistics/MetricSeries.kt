@@ -78,11 +78,11 @@ fun metricSeries(
         is MetricKey.Tape -> measurements.map { MetricReading(it.measuredAt, it.at(key.site)?.toDouble()) }
         // N118: the daily record's own list. A day that does not state this muscle is a null reading — the
         // gap the tape sites already leave — because a zero would claim a lifter was not sore on a day they
-        // simply did not answer.
+        // simply did not answer. The value is the level's **rank** (N381), the position the chart draws.
         is MetricKey.Soreness -> measurements.map {
             MetricReading(
                 it.measuredAt,
-                it.soreMuscles.firstOrNull { sore -> sore.muscle == key.muscle }?.score?.toDouble(),
+                it.soreMuscles.firstOrNull { sore -> sore.muscle == key.muscle }?.severity?.rank?.toDouble(),
             )
         }
         // N130: the dimension the average drops. Null where the session did not name *this* site, which is

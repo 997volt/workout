@@ -5,6 +5,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.example.androidapp.domain.model.Joint
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.Side
 
 /**
@@ -37,8 +38,8 @@ data class SessionExerciseJointEntity(
     val joint: Joint,
     /** Stored by name, never ordinal (ROADMAP N63). */
     val side: Side,
-    /** 1–10, on `TenPointScale` (ROADMAP N63). */
-    val score: Int,
+    /** One of four levels, stored by name (ROADMAP N381). */
+    val severity: Level,
     val position: Int,
     val createdAt: Long,
     val updatedAt: Long,

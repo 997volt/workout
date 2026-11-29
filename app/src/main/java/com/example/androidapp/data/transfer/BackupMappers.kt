@@ -9,6 +9,7 @@ import com.example.androidapp.data.local.TemplateEntity
 import com.example.androidapp.data.local.TemplateExerciseEntity
 import com.example.androidapp.data.local.TemplateSetEntity
 import com.example.androidapp.data.local.WorkoutSessionEntity
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.RowKind
 import com.example.androidapp.domain.validLibraryShape
 
@@ -62,7 +63,7 @@ internal fun MeasurementSoreMuscleEntity.toDto() = MeasurementSoreMuscleDto(
     id = id,
     measurementId = measurementId,
     muscle = muscle,
-    score = score,
+    severity = severity,
     position = position,
     createdAt = createdAt,
     updatedAt = updatedAt,
@@ -73,7 +74,9 @@ internal fun MeasurementSoreMuscleDto.toEntity() = MeasurementSoreMuscleEntity(
     id = id,
     measurementId = measurementId,
     muscle = muscle,
-    score = score,
+    // A file written before N381 states the 1–10 rating instead; the validator refuses a row that
+    // states neither, so the fallback here is for the reader, not for a guess (N381).
+    severity = statedLevel(severity, score) ?: Level.LOW,
     position = position,
     createdAt = createdAt,
     updatedAt = updatedAt,
@@ -221,7 +224,7 @@ internal fun SessionExerciseEntity.toDto() = SessionExerciseDto(
     substitutedFromExerciseId = substitutedFromExerciseId,
     position = position,
     finishedAt = finishedAt,
-    muscleFeel = muscleFeel,
+    muscleFeelLevel = muscleFeel,
     restSeconds = restSeconds,
     techniqueNote = techniqueNote,
     supersetGroup = supersetGroup,
@@ -239,7 +242,8 @@ internal fun SessionExerciseDto.toEntity() = SessionExerciseEntity(
     substitutedFromExerciseId = substitutedFromExerciseId,
     position = position,
     finishedAt = finishedAt,
-    muscleFeel = muscleFeel,
+    // A file written before N381 states the 1–10 feel in `muscleFeel`; absence stays absence.
+    muscleFeel = statedLevel(muscleFeelLevel, muscleFeel),
     restSeconds = restSeconds,
     techniqueNote = techniqueNote,
     supersetGroup = supersetGroup,

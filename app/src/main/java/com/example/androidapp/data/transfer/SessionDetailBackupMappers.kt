@@ -2,6 +2,7 @@ package com.example.androidapp.data.transfer
 
 import com.example.androidapp.data.local.SessionExerciseJointEntity
 import com.example.androidapp.data.local.SessionSoreMuscleEntity
+import com.example.androidapp.domain.model.Level
 
 /**
  * The session-detail tables' half of the backup codec (ROADMAP N62, N63).
@@ -18,7 +19,7 @@ internal fun SessionSoreMuscleEntity.toDto() = SessionSoreMuscleDto(
     id = id,
     sessionId = sessionId,
     muscle = muscle,
-    score = score,
+    severity = severity,
     position = position,
     createdAt = createdAt,
     updatedAt = updatedAt,
@@ -29,7 +30,9 @@ internal fun SessionSoreMuscleDto.toEntity() = SessionSoreMuscleEntity(
     id = id,
     sessionId = sessionId,
     muscle = muscle,
-    score = score,
+    // A file written before N381 states the 1–10 rating instead; the validator refuses a row that
+    // states neither, so the fallback here is for the reader, not for a guess (N381).
+    severity = statedLevel(severity, score) ?: Level.LOW,
     position = position,
     createdAt = createdAt,
     updatedAt = updatedAt,
@@ -41,7 +44,7 @@ internal fun SessionExerciseJointEntity.toDto() = SessionExerciseJointDto(
     sessionExerciseId = sessionExerciseId,
     joint = joint,
     side = side,
-    score = score,
+    severity = severity,
     position = position,
     createdAt = createdAt,
     updatedAt = updatedAt,
@@ -53,7 +56,8 @@ internal fun SessionExerciseJointDto.toEntity() = SessionExerciseJointEntity(
     sessionExerciseId = sessionExerciseId,
     joint = joint,
     side = side,
-    score = score,
+    // A file written before N381 states the 1–10 rating instead (N381).
+    severity = statedLevel(severity, score) ?: Level.LOW,
     position = position,
     createdAt = createdAt,
     updatedAt = updatedAt,

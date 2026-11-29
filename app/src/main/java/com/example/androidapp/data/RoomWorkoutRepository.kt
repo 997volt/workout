@@ -22,6 +22,7 @@ import com.example.androidapp.domain.dataResultOf
 import com.example.androidapp.domain.model.Activity
 import com.example.androidapp.domain.model.DayCorrection
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MAX_REPS
 import com.example.androidapp.domain.model.PerformedSetSpec
 import com.example.androidapp.domain.model.PersonalRecords
@@ -32,7 +33,6 @@ import com.example.androidapp.domain.model.RungRefusal
 import com.example.androidapp.domain.model.SessionExercise
 import com.example.androidapp.domain.model.SetEntry
 import com.example.androidapp.domain.model.SetType
-import com.example.androidapp.domain.model.TenPointScale
 import com.example.androidapp.domain.model.WorkoutSession
 import com.example.androidapp.domain.model.WorkoutSummary
 import com.example.androidapp.domain.model.movedToDay
@@ -408,17 +408,11 @@ class RoomWorkoutRepository @Inject constructor(
 
     override suspend fun rateExercise(
         sessionExerciseId: String,
-        muscleFeel: Int?,
+        muscleFeel: Level?,
         joints: List<JointPain>,
     ): DataResult<Unit> = dataResultOf {
-        // Both halves sit on the same 1–10 scale as a set's RPE, and both are skippable, so the one
-        // validator covers them (ROADMAP N8, N63). Checked before any write, so a bad score cannot
-        // leave a save half-landed.
-        if (!TenPointScale.isValid(muscleFeel) || joints.any { !TenPointScale.isValid(it.score) }) {
-            throw InvalidInputException(
-                "Ratings must be between ${TenPointScale.MIN} and ${TenPointScale.MAX}.",
-            )
-        }
+        // A rating needs no range check any more (N381): both halves are a level or nothing, so a value
+        // off the scale is not representable and the check this replaced had nothing left to refuse.
         // The rating and its replaced list are one save: a failure in the insert must not leave the old
         // list hidden and the new one absent, which would lose what the lifter had recorded (B345).
         database.withTransaction {
@@ -442,7 +436,7 @@ class RoomWorkoutRepository @Inject constructor(
                             sessionExerciseId = sessionExerciseId,
                             joint = joint.joint,
                             side = joint.side,
-                            score = joint.score,
+                            severity = joint.severity,
                             position = index,
                             createdAt = now,
                             updatedAt = now,

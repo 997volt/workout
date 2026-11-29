@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import com.example.androidapp.domain.model.Level
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -395,7 +396,7 @@ interface WorkoutDao {
     )
     suspend fun setSessionExerciseRating(
         id: String,
-        muscleFeel: Int?,
+        muscleFeel: Level?,
         at: Long,
     ): Int
 

@@ -5,6 +5,7 @@ import com.example.androidapp.domain.Weight
 import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.Activity
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.ProgressionDirection
 import com.example.androidapp.domain.model.ProgressionMode
@@ -186,7 +187,7 @@ data class SessionExerciseRow(
      */
     val isFinished: Boolean = false,
     /** How well the target muscle was worked, 1–10, or null (ROADMAP N8). */
-    val muscleFeel: Int? = null,
+    val muscleFeel: Level? = null,
     /**
      * The joints that hurt, each with its side and its own score (ROADMAP N63).
      *

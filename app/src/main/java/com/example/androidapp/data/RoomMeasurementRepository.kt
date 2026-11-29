@@ -16,7 +16,6 @@ import com.example.androidapp.domain.model.MAX_TAPE_MILLIMETRES
 import com.example.androidapp.domain.model.MeasurementKind
 import com.example.androidapp.domain.model.SoreMuscle
 import com.example.androidapp.domain.model.TapeSite
-import com.example.androidapp.domain.model.TenPointScale
 import com.example.androidapp.domain.model.isMeasurementDayAfterToday
 import com.example.androidapp.domain.model.localDayBounds
 import com.example.androidapp.domain.nowEpochMillis
@@ -96,14 +95,9 @@ class RoomMeasurementRepository @Inject constructor(
     }
 
     override suspend fun save(measurement: BodyMeasurement): DataResult<Unit> = dataResultOf {
-        // The same 1–10 scale as a set's RPE and the per-exercise ratings, so the one validator covers
-        // them (N8, N62). The picker clamps and cannot produce a bad score; this is the boundary, the
-        // way the RPE check is on the set path — and an import may carry anything.
-        if (measurement.soreMuscles.any { !TenPointScale.isValid(it.score) }) {
-            throw InvalidInputException(
-                "A sore-muscle score must be between ${TenPointScale.MIN} and ${TenPointScale.MAX}.",
-            )
-        }
+        // A soreness level needs no range check (N381): the type is one of four values, so the boundary
+        // this used to guard is now the compiler's. The import path that could once carry a score out of
+        // range carries a level or nothing.
         // A weight is a positive number of grams (B336, B338): the form states none for a typed zero, and this
         // is the boundary that catches anything which did not come through the form. The same rule the day's
         // targeted write holds (`setDailyWeight`), stated once for both.
@@ -261,7 +255,7 @@ private fun List<SoreMuscle>.toRows(measurementId: String, now: Long): List<Meas
             id = UUID.randomUUID().toString(),
             measurementId = measurementId,
             muscle = sore.muscle,
-            score = sore.score,
+            severity = sore.severity,
             position = index,
             createdAt = now,
             updatedAt = now,
@@ -320,7 +314,7 @@ private fun MeasurementEntity.toDomain(soreRows: List<MeasurementSoreMuscleEntit
         thighMm?.let { put(TapeSite.THIGH, it) }
         calfMm?.let { put(TapeSite.CALF, it) }
     },
-    soreMuscles = soreRows.sortedBy { it.position }.map { SoreMuscle(it.muscle, it.score) },
+    soreMuscles = soreRows.sortedBy { it.position }.map { SoreMuscle(it.muscle, it.severity) },
 )
 
 private fun BodyMeasurement.toEntity(id: String, createdAt: Long, now: Long) = MeasurementEntity(

@@ -67,7 +67,7 @@ internal fun MeasurementDetailsDialog(entry: BodyMeasurement, onDismiss: () -> U
                     entry.soreMuscles.forEach { sore ->
                         DetailRow(
                             label = sore.muscle.label,
-                            value = stringResource(R.string.scored_pick_score, sore.score),
+                            value = sore.severity.label,
                         )
                     }
                 }

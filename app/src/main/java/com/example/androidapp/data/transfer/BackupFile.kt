@@ -2,6 +2,7 @@ package com.example.androidapp.data.transfer
 
 import com.example.androidapp.domain.model.Equipment
 import com.example.androidapp.domain.model.Joint
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MeasurementKind
 import com.example.androidapp.domain.model.MovementPattern
 import com.example.androidapp.domain.model.MuscleGroup
@@ -9,6 +10,7 @@ import com.example.androidapp.domain.model.ProgramKind
 import com.example.androidapp.domain.model.RowKind
 import com.example.androidapp.domain.model.SetType
 import com.example.androidapp.domain.model.Side
+import com.example.androidapp.domain.model.levelFromTenPointScore
 import com.example.androidapp.platform.CrashLog
 import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
@@ -26,6 +28,8 @@ import java.time.DayOfWeek
  *  - **Raw storage values, not domain shapes.** Enums are written by name and
  *    timestamps as epoch millis — exactly what the database holds. Re-deriving
  *    them through the domain layer on import would risk silently changing data.
+ *    A field whose *meaning* changed keeps its old key beside the new one (N381's
+ *    ratings), so an older file is read rather than refused.
  *  - **[schemaVersion] is checked.** A file written by a *newer* app is refused
  *    rather than partially read, because guessing at unknown fields is how a
  *    restore quietly loses a column.
@@ -328,9 +332,9 @@ data class MeasurementDto(
 )
 
 /**
- * One muscle a day's measurement reported sore, and its score (ROADMAP N62, moved by N113).
+ * One muscle a day's measurement reported sore, and its level (ROADMAP N62, moved by N113, N381).
  *
- * Its own collection rather than a column, the shape it had on a session: one muscle's score is read
+ * Its own collection rather than a column, the shape it had on a session: one muscle's level is read
  * on its own later, and a serialized list would have to be parsed to ask.
  */
 @Serializable
@@ -338,8 +342,10 @@ data class MeasurementSoreMuscleDto(
     val id: String,
     val measurementId: String,
     val muscle: MuscleGroup,
-    /** 1–10, on `TenPointScale`. */
-    val score: Int,
+    /** The level, by name (ROADMAP N381), or null for a file written before levels. */
+    val severity: Level? = null,
+    /** The 1–10 rating a file written before N381 carries, or null. Read only when [severity] is null. */
+    val score: Int? = null,
     val position: Int,
     val createdAt: Long,
     val updatedAt: Long,
@@ -393,7 +399,15 @@ data class SessionExerciseDto(
     val position: Int,
     /** Defaulted for the same reason as [ExerciseDto.restSeconds] (ROADMAP N7, N8). */
     val finishedAt: Long? = null,
+    /**
+     * The 1–10 muscle feel a file written before N381 carries, or null (ROADMAP N8).
+     *
+     * Kept as the old key and the old type so an older backup still decodes — a change of both would
+     * make the decoder refuse a file whose only fault is its age (B374).
+     */
     val muscleFeel: Int? = null,
+    /** The feel level, by name (ROADMAP N381), or null. Read only when [muscleFeel] is null. */
+    val muscleFeelLevel: Level? = null,
     /** The rest and cue the plan prescribed for this exercise, if any (N14). */
     val restSeconds: Int? = null,
     val techniqueNote: String? = null,
@@ -418,18 +432,20 @@ data class SessionExerciseDto(
 )
 
 /**
- * One muscle a session reported sore, and its score (ROADMAP N62).
+ * One muscle a session reported sore, and its level (ROADMAP N62, N381).
  *
- * [muscle] travels as the enum name, like every other enum in this file, and [position] is the
- * order the lifter picked them in — data, not a presentational detail.
+ * [muscle] and [severity] travel as the enum names, like every other enum in this file, and [position]
+ * is the order the lifter picked them in — data, not a presentational detail.
  */
 @Serializable
 data class SessionSoreMuscleDto(
     val id: String,
     val sessionId: String,
     val muscle: MuscleGroup,
-    /** 1–10, on `TenPointScale`. */
-    val score: Int,
+    /** The level, by name (ROADMAP N381), or null for a file written before levels. */
+    val severity: Level? = null,
+    /** The 1–10 rating a file written before N381 carries, or null. Read only when [severity] is null. */
+    val score: Int? = null,
     val position: Int,
     val createdAt: Long,
     val updatedAt: Long,
@@ -437,10 +453,10 @@ data class SessionSoreMuscleDto(
 )
 
 /**
- * One joint a session exercise reported painful, its side, and its score (ROADMAP N63).
+ * One joint a session exercise reported painful, its side, and its level (ROADMAP N63, N381).
  *
- * [joint] and [side] travel as enum names, like every other enum in this file, and [position] is
- * the order the lifter picked them in — data, not a presentational detail.
+ * [joint], [side] and [severity] travel as enum names, like every other enum in this file, and
+ * [position] is the order the lifter picked them in — data, not a presentational detail.
  */
 @Serializable
 data class SessionExerciseJointDto(
@@ -448,8 +464,10 @@ data class SessionExerciseJointDto(
     val sessionExerciseId: String,
     val joint: Joint,
     val side: Side,
-    /** 1–10, on `TenPointScale`. */
-    val score: Int,
+    /** The level, by name (ROADMAP N381), or null for a file written before levels. */
+    val severity: Level? = null,
+    /** The 1–10 rating a file written before N381 carries, or null. Read only when [severity] is null. */
+    val score: Int? = null,
     val position: Int,
     val createdAt: Long,
     val updatedAt: Long,
@@ -767,3 +785,14 @@ data class ProgramSubstitutionDto(
     val updatedAt: Long,
     val deletedAt: Long? = null,
 )
+
+/**
+ * The level a rating row states, whichever form the file carries (ROADMAP N381).
+ *
+ * A file written since N381 names the level; one written before it carries the 1–10 rating, which maps
+ * through [levelFromTenPointScore] to the level it becomes — the same table [MIGRATION_26_27] applies to
+ * the store, so a restored row and a migrated one land on the same level. Null means the row states
+ * neither, which only a hand-edited file can do and which the validator reports.
+ */
+internal fun statedLevel(severity: Level?, score: Int?): Level? =
+    severity ?: score?.let(::levelFromTenPointScore)

@@ -31,6 +31,7 @@ import com.example.androidapp.domain.model.ProgressionDirection
 import com.example.androidapp.domain.model.RecoveryHold
 import com.example.androidapp.domain.model.SetEntry
 import com.example.androidapp.domain.model.label
+import com.example.androidapp.domain.model.sentenceLabel
 import com.example.androidapp.ui.components.AppTextButton
 import com.example.androidapp.ui.components.BodyweightPromptDialog
 import com.example.androidapp.ui.components.TestTags
@@ -286,14 +287,14 @@ private fun recoveryHoldMessage(moment: RecoveryHoldMoment): String = when (val 
         R.string.recovery_hold_joint,
         moment.exerciseName,
         hold.pain.label,
-        hold.pain.score,
+        hold.pain.severity.sentenceLabel,
     )
 
     is RecoveryHold.Sore -> stringResource(
         R.string.recovery_hold_sore,
         moment.exerciseName,
         hold.muscle.label,
-        hold.score,
+        hold.severity.sentenceLabel,
     )
 }
 

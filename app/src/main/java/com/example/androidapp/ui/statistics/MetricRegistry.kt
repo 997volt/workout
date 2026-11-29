@@ -9,11 +9,12 @@ import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.ExerciseTrendMetric
 import com.example.androidapp.domain.model.JOINT_SITES
 import com.example.androidapp.domain.model.Joint
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MuscleGroup
+import com.example.androidapp.domain.model.Rpe
 import com.example.androidapp.domain.model.SORE_MUSCLE_GROUPS
 import com.example.androidapp.domain.model.Side
 import com.example.androidapp.domain.model.TapeSite
-import com.example.androidapp.domain.model.TenPointScale
 import com.example.androidapp.domain.model.TrendMetric
 import com.example.androidapp.domain.model.asRating
 import com.example.androidapp.domain.model.asTenthsOrWhole
@@ -157,6 +158,18 @@ enum class MetricUnit(
 
         override fun parseRate(text: String): Double? =
             signed(text) { it.times(GRAMS_PER_POUND) }
+    },
+    LEVEL(R.string.unit_level) {
+        /**
+         * A level is a *position*, so a reading is its rank (ROADMAP N381): a whole number on the scale,
+         * and a tenth once it is a mean over a session's exercises — a mean of 2.4 sits between two words,
+         * and rounding it to one would state a level nobody chose.
+         */
+        override fun format(value: Double): String = value.asTenthsOrWhole()
+
+        override fun formatRate(value: Double): String = value.asTenthsOrWhole()
+
+        override fun parse(text: String): Double? = measure(text) { it }
     },
     RATING(R.string.unit_rating) {
         // **Points, because that is what every read produces** (B270). A series divides the stored halves
@@ -419,29 +432,33 @@ object MetricRegistry {
     fun byId(id: String?): MetricEntry? = entries.firstOrNull { it.key.id == id }
 }
 
-private fun workoutEntry(metric: TrendMetric) = MetricEntry(
-    key = MetricKey.Workout(metric),
-    group = MetricGroup.WORKOUT,
-    labelRes = when (metric) {
-        TrendMetric.RPE -> R.string.trends_metric_rpe
-        TrendMetric.MUSCLE_FEEL -> R.string.trends_metric_muscle
-        TrendMetric.JOINT_PAIN -> R.string.trends_metric_joint
-    },
-    unit = MetricUnit.RATING,
-    isBars = false,
-    // A rating is a position on a known scale, so the axis keeps the scale's ends (ROADMAP N39).
-    fixedRange = RATING_SCALE,
-    // Pain is the one workout rating where more is worse.
-    higherIsBetter = metric != TrendMetric.JOINT_PAIN,
-)
+private fun workoutEntry(metric: TrendMetric): MetricEntry {
+    // RPE is still the 1–10 effort scale (N6); the three ratings are four levels now (N381).
+    val unit = if (metric == TrendMetric.RPE) MetricUnit.RATING else MetricUnit.LEVEL
+    return MetricEntry(
+        key = MetricKey.Workout(metric),
+        group = MetricGroup.WORKOUT,
+        labelRes = when (metric) {
+            TrendMetric.RPE -> R.string.trends_metric_rpe
+            TrendMetric.MUSCLE_FEEL -> R.string.trends_metric_muscle
+            TrendMetric.JOINT_PAIN -> R.string.trends_metric_joint
+        },
+        unit = unit,
+        isBars = false,
+        // A rating is a position on a known scale, so the axis keeps the scale's ends (ROADMAP N39).
+        fixedRange = scaleOf(unit),
+        // Pain is the one workout rating where more is worse.
+        higherIsBetter = metric != TrendMetric.JOINT_PAIN,
+    )
+}
 
 private fun exerciseEntry(metric: ExerciseTrendMetric): MetricEntry {
     val unit = when (metric) {
         ExerciseTrendMetric.TOTAL_REPS -> MetricUnit.REPS
-        ExerciseTrendMetric.RPE,
+        ExerciseTrendMetric.RPE -> MetricUnit.RATING
         ExerciseTrendMetric.MUSCLE_FEEL,
         ExerciseTrendMetric.JOINT_PAIN,
-        -> MetricUnit.RATING
+        -> MetricUnit.LEVEL
 
         else -> MetricUnit.KILOGRAMS
     }
@@ -453,7 +470,7 @@ private fun exerciseEntry(metric: ExerciseTrendMetric): MetricEntry {
         // Counting is what bars are for: a volume or a rep count is a quantity, not a position on a scale.
         isBars = metric == ExerciseTrendMetric.VOLUME || metric == ExerciseTrendMetric.TOTAL_REPS,
         // A rating keeps the scale's ends; a load does not have ends to keep (ROADMAP N39).
-        fixedRange = if (unit == MetricUnit.RATING) RATING_SCALE else null,
+        fixedRange = scaleOf(unit),
         // The direction the app already knows (ROADMAP N17), plus pain, which works the same way.
         higherIsBetter = metric.higherIsBetter,
         // A load starts at zero; a rating does not (ROADMAP N17, N38).
@@ -502,10 +519,10 @@ private fun sorenessEntry(muscle: MuscleGroup) = MetricEntry(
     key = MetricKey.Soreness(muscle),
     group = MetricGroup.SORENESS,
     labelText = muscle.label,
-    unit = MetricUnit.RATING,
+    unit = MetricUnit.LEVEL,
     isBars = false,
     higherIsBetter = false,
-    fixedRange = RATING_SCALE,
+    fixedRange = LEVEL_SCALE,
 )
 
 private fun tapeEntry(site: TapeSite) = MetricEntry(
@@ -528,10 +545,10 @@ private fun jointPainEntry(joint: Joint, side: Side) = MetricEntry(
     key = MetricKey.JointSite(joint, side),
     group = MetricGroup.WORKOUT,
     labelText = jointSiteLabel(joint, side),
-    unit = MetricUnit.RATING,
+    unit = MetricUnit.LEVEL,
     isBars = false,
     higherIsBetter = false,
-    fixedRange = RATING_SCALE,
+    fixedRange = LEVEL_SCALE,
 )
 
 /**
@@ -546,10 +563,10 @@ private fun exerciseJointPainEntry(joint: Joint, side: Side) = MetricEntry(
     key = MetricKey.ExerciseJointSite(joint, side),
     group = MetricGroup.EXERCISE,
     labelText = jointSiteLabel(joint, side),
-    unit = MetricUnit.RATING,
+    unit = MetricUnit.LEVEL,
     isBars = false,
     higherIsBetter = false,
-    fixedRange = RATING_SCALE,
+    fixedRange = LEVEL_SCALE,
     needsExercise = true,
     acceptsHead = true,
 )
@@ -582,10 +599,28 @@ private const val MILLIMETRES_PER_CENTIMETRE = 10.0
 private const val TENTHS_PER_PERCENT = 10.0
 
 /**
- * Every rating in the app is 1–10.
+ * The 1–10 effort scale RPE is recorded on, in points (ROADMAP N6).
  *
- * The same scale [com.example.androidapp.domain.model.TenPointScale] validates for muscle feel and joint
- * pain, and the one RPE works in at half steps. Named once here so the axis a rating is drawn on cannot
- * drift from the scale the editor enforces.
+ * The three ratings no longer share it: they are four levels (N381), and [LEVEL_SCALE] is their axis.
+ * Derived from [Rpe]'s own bounds so the axis RPE is drawn on cannot drift from the scale its editor
+ * enforces.
  */
-private val RATING_SCALE = TenPointScale.MIN.toDouble()..TenPointScale.MAX.toDouble()
+private val RPE_SCALE =
+    (Rpe.MIN_HALVES.toDouble() / Rpe.HALVES_PER_POINT)..(Rpe.MAX_HALVES.toDouble() / Rpe.HALVES_PER_POINT)
+
+/**
+ * The axis a level series keeps, from the lowest level's rank to the highest (ROADMAP N381).
+ *
+ * A rating is a position on a known scale, so the axis keeps both ends (N39): fitting it to the data
+ * would draw a one-level wobble as a full-height cliff. Derived from the enum rather than written as
+ * `0.0..3.0`, so adding a level widens this axis instead of editing a second copy of the scale.
+ */
+private val LEVEL_SCALE =
+    Level.entries.first().rank.toDouble()..Level.entries.last().rank.toDouble()
+
+/** The fixed axis for whichever scale [unit] is measured on, or null for a quantity (ROADMAP N39). */
+private fun scaleOf(unit: MetricUnit): ClosedRange<Double>? = when (unit) {
+    MetricUnit.RATING -> RPE_SCALE
+    MetricUnit.LEVEL -> LEVEL_SCALE
+    else -> null
+}

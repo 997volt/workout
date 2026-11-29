@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.androidapp.R
 import com.example.androidapp.domain.model.label
+import com.example.androidapp.domain.model.sentenceLabel
 import com.example.androidapp.ui.components.AppTextButton
 import com.example.androidapp.ui.components.TestTags
 
@@ -58,7 +59,7 @@ internal fun WorkoutRecoveryDialog(
                             text = stringResource(
                                 R.string.recovery_dialog_line,
                                 notice.pain.label,
-                                notice.pain.score,
+                                notice.pain.severity.sentenceLabel,
                             ),
                             style = MaterialTheme.typography.bodyMedium,
                         )

@@ -4,6 +4,7 @@ import com.example.androidapp.domain.DataResult
 import com.example.androidapp.domain.RestTimer
 import com.example.androidapp.domain.model.Activity
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.PersonalRecords
 import com.example.androidapp.domain.model.PreviousPerformance
 import com.example.androidapp.domain.model.ProgressionDirection
@@ -180,8 +181,8 @@ interface WorkoutRepository {
      * Writes how an exercise felt — muscle feel and the joints that hurt (ROADMAP N8, N63).
      *
      * An empty [joints] clears the picked list and a non-empty one **replaces** it rather than
-     * merging, because the editor shows exactly what is stored. A score outside `TenPointScale` is
-     * refused as `Invalid` before anything is written.
+     * merging, because the editor shows exactly what is stored. Each half is a `Level` or null
+     * (N381), so there is no out-of-range value to refuse: the type is the validation.
      *
      * Separate from [finishExercise] rather than folded into it: the ratings are
      * captured *at* Done but are skippable, and they stay editable from the workout
@@ -189,7 +190,7 @@ interface WorkoutRepository {
      */
     suspend fun rateExercise(
         sessionExerciseId: String,
-        muscleFeel: Int?,
+        muscleFeel: Level?,
         joints: List<JointPain>,
     ): DataResult<Unit>
 

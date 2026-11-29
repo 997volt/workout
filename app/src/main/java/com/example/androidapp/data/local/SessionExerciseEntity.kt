@@ -4,6 +4,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.example.androidapp.domain.model.Level
 
 /**
  * One exercise performed within a session, at an explicit [position].
@@ -64,10 +65,10 @@ data class SessionExerciseEntity(
      */
     val finishedAt: Long? = null,
     /**
-     * How well the target muscle was worked, 1–10, or null (ROADMAP N8). Captured
-     * when the exercise is marked done and editable from the workout detail.
+     * How well the target muscle was worked, as one of four [Level]s, or null (ROADMAP N8, N381).
+     * Captured when the exercise is marked done and editable from the workout detail.
      */
-    val muscleFeel: Int? = null,
+    val muscleFeel: Level? = null,
     /**
      * Which superset or circuit this exercise belongs to, or null (ROADMAP N24).
      *

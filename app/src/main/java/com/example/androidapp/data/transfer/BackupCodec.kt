@@ -76,8 +76,15 @@ object BackupCodec {
      * an older build has never heard. Its decoder would throw on that name and report a valid file as
      * corrupt — the gate runs before the decoder for exactly this reason, and it can only name the version.
      * The floor does not move: a v9 file has no failed attempt, so this build reads every older backup.
+     *
+     * **N381 moves it to 11 and leaves the floor at 5.** The three ratings are four named levels now, and a
+     * v10 build would accept the file, ignore the level it has never heard of and read the rating's old
+     * `score` key — which a current file writes as null — as **no rating at all**, silently emptying the
+     * lifter's soreness, joint pain and muscle feel. The gate runs before the decoder, so it names the
+     * version instead. The floor does not move: a v10 file states a 1–10 score, which this build maps
+     * through [com.example.androidapp.domain.model.levelFromTenPointScore].
      */
-    const val CURRENT_SCHEMA_VERSION = 10
+    const val CURRENT_SCHEMA_VERSION = 11
 
     /** The oldest file this build reads: a shape whose meaning is still this one (ROADMAP N104, N185). */
     const val MINIMUM_SCHEMA_VERSION = 5

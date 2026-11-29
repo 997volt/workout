@@ -3,6 +3,7 @@ package com.example.androidapp.data.local
 import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.Equipment
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.ProgressionMode
 import com.example.androidapp.domain.model.SessionExercise
@@ -56,8 +57,8 @@ data class SessionExerciseDetail(
     val progressionMode: String?,
     /** When this exercise was marked done, or null (ROADMAP N7). */
     val finishedAt: Long?,
-    /** How well the target muscle was worked, 1–10, or null (ROADMAP N8). */
-    val muscleFeel: Int?,
+    /** How well the target muscle was worked, as one of four levels, or null (ROADMAP N8, N381). */
+    val muscleFeel: Level?,
     val supersetGroup: Int?,
     /** The directions of a step offered and not taken, by name, or null (ROADMAP N236). */
     val declinedDirections: String?,
@@ -100,4 +101,4 @@ internal fun SessionExerciseDetail.toDomain(
 
 /** One joint row as the rest of the app reads it (ROADMAP N63). */
 internal fun SessionExerciseJointEntity.toDomain(): JointPain =
-    JointPain(joint = joint, side = side, score = score)
+    JointPain(joint = joint, side = side, severity = severity)

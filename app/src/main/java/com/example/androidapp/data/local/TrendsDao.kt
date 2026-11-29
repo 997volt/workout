@@ -3,6 +3,7 @@ package com.example.androidapp.data.local
 import androidx.room.Dao
 import androidx.room.Query
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.PerformedExercise
 import com.example.androidapp.domain.model.ProgressionPerformance
 import com.example.androidapp.domain.model.SetType
@@ -56,23 +57,26 @@ interface TrendsDao {
     fun observeRpeTrend(limit: Int): Flow<List<RpeTrendRow>>
 
     /**
-     * Average muscle feel and joint pain per finished workout, newest first.
+     * Average muscle feel and joint pain per finished workout, newest first (ROADMAP N13).
      *
-     * `AVG` skips nulls, so an exercise that recorded only one of the two still contributes to that
-     * one — which is what "skippable" has to mean for a trend to be readable.
+     * Both are averaged on the level's **rank**, not on its stored name (N381): a rating is one of four
+     * levels now, and the session's figure is the mean position on that scale — [RANK_OF_MUSCLE_FEEL]
+     * explains why the name cannot be averaged. `AVG` skips nulls, so an exercise that recorded only one
+     * of the two still contributes to that one — which is what "skippable" has to mean for a trend to be
+     * readable.
      *
      * Joint pain per exercise is the **worst** joint it reported (ROADMAP N63). It is the worst rather
-     * than an average of sides because "left knee 6, right knee 2" is one bad knee, and averaging the
-     * two would report 4 for a knee that hurt 6.
+     * than an average of sides because "left knee high, right knee low" is one bad knee, and averaging
+     * the two would report half a knee for a knee that hurt badly.
      */
     @Query(
         """
         SELECT ws.id AS sessionId,
                ws.startedAt AS startedAt,
-               AVG(se.muscleFeel) AS averageMuscleFeel,
+               AVG(${RANK_OF_MUSCLE_FEEL}) AS averageMuscleFeel,
                AVG(
                    (
-                       SELECT MAX(j.score) FROM session_exercise_joints j
+                       SELECT MAX(${RANK_OF_JOINT_LEVEL}) FROM session_exercise_joints j
                        WHERE j.sessionExerciseId = se.id AND j.deletedAt IS NULL
                    )
                ) AS averageJointPain
@@ -96,7 +100,7 @@ interface TrendsDao {
     fun observeFeelTrend(limit: Int): Flow<List<FeelTrendRow>>
 
     /**
-     * Each joint site's **worst** score per finished workout, newest first (ROADMAP N130).
+     * Each joint site's **worst** level per finished workout, newest first (ROADMAP N130).
      *
      * The per-site counterpart of the worst-joint number above, and the read that gives joint pain back
      * the dimension the average dropped: a rating records which joint, which side and how much, and
@@ -104,9 +108,10 @@ interface TrendsDao {
      *
      * **`MAX` within the session, not `AVG`**, for N63's reason one level up: a knee that ached through
      * three movements is one sore knee, and averaging the three would report it as milder than any of
-     * them. `joint` and `side` are grouped by their **stored names**, because that is what the converter
-     * writes and what [jointSiteKey] is built from — grouping by anything else would need a second
-     * vocabulary for the same fact.
+     * them. The `MAX` is taken over the level's rank rather than its stored name (N381), because the
+     * names sort alphabetically — see [RANK_OF_JOINT_LEVEL]. `joint` and `side` are grouped by their
+     * **stored names**, because that is what the converter writes and what [jointSiteKey] is built from
+     * — grouping by anything else would need a second vocabulary for the same fact.
      *
      * One read for every site rather than a query per series: the caller builds the map once and each
      * joint-pain series indexes into it, which keeps the query count flat as the picker grows.
@@ -117,7 +122,7 @@ interface TrendsDao {
                ws.startedAt AS startedAt,
                j.joint AS joint,
                j.side AS side,
-               MAX(j.score) AS score
+               MAX(${RANK_OF_JOINT_LEVEL}) AS jointRank
         FROM workout_sessions ws
         JOIN session_exercises se ON se.sessionId = ws.id AND se.deletedAt IS NULL
         JOIN session_exercise_joints j
@@ -131,7 +136,7 @@ interface TrendsDao {
     fun observeJointPainBySite(limit: Int): Flow<List<JointPainSiteRow>>
 
     /**
-     * Each joint site's worst score per session exercise (ROADMAP N130).
+     * Each joint site's worst level per session exercise (ROADMAP N130).
      *
      * The per-lift counterpart of the read above, and it keys on the *exercise* row rather than the
      * session: [observeExerciseTrendRows] already carries that identity (B97), so the two join up on
@@ -144,7 +149,7 @@ interface TrendsDao {
                ws.startedAt AS startedAt,
                j.joint AS joint,
                j.side AS side,
-               MAX(j.score) AS score
+               MAX(${RANK_OF_JOINT_LEVEL}) AS jointRank
         FROM session_exercises se
         JOIN workout_sessions ws ON ws.id = se.sessionId
         JOIN session_exercise_joints j
@@ -168,7 +173,8 @@ interface TrendsDao {
      * A session that recorded the exercise but logged no set still returns one row, with
      * the set columns null, so its ratings are not lost.
      *
-     * `jointPain` is the exercise's **worst** joint that session (ROADMAP N63).
+     * `jointPainRank` is the exercise's **worst** joint that session (ROADMAP N63), as a level rank
+     * (N381) — the per-lift counterpart of the feel read above.
      *
      * The inner subquery takes the *sessions*, not the rows: `LIMIT` on a join would cut
      * a workout in half and silently drop the sets that did not fit the window. It groups by the session
@@ -183,7 +189,7 @@ interface TrendsDao {
                se.id AS sessionExerciseId,
                se.muscleFeel AS muscleFeel,
                (
-                   SELECT MAX(j.score) FROM session_exercise_joints j
+                   SELECT MAX(${RANK_OF_JOINT_LEVEL}) FROM session_exercise_joints j
                    WHERE j.sessionExerciseId = se.id AND j.deletedAt IS NULL
                ) AS jointPain,
                s.weightGrams AS weightGrams,
@@ -296,11 +302,15 @@ data class FeelTrendRow(
 )
 
 /**
- * One (joint, side) site's worst score in one finished workout or one session exercise (ROADMAP N130).
+ * One (joint, side) site's worst level in one finished workout or one session exercise (ROADMAP N130).
  *
  * The joint and side arrive as their **stored names**, which is what the converter writes; the
  * repository turns them into [Joint]/[Side] with `valueOf`, the same way it does for a set's role, so a
  * name that is not a value of the enum is a data problem rather than a silently different site.
+ *
+ * [jointRank] is the level's position on the scale rather than its name (ROADMAP N381), because the query
+ * takes a `MAX` and the names would sort badly — see [RANK_OF_JOINT_LEVEL]. The alias is not `rank`:
+ * SQLite reserves that word for the window function of the same name, and Room's parser refuses it.
  *
  * [sessionExerciseId] is null for the workout-level read and the exercise's own row for the per-lift
  * one — the two queries differ only in what they group by.
@@ -311,7 +321,7 @@ data class JointPainSiteRow(
     val startedAt: Long,
     val joint: String,
     val side: String,
-    val score: Int,
+    val jointRank: Int,
 )
 
 /**
@@ -334,8 +344,10 @@ data class ExerciseTrendRowEntity(
      * which needs the exercise's identity, and this is it.
      */
     val sessionExerciseId: String,
-    val muscleFeel: Int?,
-    val jointPain: Int?,
+    /** The exercise's own feel level, converted from its stored name (ROADMAP N381). */
+    val muscleFeel: Level?,
+    /** The exercise's worst joint that session, as a level *rank* (ROADMAP N63, N381). */
+    val jointPainRank: Int?,
     val weightGrams: Long?,
     val reps: Int?,
     val rpeHalves: Int?,
@@ -404,3 +416,21 @@ internal fun List<TemplateSessionSetRow>.toTemplateSessions(
                 zoneOffsetMinutes = sets.first().zoneOffsetMinutes,
             )
         }
+
+/**
+ * A stored level name as its rank, for the reads that take a `MAX` or an `AVG` (ROADMAP N381).
+ *
+ * The names are the right thing on disk and the wrong thing in SQL arithmetic: `MAX` over them is
+ * **lexical**, so `'LOW'` beats `'HIGH'` and a knee at low would be reported as the worse of the two;
+ * `AVG` over text answers 0.0, because SQLite reads a non-numeric string as zero. So the rank is
+ * computed in the query from the same table [com.example.androidapp.domain.model.Level] states, and a
+ * name this build does not know contributes no reading rather than a wrong one.
+ */
+private const val RANK_OF_JOINT_LEVEL =
+    "CASE j.severity WHEN 'LOW' THEN 0 WHEN 'MEDIUM' THEN 1 WHEN 'HIGH' THEN 2 " +
+        "WHEN 'VERY_HIGH' THEN 3 END"
+
+/** The same for an exercise's own feel, which may be absent — see [RANK_OF_JOINT_LEVEL]. */
+private const val RANK_OF_MUSCLE_FEEL =
+    "CASE se.muscleFeel WHEN 'LOW' THEN 0 WHEN 'MEDIUM' THEN 1 WHEN 'HIGH' THEN 2 " +
+        "WHEN 'VERY_HIGH' THEN 3 END"

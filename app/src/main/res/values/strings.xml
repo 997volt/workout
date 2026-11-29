@@ -625,6 +625,7 @@
     <string name="unit_percent">%</string>
     <string name="unit_reps">reps</string>
     <string name="unit_rating">points</string>
+    <string name="unit_level">level</string>
     <string name="statistics_custom_no_date">Choose a date</string>
     <string name="tab_library">Library</string>
     <string name="tab_settings">Settings</string>
@@ -842,29 +843,26 @@
     <string name="exercise_trends_open_short">Trends</string>
     <string name="trends_metric_muscle">Muscle feel</string>
     <string name="trends_metric_joint">Joint pain</string>
-    <!-- How an exercise felt (ROADMAP N8). Deliberately unlabelled ends: numbers
-         only for now, because an anchor would be a claim the app cannot justify.
-         One title and one way out: the dialog is only ever opened from the
-         exercise's own rating row, so there is no prompt wording to vary (N8). -->
+    <!-- How an exercise felt (ROADMAP N8). Four levels since N381: one title and one way out, because
+         the dialog is only ever opened from the exercise's own rating row, so there is no prompt
+         wording to vary (N8). -->
     <string name="rating_edit_title">How it felt</string>
-    <string name="rating_muscle_label">Muscle feel (1–10)</string>
-    <!-- N12: what 1 and 10 mean, said where the number is chosen. The words live
-         once per scale so a later reader reuses them instead of inventing a second
-         vocabulary for the same thing. -->
-    <string name="rating_muscle_anchors">1 = barely worked, 10 = fully worked</string>
-    <!-- The muscle-feel stepper's two buttons (ROADMAP N8): the number is stepped, not typed. -->
-    <string name="rating_muscle_decrease">Lower muscle feel</string>
-    <string name="rating_muscle_increase">Raise muscle feel</string>
+    <string name="rating_muscle_label">Muscle feel</string>
+    <!-- N12: what the ends mean, said where the level is chosen. The words live once per scale so a
+         later reader reuses them instead of inventing a second vocabulary for the same thing. -->
+    <string name="rating_muscle_anchors">Low = barely worked, very high = fully worked</string>
+    <!-- One muscle-feel chip, said the way a sentence says it: "Muscle feel, high" (ROADMAP N381). -->
+    <string name="rating_muscle_level">Muscle feel, %1$s</string>
     <string name="rating_row_title">How it felt</string>
     <string name="rating_row_add">Tap to rate</string>
-    <string name="rating_muscle_value">Muscle feel %1$d</string>
+    <string name="rating_muscle_value">Muscle feel %1$s</string>
     <!-- The picked joint list (ROADMAP N63). The one number and its note box are gone; each picked
          joint carries its own score, and left and right are separate entries. -->
     <string name="rating_joint_list_title">Painful joints</string>
     <string name="rating_joint_add">Add joint</string>
-    <string name="rating_joint_site">%1$s %2$d/10</string>
-    <string name="rating_joint_decrease">Lower %1$s pain</string>
-    <string name="rating_joint_increase">Raise %1$s pain</string>
+    <string name="rating_joint_site">%1$s %2$s</string>
+    <!-- One joint's level chip: "Left knee, high" (ROADMAP N381). -->
+    <string name="rating_joint_level">%1$s, %2$s</string>
     <string name="rating_joint_remove">Remove %1$s</string>
 
     <!-- The next step each planned set earned, asked when an exercise is done (ROADMAP N50, N74). One
@@ -948,9 +946,10 @@
         <item quantity="other">At the top of %1$d reps, with no weight to raise</item>
     </plurals>
 
-    <!-- The score a scored pick (a sore muscle, a painful joint) is shown with. One format for
-         both lists, which is the point of the shared editor (ROADMAP N62, N63). -->
-    <string name="scored_pick_score">%1$d/10</string>
+    <!-- One level chip of a scored pick (a sore muscle, a painful joint), said the way a sentence
+         says it: "Quads, high". One format for both lists, which is the point of the shared editor
+         (ROADMAP N62, N63, N381). -->
+    <string name="scored_pick_level">%1$s, %2$s</string>
 
     <!-- Exercise picker -->
     <string name="picker_title">Add exercise</string>
@@ -964,13 +963,12 @@
     <string name="readiness_edit_action">Edit readiness note</string>
 
     <!-- The sore-muscle list beside that note (ROADMAP N62). The note stays the free text; this is
-         the structured half, one score per picked muscle. -->
+         the structured half, one level per picked muscle (N381). -->
     <string name="readiness_sore_title">Sore muscles</string>
     <string name="readiness_sore_add">Add sore muscle</string>
-    <string name="readiness_sore_decrease">Lower %1$s soreness</string>
-    <string name="readiness_sore_increase">Raise %1$s soreness</string>
+    <string name="readiness_sore_level">%1$s, %2$s</string>
     <string name="readiness_sore_remove">Remove %1$s</string>
-    <string name="readiness_sore_line">%1$s %2$d/10</string>
+    <string name="readiness_sore_line">%1$s %2$s</string>
 
     <!-- Set logging (P1.3). The next set is stated by the fields on the workout screen, and this is
          the button that writes them (ROADMAP N59) — so the label carries no values: the values are
@@ -1063,8 +1061,8 @@
          rating, so the banner states it rather than a general "held"; the title is short because the line
          carries the fact. -->
     <string name="recovery_hold_label">Held</string>
-    <string name="recovery_hold_joint">%1$s — %2$s %3$d/10. No next step was written; the plan is unchanged.</string>
-    <string name="recovery_hold_sore">%1$s — %2$s %3$d/10. No extra set was offered.</string>
+    <string name="recovery_hold_joint">%1$s — %2$s %3$s. No next step was written; the plan is unchanged.</string>
+    <string name="recovery_hold_sore">%1$s — %2$s %3$s. No extra set was offered.</string>
     <string name="recovery_hold_dismiss">Dismiss</string>
 
     <!-- Rest timer (P1.4) -->
@@ -1531,7 +1529,7 @@
     <!-- The joint-pain card the finish shows at a severe score (ROADMAP N377). It states the lifter's
          own rating, and the answer is the same Deload/Replace the stalled card offers. -->
     <string name="recovery_dialog_title">Joint pain</string>
-    <string name="recovery_dialog_line">%1$s %2$d/10 — deload or replace this lift?</string>
+    <string name="recovery_dialog_line">%1$s %2$s — deload or replace this lift?</string>
     <!-- The find-the-weight prompt at the finish (ROADMAP N309): one line per marked plan, Use or Not now. -->
     <string name="weekly_review_volume_title">Earned sets</string>
     <string name="volume_card_title">The plan earned a set back</string>

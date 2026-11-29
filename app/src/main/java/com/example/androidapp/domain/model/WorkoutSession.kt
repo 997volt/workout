@@ -92,12 +92,12 @@ data class WorkoutSession(
     /** An activity's manually stated distance, in metres, or null (N293). */
     val activityDistanceMeters: Long? = null,
     /**
-     * The muscles today's readiness note reported sore, each with its own score (ROADMAP N62).
+     * The muscles today's readiness note reported sore, each with its own [Level] (ROADMAP N62).
      *
      * Beside [readinessNote] rather than replacing it: the note stays the free-text line for what a
-     * list cannot say, and this is the structured fact — "quads 8, calves 3" — that can be read one
-     * muscle at a time later. Empty means nothing was reported, which is also what a skipped prompt
-     * writes.
+     * list cannot say, and this is the structured fact — "quads high, calves low" — that can be read
+     * one muscle at a time later. Empty means nothing was reported, which is also what a skipped
+     * prompt writes.
      */
     val soreMuscles: List<SoreMuscle> = emptyList(),
     /**
@@ -217,16 +217,17 @@ data class SessionExercise(
      */
     val finishedAt: Instant? = null,
     /**
-     * How well the target muscle was worked, 1–10, or null (ROADMAP N8).
+     * How well the target muscle was worked, as one of four [Level]s, or null (ROADMAP N8, N381).
      *
-     * Stored per session exercise rather than per library exercise, so the same
-     * movement is measured differently on different days. Skippable.
+     * Stored per session exercise rather than per library exercise, so the same movement is measured
+     * differently on different days. Skippable, and null is the only form absence takes: a rating
+     * nobody gave is not a level, so there is no "none" value to store.
      */
-    val muscleFeel: Int? = null,
+    val muscleFeel: Level? = null,
     /**
-     * The joints that hurt, each with its side and its own score (ROADMAP N63).
+     * The joints that hurt, each with its side and its own severity (ROADMAP N63).
      *
-     * One score per picked joint, left and right apart. Empty means no joint was picked, which is
+     * One severity per picked joint, left and right apart. Empty means no joint was picked, which is
      * also what a skipped rating writes. It replaced the single joint-pain number and its free text,
      * which are gone with the store that could carry them (N105).
      */
@@ -234,8 +235,8 @@ data class SessionExercise(
     /**
      * The other muscles this movement trains, read from the library like [primaryMuscle] (ROADMAP N377).
      *
-     * The recovery gate maps the day's soreness through these: a sore muscle the lift assists counts at a
-     * higher score than the one it is filed under, and a sore muscle it does not train at all is not its
+     * The recovery gate maps the day's soreness through these: a sore muscle the lift assists needs a
+     * higher level before it holds anything, and a sore muscle it does not train at all is not its
      * business. The list is the movement's own, as the library reads it — a fact about the movement today,
      * not something the session agreed to.
      */

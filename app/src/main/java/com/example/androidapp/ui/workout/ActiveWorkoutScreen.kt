@@ -36,6 +36,7 @@ import com.example.androidapp.R
 import com.example.androidapp.domain.RestTimer
 import com.example.androidapp.domain.model.Activity
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.PendingProgression
 import com.example.androidapp.domain.model.PersonalRecordMoment
 import com.example.androidapp.domain.model.PlanStall
@@ -198,7 +199,7 @@ fun ActiveWorkoutScreen(
     onAdjustRest: (Int) -> Unit,
     onSaveReadinessNote: (String?) -> Unit,
     onFinishExercise: (String) -> Unit,
-    onRateExercise: (String, Int?, List<JointPain>) -> Unit,
+    onRateExercise: (String, Level?, List<JointPain>) -> Unit,
     onUndoFinishExercise: () -> Unit,
     onDismissFinishUndo: () -> Unit,
     onReopenExercise: (String) -> Unit,
@@ -527,7 +528,7 @@ private fun WorkoutBody(
     onAdjustRest: (Int) -> Unit,
     onSaveReadinessNote: (String?) -> Unit,
     onFinishExercise: (String) -> Unit,
-    onRateExercise: (String, Int?, List<JointPain>) -> Unit,
+    onRateExercise: (String, Level?, List<JointPain>) -> Unit,
     onReopenExercise: (String) -> Unit,
     /** Pushes the exercise's own screen from inside a running session (ROADMAP N234). */
     onOpenExercise: (String) -> Unit,

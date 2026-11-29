@@ -10,8 +10,9 @@ package com.example.androidapp.domain.model
  *
  * Null is valid and means "not recorded": RPE is skippable by design.
  *
- * The muscle-feel and joint-pain ratings are a *different* scale (whole 1–10, see
- * [TenPointScale]); only RPE takes halves, which is why they do not share this.
+ * The muscle-feel and joint-pain ratings are a *different* scale: four words since N381 ([Level]),
+ * where a level with no half to it is the point of the change; only RPE takes halves, which is why
+ * they do not share this.
  */
 object Rpe {
     /**
@@ -61,8 +62,7 @@ object Rpe {
     /**
      * Matches what an RPE may be typed as: one or two digits, optionally `.5`.
      *
-     * (It is RPE's own parser, not the whole-number 1–10 scale the ratings use — see
-     * [TenPointScale] for those.)
+     * (It is RPE's own parser, not the four-level scale the ratings use — see [Level] for those.)
      */
     private val HALF_STEP = Regex("""\d{1,2}(\.5)?""")
 }

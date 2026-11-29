@@ -34,6 +34,13 @@ data class ExerciseTrendPoint(
      */
     val leastAssistanceGrams: Long? = null,
     val averageRpe: Double? = null,
+    /**
+     * The mean feel **rank** across this session's exercises, or null (ROADMAP N8, N381).
+     *
+     * A rank rather than the level itself because a session is several exercises, and "the session felt
+     * high" is a position on the scale, not a word: a mean of 2.4 is a reading between two levels, and
+     * rounding it to one would be a claim the lifter did not make.
+     */
     val averageMuscleFeel: Double? = null,
     /**
      * The **worst** joint this session's work reported, whichever it was (ROADMAP N63).
@@ -42,12 +49,13 @@ data class ExerciseTrendPoint(
      * session hurt", and the sites say *where*. Averaging the two sides of a knee into one figure is
      * exactly what N130 fixed, and dropping the overall figure would lose the question it still answers.
      */
+    /** The worst level's rank among this session's joints, or null (ROADMAP N63, N381). */
     val averageJointPain: Double? = null,
     /**
-     * Each joint site's own worst score in this session, keyed by [jointSiteKey] (ROADMAP N130).
+     * Each joint site's own worst level in this session as a rank, keyed by [jointSiteKey] (N130, N381).
      *
      * **The dimension the average drops.** A rating records which joint, which side, how much — and
-     * "left knee 6, right knee 2" charting as one 4 is a number about neither knee. A site absent from
+     * "left knee high, right knee low" charting as one mean is a number about neither knee. A site absent from
      * this map is one this session did not name, which is a gap rather than a zero: it reads as null,
      * the same way an unmeasured tape site does.
      *
@@ -161,8 +169,10 @@ data class ExerciseTrendRow(
      */
     val sessionExerciseId: String,
     val startedAt: Instant,
-    val muscleFeel: Int?,
-    val jointPain: Int?,
+    /** The exercise's feel level as its rank, or null when it was not rated (ROADMAP N8, N381). */
+    val muscleFeelRank: Int?,
+    /** The exercise's worst joint that session as a level rank, or null (ROADMAP N63, N381). */
+    val jointPainRank: Int?,
     val weightGrams: Long?,
     val reps: Int?,
     val rpeHalves: Int?,
@@ -233,8 +243,8 @@ private fun List<ExerciseTrendRow>.toPoint(
             .mapNotNull { it.assistanceGrams?.takeIf { help -> help > 0L } }
             .minOrNull(),
         averageRpe = averageRpeOf(this),
-        averageMuscleFeel = perExercise.mapNotNull { it.muscleFeel }.averageOrNull(),
-        averageJointPain = perExercise.mapNotNull { it.jointPain }.averageOrNull(),
+        averageMuscleFeel = perExercise.mapNotNull { it.muscleFeelRank }.averageOrNull(),
+        averageJointPain = perExercise.mapNotNull { it.jointPainRank }.averageOrNull(),
         jointPainBySite = sites,
     )
 }

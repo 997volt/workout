@@ -61,6 +61,7 @@ import com.example.androidapp.R
 import com.example.androidapp.domain.DataError
 import com.example.androidapp.domain.Weight
 import com.example.androidapp.domain.model.BodyMeasurement
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MAX_BODY_PERCENT_TENTHS
 import com.example.androidapp.domain.model.MAX_TAPE_CENTIMETRES
 import com.example.androidapp.domain.model.MAX_TAPE_MILLIMETRES
@@ -71,13 +72,14 @@ import com.example.androidapp.domain.model.SoreMuscle
 import com.example.androidapp.domain.model.TapeSite
 import com.example.androidapp.domain.model.WeightGoal
 import com.example.androidapp.domain.model.at
+import com.example.androidapp.domain.model.sentenceLabel
 import com.example.androidapp.domain.model.statedBodyWeightGrams
 import com.example.androidapp.domain.model.statedWeightGrams
 import com.example.androidapp.domain.model.statesSomething
 import com.example.androidapp.ui.components.AppCard
 import com.example.androidapp.ui.components.AppTextButton
 import com.example.androidapp.ui.components.CenteredMessage
-import com.example.androidapp.ui.components.DEFAULT_SCORED_PICK
+import com.example.androidapp.ui.components.DEFAULT_PICK_LEVEL
 import com.example.androidapp.ui.components.MessageSnackbar
 import com.example.androidapp.ui.components.ScoredPick
 import com.example.androidapp.ui.components.ScoredPickStrings
@@ -575,7 +577,9 @@ private fun summary(entry: BodyMeasurement): String {
     entry.muscleTenths?.let { parts += MeasurementFormat.percent(it) }
     TapeSite.entries.forEach { site -> entry.at(site)?.let { parts += MeasurementFormat.centimetres(it) } }
     if (entry.soreMuscles.isNotEmpty()) {
-        parts += entry.soreMuscles.joinToString(", ") { "${it.muscle.label} ${it.score}" }
+        parts += entry.soreMuscles.joinToString(", ") {
+            "${it.muscle.label} ${it.severity.sentenceLabel}"
+        }
     }
     return parts.joinToString(" · ")
 }
@@ -744,22 +748,23 @@ internal fun DailyFields(
         // The sore list, moved here from the workout's readiness note (N113): the same shared editor and
         // the same taxonomy, so the vocabulary is the app's one list of muscles either way.
         ScoredPicksEditor(
-            picked = soreMuscles.map { ScoredPick(it.muscle.name, it.muscle.label, it.score) },
-            options = SORE_MUSCLE_GROUPS.map { ScoredPick(it.name, it.label, DEFAULT_SCORED_PICK) },
+            picked = soreMuscles.map { ScoredPick(it.muscle.name, it.muscle.label, it.severity) },
+            options = SORE_MUSCLE_GROUPS.map { ScoredPick(it.name, it.label, DEFAULT_PICK_LEVEL) },
             tags = TestTags.Measurements.SORE,
             strings = ScoredPickStrings(
                 title = stringResource(R.string.readiness_sore_title),
                 add = stringResource(R.string.readiness_sore_add),
-                decrease = { stringResource(R.string.readiness_sore_decrease, it) },
-                increase = { stringResource(R.string.readiness_sore_increase, it) },
-                remove = { stringResource(R.string.readiness_sore_remove, it) },
+                level = { muscle, level -> stringResource(R.string.readiness_sore_level, muscle, level) },
+                remove = { muscle -> stringResource(R.string.readiness_sore_remove, muscle) },
             ),
             onAdd = { key ->
-                onSoreMusclesChange(soreMuscles + SoreMuscle(MuscleGroup.valueOf(key), DEFAULT_SCORED_PICK))
-            },
-            onScore = { key, score ->
                 onSoreMusclesChange(
-                    soreMuscles.map { if (it.muscle.name == key) it.copy(score = score) else it },
+                    soreMuscles + SoreMuscle(MuscleGroup.valueOf(key), DEFAULT_PICK_LEVEL),
+                )
+            },
+            onLevel = { key, level ->
+                onSoreMusclesChange(
+                    soreMuscles.map { if (it.muscle.name == key) it.copy(severity = level) else it },
                 )
             },
             onRemove = { key -> onSoreMusclesChange(soreMuscles.filterNot { it.muscle.name == key }) },
@@ -812,11 +817,12 @@ private val MeasurementDaySaver = Saver<MeasurementDayState, Long>(
 
 /** Survives a rotation mid-edit, the shape the readiness note's own list used (N113). */
 private val SoreMusclesSaver = listSaver<List<SoreMuscle>, String>(
-    save = { muscles -> muscles.flatMap { listOf(it.muscle.name, it.score.toString()) } },
+    save = { muscles -> muscles.flatMap { listOf(it.muscle.name, it.severity.name) } },
     restore = { flat ->
-        flat.chunked(2).mapNotNull { (name, score) ->
+        flat.chunked(2).mapNotNull { (name, level) ->
             val muscle = MuscleGroup.entries.firstOrNull { it.name == name }
-            if (muscle == null) null else SoreMuscle(muscle, score.toIntOrNull() ?: DEFAULT_SCORED_PICK)
+            val severity = Level.entries.firstOrNull { it.name == level } ?: DEFAULT_PICK_LEVEL
+            if (muscle == null) null else SoreMuscle(muscle, severity)
         }
     },
 )

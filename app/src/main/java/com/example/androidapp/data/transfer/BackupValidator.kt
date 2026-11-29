@@ -10,7 +10,6 @@ import com.example.androidapp.domain.model.MAX_REPS
 import com.example.androidapp.domain.model.MAX_TAPE_MILLIMETRES
 import com.example.androidapp.domain.model.Rpe
 import com.example.androidapp.domain.model.SetType
-import com.example.androidapp.domain.model.TenPointScale
 import com.example.androidapp.domain.model.storedZoneOrNull
 import com.example.androidapp.domain.repository.BackupProblem
 import java.time.LocalDate
@@ -123,9 +122,8 @@ internal object BackupValidator {
                     out += BackupProblem(where, "A rest must be between 0 and an hour.")
                 }
             }
-            if (!TenPointScale.isValid(row.muscleFeel)) {
-                out += BackupProblem(where, "Muscle feel must be between 1 and 10.")
-            }
+            // Muscle feel is a level or nothing since N381, and a value that is neither is not
+            // representable — the old 1–10 field maps through `statedLevel` on the way in.
             row.supersetGroup?.let {
                 if (it < 1) out += BackupProblem(where, "A superset group must be positive.")
             }
@@ -264,13 +262,21 @@ internal object BackupValidator {
         }
     }
 
+    /**
+     * The three ratings (ROADMAP N62, N63, N381).
+     *
+     * A rating states a level now, or — in a file written before N381 — the 1–10 rating that maps to one.
+     * The only value that can be *wrong* is neither: a level is one of four by construction, and an old
+     * score maps to the nearest end rather than failing (B374), so a rating row has nothing left to range
+     * check. Muscle feel is the one that may be absent, and absence is not a problem to report.
+     */
     private fun validateRatings(file: BackupFile, out: MutableList<BackupProblem>) {
         file.sessionSoreMuscles.forEachIndexed { index, row ->
             val where = "Soreness ${index + 1}"
             row.id.required(out, where)
             row.sessionId.required(out, where)
-            if (!TenPointScale.isValid(row.score)) {
-                out += BackupProblem(where, "A soreness score must be between 1 and 10.")
+            if (statedLevel(row.severity, row.score) == null) {
+                out += BackupProblem(where, "A soreness rating must state a level.")
             }
             if (row.position < 0) out += BackupProblem(where, "A position cannot be negative.")
         }
@@ -278,8 +284,8 @@ internal object BackupValidator {
             val where = "Joint pain ${index + 1}"
             row.id.required(out, where)
             row.sessionExerciseId.required(out, where)
-            if (!TenPointScale.isValid(row.score)) {
-                out += BackupProblem(where, "A joint score must be between 1 and 10.")
+            if (statedLevel(row.severity, row.score) == null) {
+                out += BackupProblem(where, "A joint rating must state a level.")
             }
             if (row.position < 0) out += BackupProblem(where, "A position cannot be negative.")
         }
@@ -287,8 +293,8 @@ internal object BackupValidator {
             val where = "Measurement soreness ${index + 1}"
             row.id.required(out, where)
             row.measurementId.required(out, where)
-            if (!TenPointScale.isValid(row.score)) {
-                out += BackupProblem(where, "A soreness score must be between 1 and 10.")
+            if (statedLevel(row.severity, row.score) == null) {
+                out += BackupProblem(where, "A soreness rating must state a level.")
             }
             if (row.position < 0) out += BackupProblem(where, "A position cannot be negative.")
         }

@@ -36,7 +36,8 @@ internal fun WorkoutSessionEntity.toDomain(soreMuscles: List<SessionSoreMuscleEn
     )
 
 /** One sore-muscle row as the rest of the app reads it (ROADMAP N62). */
-internal fun SessionSoreMuscleEntity.toDomain(): SoreMuscle = SoreMuscle(muscle = muscle, score = score)
+internal fun SessionSoreMuscleEntity.toDomain(): SoreMuscle =
+    SoreMuscle(muscle = muscle, severity = severity)
 
 internal fun SetEntryEntity.toDomain(): SetEntry = SetEntry(
     id = id,

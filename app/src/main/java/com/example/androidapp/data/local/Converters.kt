@@ -3,6 +3,7 @@ package com.example.androidapp.data.local
 import androidx.room.TypeConverter
 import com.example.androidapp.domain.model.Equipment
 import com.example.androidapp.domain.model.Joint
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MovementPattern
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.ProgramKind
@@ -85,6 +86,12 @@ class Converters {
 
     @TypeConverter
     fun toSide(value: String): Side = Side.valueOf(value)
+
+    @TypeConverter
+    fun fromLevel(value: Level?): String? = value?.name
+
+    @TypeConverter
+    fun toLevel(value: String?): Level? = value?.let(Level::valueOf)
 
     @TypeConverter
     fun fromMuscleGroups(values: List<MuscleGroup>): String =

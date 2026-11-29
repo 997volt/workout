@@ -88,8 +88,8 @@ class RoomTrendsRepository @Inject constructor(
                     sessionId = row.sessionId,
                     sessionExerciseId = row.sessionExerciseId,
                     startedAt = Instant.ofEpochMilli(row.startedAt),
-                    muscleFeel = row.muscleFeel,
-                    jointPain = row.jointPain,
+                    muscleFeelRank = row.muscleFeel?.rank,
+                    jointPainRank = row.jointPainRank,
                     weightGrams = row.weightGrams,
                     reps = row.reps,
                     rpeHalves = row.rpeHalves,
@@ -190,16 +190,17 @@ private fun SessionPlanSetEntity.toPlanSet(sessionExerciseId: String) = Progress
  *
  * The stored names become [Joint] and [Side] here, the way a set's role does: a row naming something the
  * enums do not know is a data problem, and `valueOf` says so loudly rather than filing it under a
- * silently different site.
+ * silently different site. A row's [JointPainSiteRow.jointRank] is the level's position (N381), which is
+ * the number every series is drawn on.
  */
 private fun List<JointPainSiteRow>.toJointPainBySession(): Map<String, Map<String, Double>> =
-    groupBy { it.sessionId }.mapValues { (_, rows) -> rows.associate { it.siteKey() to it.score.toDouble() } }
+    groupBy { it.sessionId }.mapValues { (_, rows) -> rows.associate { it.siteKey() to it.jointRank.toDouble() } }
 
 /** The same map keyed by the session exercise, for one lift's own series (ROADMAP N130). */
 private fun List<JointPainSiteRow>.toJointPainByExercise(): Map<String, Map<String, Double>> =
     mapNotNull { row -> row.sessionExerciseId?.let { exercise -> exercise to row } }
         .groupBy({ it.first }, { it.second })
-        .mapValues { (_, rows) -> rows.associate { it.siteKey() to it.score.toDouble() } }
+        .mapValues { (_, rows) -> rows.associate { it.siteKey() to it.jointRank.toDouble() } }
 
 private fun JointPainSiteRow.siteKey(): String =
     jointSiteKey(Joint.valueOf(joint), Side.valueOf(side))

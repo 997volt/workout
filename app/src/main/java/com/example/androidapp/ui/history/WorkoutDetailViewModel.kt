@@ -8,6 +8,7 @@ import com.example.androidapp.domain.DataError
 import com.example.androidapp.domain.DataResult
 import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.PreviousPerformance
 import com.example.androidapp.domain.model.ProgressionDirection
 import com.example.androidapp.domain.model.SetType
@@ -95,7 +96,7 @@ data class HistoryExercise(
     val weightUnit: WeightUnit? = null,
     val sets: List<HistorySet>,
     /** How well the target muscle was worked, 1–10, or null (ROADMAP N8). */
-    val muscleFeel: Int? = null,
+    val muscleFeel: Level? = null,
     /** The joints that hurt, each with its side and own score (ROADMAP N63), or empty. */
     val joints: List<JointPain> = emptyList(),
     /** The directions of a step offered and not taken (ROADMAP N236), or empty. */
@@ -504,7 +505,7 @@ class WorkoutDetailViewModel @Inject constructor(
      */
     fun onRateExercise(
         sessionExerciseId: String,
-        muscleFeel: Int?,
+        muscleFeel: Level?,
         joints: List<JointPain>,
     ) = write {
         workoutRepository.rateExercise(sessionExerciseId, muscleFeel, joints)

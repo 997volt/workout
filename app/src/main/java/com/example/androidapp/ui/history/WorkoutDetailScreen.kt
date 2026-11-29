@@ -53,11 +53,13 @@ import com.example.androidapp.R
 import com.example.androidapp.domain.Weight
 import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.SetType
 import com.example.androidapp.domain.model.SoreMuscle
 import com.example.androidapp.domain.model.WorkoutProgram
 import com.example.androidapp.domain.model.WorkoutSession
 import com.example.androidapp.domain.model.loadGrams
+import com.example.androidapp.domain.model.sentenceLabel
 import com.example.androidapp.domain.model.zoneIdOrNull
 import com.example.androidapp.ui.components.AppTextButton
 import com.example.androidapp.ui.components.CenteredMessage
@@ -193,7 +195,7 @@ fun WorkoutDetailScreen(
     state: WorkoutDetailUiState,
     onUpdateSet: (String, Int, Long, Int?, String?, SetType, Long, Int?) -> Unit,
     onDeleteSet: (String) -> Unit,
-    onRateExercise: (String, Int?, List<JointPain>) -> Unit,
+    onRateExercise: (String, Level?, List<JointPain>) -> Unit,
     onDeleteWorkout: () -> Unit,
     /** Corrects the day the workout happened on (ROADMAP N266). */
     onMoveToDay: (LocalDate) -> Unit,
@@ -502,7 +504,7 @@ private fun DetailContent(
     editing: Boolean,
     onEditSet: (HistorySet) -> Unit,
     onDeleteSet: (String) -> Unit,
-    onRate: (String, Int?, List<JointPain>) -> Unit,
+    onRate: (String, Level?, List<JointPain>) -> Unit,
     onOpenExerciseTrends: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -628,7 +630,7 @@ private fun ReadinessBlock(
         note?.let { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
         soreMuscles.forEach { sore ->
             Text(
-                text = stringResource(R.string.readiness_sore_line, sore.muscle.label, sore.score),
+                text = stringResource(R.string.readiness_sore_line, sore.muscle.label, sore.severity.sentenceLabel),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.testTag(TestTags.Readiness.soreLine(sore.muscle.name)),
             )
@@ -680,7 +682,7 @@ private fun ExerciseBlock(
     zone: ZoneId,
     onEditSet: (HistorySet) -> Unit,
     onDeleteSet: (HistorySet) -> Unit,
-    onRate: (String, Int?, List<JointPain>) -> Unit,
+    onRate: (String, Level?, List<JointPain>) -> Unit,
     onOpenTrends: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {

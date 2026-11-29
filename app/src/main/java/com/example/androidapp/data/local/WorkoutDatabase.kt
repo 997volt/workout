@@ -96,6 +96,12 @@ import androidx.room.TypeConverters
  * today's. Every session already on disk has no snapshot and is read as it was. See
  * [MIGRATION_25_26].
  *
+ * **Schema 27 is N381**, four columns: the three ratings — a sore muscle, a painful joint and a
+ * session exercise's muscle feel — stop being a 1–10 number and become one of four named levels, so
+ * all four tables that hold one are rebuilt and every stored score is carried across with the
+ * mapping N381 states (1–2 low, 3–4 medium, 5–7 high, 8–10 very high). No row is dropped and no
+ * "none" is invented: absence stays a null feel and an empty list. See [MIGRATION_26_27].
+ *
  * There is deliberately **no** `fallbackToDestructiveMigration()`: it would turn
  * a forgotten migration into silent, total data loss for a user's training
  * history. A missing migration must fail loudly in development instead — which is exactly why 2.0
@@ -126,7 +132,7 @@ import androidx.room.TypeConverters
         MetricGoalEntity::class,
         RetiredMovementEntity::class,
     ],
-    version = 26,
+    version = 27,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)

@@ -15,8 +15,9 @@ import com.example.androidapp.domain.dataResultOf
 import com.example.androidapp.domain.getOrNull
 import com.example.androidapp.domain.model.Activity
 import com.example.androidapp.domain.model.CalibrationTarget
-import com.example.androidapp.domain.model.JOINT_PAIN_SEVERE_SCORE
+import com.example.androidapp.domain.model.JOINT_PAIN_SEVERE_LEVEL
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.PendingProgression
 import com.example.androidapp.domain.model.PerformedSetSpec
 import com.example.androidapp.domain.model.PersonalRecordMoment
@@ -34,6 +35,7 @@ import com.example.androidapp.domain.model.SetType
 import com.example.androidapp.domain.model.TemplateExercise
 import com.example.androidapp.domain.model.VolumeSuggestion
 import com.example.androidapp.domain.model.WorkoutSession
+import com.example.androidapp.domain.model.isAtLeast
 import com.example.androidapp.domain.model.pendingProgressionFor
 import com.example.androidapp.domain.model.recoveryVerdict
 import com.example.androidapp.domain.model.runContinuesAfter
@@ -1113,7 +1115,7 @@ class ActiveWorkoutViewModel @Inject constructor(
      */
     fun onRateExercise(
         sessionExerciseId: String,
-        muscleFeel: Int?,
+        muscleFeel: Level?,
         joints: List<JointPain>,
     ) {
         viewModelScope.launch {
@@ -1895,8 +1897,8 @@ class ActiveWorkoutViewModel @Inject constructor(
         val template = templateId ?: return emptyList()
         return uiState.value.exercises.mapNotNull { row ->
             val pain = row.joints
-                .filter { it.score >= JOINT_PAIN_SEVERE_SCORE }
-                .maxByOrNull { it.score }
+                .filter { it.severity.isAtLeast(JOINT_PAIN_SEVERE_LEVEL) }
+                .maxByOrNull { it.severity.rank }
                 ?: return@mapNotNull null
             val templateExerciseId = row.planEntryId ?: return@mapNotNull null
             RecoveryNotice(
@@ -1906,7 +1908,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                 exerciseId = row.exerciseId,
                 pain = pain,
             )
-        }.sortedByDescending { it.pain.score }
+        }.sortedByDescending { it.pain.severity.rank }
     }
 
     /**

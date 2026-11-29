@@ -17,7 +17,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.androidapp.R
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.label
+import com.example.androidapp.domain.model.sentenceLabel
 
 /**
  * How an exercise felt, and the editor behind it (ROADMAP N8, N10, N63).
@@ -44,9 +46,9 @@ import com.example.androidapp.domain.model.label
  */
 @Composable
 fun ExerciseRatingSection(
-    muscleFeel: Int?,
+    muscleFeel: Level?,
     joints: List<JointPain>,
-    onRate: ((muscleFeel: Int?, joints: List<JointPain>) -> Unit)?,
+    onRate: ((muscleFeel: Level?, joints: List<JointPain>) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     // A rotation must not close the dialog the joints are saved in (B283).
@@ -107,12 +109,14 @@ fun ExerciseRatingSection(
  */
 @Composable
 private fun ratingSummary(
-    muscleFeel: Int?,
+    muscleFeel: Level?,
     joints: List<JointPain>,
 ): String? {
     val parts = buildList {
-        muscleFeel?.let { add(stringResource(R.string.rating_muscle_value, it)) }
-        joints.forEach { add(stringResource(R.string.rating_joint_site, it.label, it.score)) }
+        muscleFeel?.let { add(stringResource(R.string.rating_muscle_value, it.sentenceLabel)) }
+        joints.forEach {
+            add(stringResource(R.string.rating_joint_site, it.label, it.severity.sentenceLabel))
+        }
     }
     return parts.takeIf { it.isNotEmpty() }?.joinToString(" · ")
 }

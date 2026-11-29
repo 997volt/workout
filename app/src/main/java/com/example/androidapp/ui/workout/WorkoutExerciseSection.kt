@@ -42,6 +42,7 @@ import com.example.androidapp.domain.RestTimer
 import com.example.androidapp.domain.Weight
 import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.JointPain
+import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.Rpe
 import com.example.androidapp.domain.model.SetType
 import com.example.androidapp.ui.components.AppTextButton
@@ -134,7 +135,7 @@ internal fun ExerciseList(
     onEditSet: (SetRow) -> Unit,
     onDeleteSet: (String) -> Unit,
     onFinishExercise: (String) -> Unit,
-    onRateExercise: (String, Int?, List<JointPain>) -> Unit,
+    onRateExercise: (String, Level?, List<JointPain>) -> Unit,
     onReopenExercise: (String) -> Unit,
     /** Opens the exercise's own screen; the session underneath is untouched because this **pushes** (N234). */
     onOpenExercise: (String) -> Unit,
@@ -214,7 +215,7 @@ private fun ExerciseSection(
     onEditSet: (SetRow) -> Unit,
     onDeleteSet: (String) -> Unit,
     onFinishExercise: (String) -> Unit,
-    onRateExercise: (String, Int?, List<JointPain>) -> Unit,
+    onRateExercise: (String, Level?, List<JointPain>) -> Unit,
     onReopenExercise: () -> Unit,
     onOpenExercise: () -> Unit,
     onSubstituteExercise: () -> Unit,

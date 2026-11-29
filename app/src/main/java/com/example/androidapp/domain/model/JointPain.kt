@@ -5,16 +5,16 @@ package com.example.androidapp.domain.model
  *
  * It replaced the single joint-pain number and its free-text "which joints" line: a number with no
  * location cannot be read back a month later, and the location as a sentence cannot be charted — so
- * the location is picked from the body's own joints and each picked one carries its own score, the
+ * the location is picked from the body's own joints and each picked one carries its own severity, the
  * same shape N62's sore-muscle list uses.
  *
- * [score] is on the shared [TenPointScale], so the app keeps one vocabulary for "how much".
+ * [severity] is a [Level] (N381), the same four words the soreness list and the muscle feel use, so
+ * the app keeps one vocabulary for "how much".
  */
 data class JointPain(
     val joint: Joint,
     val side: Side,
-    /** 1–10, on [TenPointScale]. */
-    val score: Int,
+    val severity: Level,
 )
 
 /**
