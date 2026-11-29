@@ -29,7 +29,7 @@ import com.example.androidapp.domain.model.sentenceLabel
  * moment an exercise is marked done is a rating given from memory. The Done prompt
  * stays as the last chance rather than the only one.
  *
- * [joints] is the picked list a rating writes (N63) — one score per picked joint, left and right
+ * [joints] is the picked list a rating writes (N63) — one level per picked joint, left and right
  * apart.
  *
  * [onRate] is called with the values the dialog collects; a caller that also

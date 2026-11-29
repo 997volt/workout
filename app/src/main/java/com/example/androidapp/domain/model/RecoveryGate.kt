@@ -101,7 +101,7 @@ const val SORE_STALE_DAYS = 3L
  * [soreMuscles] is the day's record as it stands at the session's start — the caller has already applied
  * [sorenessSpeaksFor] and mapped it through [primaryMuscle] and [secondaryMuscles].
  *
- * The joints are the exercise's own rating, so no joint is mapped to a movement: the lifter put the score on
+ * The joints are the exercise's own rating, so no joint is mapped to a movement: the lifter put the level on
  * this lift, and the gate reads it there.
  */
 fun recoveryVerdict(

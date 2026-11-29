@@ -142,7 +142,7 @@ abstract class WorkoutDatabase : RoomDatabase() {
 
     abstract fun measurementDao(): MeasurementDao
 
-    /** The muscles a day's measurement reported sore, each with its own score (ROADMAP N113). */
+    /** The muscles a day's measurement reported sore, each with its own level (ROADMAP N113, N381). */
     abstract fun measurementSoreMuscleDao(): MeasurementSoreMuscleDao
 
     /** The periods each metric's goal went through (ROADMAP N137). */
@@ -187,10 +187,10 @@ abstract class WorkoutDatabase : RoomDatabase() {
     /** The workouts that stood in for a slot's own, one week at a time (ROADMAP P3.11). */
     abstract fun programSubstitutionDao(): ProgramSubstitutionDao
 
-    /** The muscles a session reported sore, each with its own score (ROADMAP N62). */
+    /** The muscles a session reported sore, each with its own level (ROADMAP N62, N381). */
     abstract fun sessionSoreMuscleDao(): SessionSoreMuscleDao
 
-    /** The joints a session exercise reported painful, each with its own side and score (ROADMAP N63). */
+    /** The joints a session exercise reported painful, each with its own side and level (ROADMAP N63, N381). */
     abstract fun sessionExerciseJointDao(): SessionExerciseJointDao
 
     /** Whole-table reads and additive inserts for backup/restore (P1.12). */

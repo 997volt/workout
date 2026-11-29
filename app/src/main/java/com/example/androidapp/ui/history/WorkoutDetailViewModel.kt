@@ -97,7 +97,7 @@ data class HistoryExercise(
     val sets: List<HistorySet>,
     /** How well the target muscle was worked, as one of four levels, or null (ROADMAP N8, N381). */
     val muscleFeel: Level? = null,
-    /** The joints that hurt, each with its side and own score (ROADMAP N63), or empty. */
+    /** The joints that hurt, each with its side and own level (ROADMAP N63, N381), or empty. */
     val joints: List<JointPain> = emptyList(),
     /** The directions of a step offered and not taken (ROADMAP N236), or empty. */
     val declinedDirections: Set<ProgressionDirection> = emptySet(),

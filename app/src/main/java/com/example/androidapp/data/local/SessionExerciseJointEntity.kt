@@ -9,9 +9,9 @@ import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.Side
 
 /**
- * One joint a session exercise reported painful, its side, and its score (ROADMAP N63).
+ * One joint a session exercise reported painful, its side, and its level (ROADMAP N63, N381).
  *
- * Rows keyed to the session exercise rather than a serialized column, so one joint's score can be
+ * Rows keyed to the session exercise rather than a serialized column, so one joint's level can be
  * read on its own later — the same shape N62's sore-muscle list uses, and the reason the joint-pain
  * trend can read the worst joint instead of an average of two sides. [joint] and [side] are stored
  * by name through [Converters], so reordering either enum cannot reinterpret a row on disk.

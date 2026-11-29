@@ -858,7 +858,7 @@
     <string name="rating_row_add">Tap to rate</string>
     <string name="rating_muscle_value">Muscle feel %1$s</string>
     <!-- The picked joint list (ROADMAP N63). The one number and its note box are gone; each picked
-         joint carries its own score, and left and right are separate entries. -->
+         joint carries its own level, and left and right are separate entries. -->
     <string name="rating_joint_list_title">Painful joints</string>
     <string name="rating_joint_add">Add joint</string>
     <string name="rating_joint_site">%1$s %2$s</string>
@@ -1522,7 +1522,7 @@
     <!-- What a finished workout is told when a lift has just stopped moving (ROADMAP N305). -->
     <string name="finish_stall_title">What stalled</string>
     <string name="finish_stall_done">Done</string>
-    <!-- The joint-pain card the finish shows at a severe score (ROADMAP N377). It states the lifter's
+    <!-- The joint-pain card the finish shows at a severe level (ROADMAP N377, N381). It states the lifter's
          own rating, and the answer is the same Deload/Replace the stalled card offers. -->
     <string name="recovery_dialog_title">Joint pain</string>
     <string name="recovery_dialog_line">%1$s %2$s — deload or replace this lift?</string>

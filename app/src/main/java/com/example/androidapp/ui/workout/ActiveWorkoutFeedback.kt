@@ -280,7 +280,7 @@ internal fun RecoveryHoldBanner(
     }
 }
 
-/** The one line the hold states: the lift, the lifter's score, and what was not written. */
+/** The one line the hold states: the lift, the lifter's level, and what was not written. */
 @Composable
 private fun recoveryHoldMessage(moment: RecoveryHoldMoment): String = when (val hold = moment.hold) {
     is RecoveryHold.Joint -> stringResource(

@@ -105,7 +105,7 @@ data class AutoProgressionMoment(
  *
  * The auto path says what it wrote; a hold has to say what it did **not** write, or the silence is
  * indistinguishable from a bug. It carries the reason the gate chose, so the banner names the joint and its
- * score rather than a generic "held".
+ * level rather than a generic "held".
  */
 data class RecoveryHoldMoment(
     val exerciseName: String,
@@ -189,7 +189,7 @@ data class SessionExerciseRow(
     /** How well the target muscle was worked, as one of four levels, or null (ROADMAP N8, N381). */
     val muscleFeel: Level? = null,
     /**
-     * The joints that hurt, each with its side and its own score (ROADMAP N63).
+     * The joints that hurt, each with its side and its own level (ROADMAP N63, N381).
      *
      * The picked list a new rating writes; empty means none was picked.
      */

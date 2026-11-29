@@ -29,7 +29,7 @@ data class BodyMeasurement(
     /** The tape sites, in millimetres, every one optional. */
     val tape: Map<TapeSite, Long> = emptyMap(),
     /**
-     * The muscles this day reported sore, each with its own score (ROADMAP N62, moved here by N113).
+     * The muscles this day reported sore, each with its own level (ROADMAP N62, moved here by N113, N381).
      *
      * A child list of the daily record rather than of the workout: soreness is a fact about the body's
      * recovery, and on a session it could only exist on a day that was trained — the rest day, when it

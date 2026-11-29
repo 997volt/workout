@@ -64,7 +64,7 @@ data class BackupFile(
      */
     val sessionPlanSets: List<SessionPlanSetDto> = emptyList(),
     /**
-     * The muscles each session reported sore, each with its own score (ROADMAP N62).
+     * The muscles each session reported sore, each with its own level (ROADMAP N62, N381).
      *
      * Defaulted like every added collection: a file written before the list existed still decodes,
      * and its sessions simply report no soreness. It must be here in the same change as the table,
@@ -72,7 +72,7 @@ data class BackupFile(
      */
     val sessionSoreMuscles: List<SessionSoreMuscleDto> = emptyList(),
     /**
-     * The joints each session exercise reported painful, with their sides and scores (ROADMAP N63).
+     * The joints each session exercise reported painful, with their sides and levels (ROADMAP N63, N381).
      *
      * Defaulted like every added collection, and it must be here in the same change as the table, or
      * an export would silently carry none of it.

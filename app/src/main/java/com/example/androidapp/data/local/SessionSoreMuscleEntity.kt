@@ -8,9 +8,9 @@ import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MuscleGroup
 
 /**
- * One muscle a session's readiness note reported sore, and its score (ROADMAP N62).
+ * One muscle a session's readiness note reported sore, and its level (ROADMAP N62, N381).
  *
- * Rows keyed to the session rather than a serialized column, so one muscle's score can be read on
+ * Rows keyed to the session rather than a serialized column, so one muscle's level can be read on
  * its own later — the shape the per-exercise ratings already use (N8). [muscle] is stored by name
  * through [Converters], so reordering the enum cannot reinterpret a row on disk.
  *

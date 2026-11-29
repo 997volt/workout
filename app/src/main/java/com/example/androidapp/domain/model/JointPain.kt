@@ -74,7 +74,7 @@ val JOINT_SITES: List<Pair<Joint, Side>> =
  * The stable id of one (joint, side) site (ROADMAP N63).
  *
  * The pair, not the [JointPain] row: a rating's identity is *which* joint on *which* side, so a test
- * tag and a picker callback both name the same thing while the score is free to change. Left and
+ * tag and a picker callback both name the same thing while the level is free to change. Left and
  * right are separate ids, which is the whole point.
  */
 fun jointSiteKey(joint: Joint, side: Side): String = "${joint.name}_${side.name}"
@@ -92,7 +92,7 @@ val JointPain.label: String
     get() = jointSiteLabel(joint, side)
 
 /**
- * One joint site's score in a point, or null when that session did not name it (ROADMAP N130).
+ * One joint site's level in a point, as its rank, or null when that session did not name it (ROADMAP N130).
  *
  * Null rather than zero, and null rather than the point's overall worst: a session that reported a right
  * knee and nothing else says **nothing** about the left one, and a zero would draw a recovered knee into

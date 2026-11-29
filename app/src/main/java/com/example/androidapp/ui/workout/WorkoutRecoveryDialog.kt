@@ -23,7 +23,7 @@ import com.example.androidapp.ui.components.TestTags
  * The finish's joint-pain decision (ROADMAP N377).
  *
  * At 7 or more the pain the lifter reported is not a hold for the next session but a question about this
- * plan: the same Deload and Replace the stalled card offers, with the lifter's own score as the reason. It is
+ * plan: the same Deload and Replace the stalled card offers, with the lifter's own level as the reason. It is
  * still the plan editor that edits and undoes, so this dialog only names the lift and hands the target off.
  *
  * A **separate dialog** from [WorkoutStallDialog] rather than another section in it: a stall is a

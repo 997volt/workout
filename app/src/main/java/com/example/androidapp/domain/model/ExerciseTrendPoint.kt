@@ -186,7 +186,7 @@ data class ExerciseTrendRow(
  * each session's series.
  *
  * [jointPainBySite] is passed in rather than derived from [rows] because the rows carry only the worst
- * joint's *score*, not which joint it was: the per-site read is its own query, and this function stays
+ * joint's *rank*, not which joint it was: the per-site read is its own query, and this function stays
  * the place the arithmetic lives.
  */
 fun List<ExerciseTrendRow>.toExerciseTrendPoints(
@@ -221,12 +221,12 @@ private fun List<ExerciseTrendRow>.toPoint(
     // so `first()` reported whichever row sorted first, and averaging the rows would weight a movement by how
     // many sets it happened to log. The ratings are the family's, averaged over the rows that state one.
     val perExercise = distinctBy { it.sessionExerciseId }
-    // A head is several exercises in one session, so a site's score in this session is the worst of them —
+    // A head is several exercises in one session, so a site's level in this session is the worst of them —
     // the same rule N63 applies within one exercise, one level up (ROADMAP N130).
     val sites = perExercise
         .flatMap { jointPainBySite[it.sessionExerciseId].orEmpty().entries }
         .groupBy({ it.key }, { it.value })
-        .mapValues { (_, scores) -> scores.max() }
+        .mapValues { (_, ranks) -> ranks.max() }
 
     return ExerciseTrendPoint(
         startedAt = startedAt,

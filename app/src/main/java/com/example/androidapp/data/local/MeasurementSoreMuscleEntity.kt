@@ -8,9 +8,9 @@ import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MuscleGroup
 
 /**
- * One muscle a day's measurement reported sore, and its score (ROADMAP N62, moved by N113).
+ * One muscle a day's measurement reported sore, and its level (ROADMAP N62, moved by N113, N381).
  *
- * Rows keyed to the measurement rather than a serialized column, so one muscle's score can be read on
+ * Rows keyed to the measurement rather than a serialized column, so one muscle's level can be read on
  * its own later — the shape this table had when it hung off a session, kept because it is still the
  * right one. [muscle] is stored by name through [Converters], so reordering the enum cannot reinterpret
  * a row on disk.

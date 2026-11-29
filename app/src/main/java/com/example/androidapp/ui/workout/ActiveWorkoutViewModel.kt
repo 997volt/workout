@@ -95,7 +95,7 @@ data class CalibrationNotice(
  * One lift whose joint pain is severe enough to ask the finish for a decision (ROADMAP N377).
  *
  * The gate stopped the step and the offer; at 7 or more the pain is also the deload/replace question's, and
- * the card names the joint and the lifter's score as its reason. The answer is the existing plan edit, so this
+ * the card names the joint and the lifter's level as its reason. The answer is the existing plan edit, so this
  * carries only what the hand-off needs.
  */
 data class RecoveryNotice(

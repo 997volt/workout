@@ -264,7 +264,7 @@ internal interface WorkoutTags {
 
     val STALL_DONE: String get() = "workout_stall_done"
 
-    /** The joint-pain card the finish shows at a severe score (ROADMAP N377). */
+    /** The joint-pain card the finish shows at a severe level (ROADMAP N377, N381). */
     val RECOVERY_DIALOG: String get() = "workout_recovery_dialog"
     fun recoveryDialogDeload(templateExerciseId: String) = "workout_recovery_dialog_deload_$templateExerciseId"
     fun recoveryDialogReplace(templateExerciseId: String) = "workout_recovery_dialog_replace_$templateExerciseId"
