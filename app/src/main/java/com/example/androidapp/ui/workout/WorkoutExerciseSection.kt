@@ -141,6 +141,10 @@ internal fun ExerciseList(
     onOpenExercise: (String) -> Unit,
     modifier: Modifier = Modifier,
     onToggleSuperset: (String) -> Unit = {},
+    /** The auto-progression write to read back, or null; drawn only inside the row it names (N389). */
+    autoStep: AutoProgressionMoment? = null,
+    onUndoAutoStep: () -> Unit = {},
+    onDismissAutoStep: () -> Unit = {},
     /** Whether a rest is counted down, and the fallback its static label uses (ROADMAP N44). */
     restTimerEnabled: Boolean = true,
     defaultRestSeconds: Int = RestTimer.DEFAULT_SECONDS,
@@ -179,6 +183,11 @@ internal fun ExerciseList(
                     onReopenExercise = { onReopenExercise(row.id) },
                     onOpenExercise = { onOpenExercise(row.exerciseId) },
                     onSubstituteExercise = { onSubstituteExercise(row.id) },
+                    // Only the exercise the batch names reads it back (N389); the moment carries the
+                    // session exercise id rather than matching a display name two rows can share.
+                    autoStep = autoStep?.takeIf { it.sessionExerciseId == row.id },
+                    onUndoAutoStep = onUndoAutoStep,
+                    onDismissAutoStep = onDismissAutoStep,
                     // Row 0 has nothing above it to pair with: with no previous exercise the group
                     // comes out null and the write would rewrite every ungrouped row, churning
                     // `updatedAt` for no change (ROADMAP B28).
@@ -221,6 +230,10 @@ private fun ExerciseSection(
     onSubstituteExercise: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleSuperset: (() -> Unit)? = null,
+    /** The auto-progression batch for this row, or null; it is matched by the caller (N389). */
+    autoStep: AutoProgressionMoment? = null,
+    onUndoAutoStep: () -> Unit = {},
+    onDismissAutoStep: () -> Unit = {},
     restTimerEnabled: Boolean = true,
     defaultRestSeconds: Int = RestTimer.DEFAULT_SECONDS,
 ) {
@@ -268,6 +281,10 @@ private fun ExerciseSection(
             onDeleteSet = onDeleteSet,
         )
 
+        // The app's own write belongs to this exercise, not the top of the workout (N389): the rating
+        // row's label-and-content shape, with the way back kept beside it.
+        autoStep?.let { ExerciseAutoProgression(it, onUndoAutoStep, onDismissAutoStep) }
+
         // N10: the ratings can be given while the exercise is still in front of you, and this row is
         // the only way in — *Done* no longer opens the rating (N8). N76 puts the exercise's own action
         // at the end of that same row: "the exercise is over" and "how did that feel" are one closing
@@ -294,6 +311,26 @@ private fun ExerciseSection(
             )
         }
     }
+}
+
+/**
+ * The auto-progression read-back as one thing to draw, with the live region the note needs (N389).
+ *
+ * Split out so the exercise section keeps the row's length budget; the note itself is shared with the
+ * test that asserts it, and this wrapper only owns the announcement.
+ */
+@Composable
+private fun ExerciseAutoProgression(
+    moment: AutoProgressionMoment,
+    onUndo: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AutoProgressionNote(
+        moment = moment,
+        onUndo = onUndo,
+        onDismiss = onDismiss,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 /**

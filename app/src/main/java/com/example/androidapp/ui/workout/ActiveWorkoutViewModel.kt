@@ -381,11 +381,11 @@ class ActiveWorkoutViewModel @Inject constructor(
     /**
      * The steps auto progression just wrote, or null while there is nothing to read back (N299).
      *
-     * One moment is on screen at a time; the rest wait in [queuedAutoSteps] until the banner is read or
-     * undone, because the banner is the only place those writes can be taken back (B402). Held until
+     * One moment is on screen at a time; the rest wait in [queuedAutoSteps] until the note is read or
+     * undone, because the note is the only place those writes can be taken back (B402). Held until
      * dismissed or undone — never replaced by the next exercise's steps, which is what used to make an
      * earlier batch un-undoable. A snackbar would queue behind the finish snackbar the same *Done*
-     * produces; a banner above the list is the one place the news and its undo can both be seen.
+     * produces; the exercise's own row is the one place the news and its undo can both be seen (N389).
      */
     private val _autoStep = MutableStateFlow<AutoProgressionMoment?>(null)
     val autoStep: StateFlow<AutoProgressionMoment?> = _autoStep.asStateFlow()
@@ -403,7 +403,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     /** Moments waiting behind the one on screen, oldest first (B402). Main-thread only. */
     private val queuedAutoSteps = ArrayDeque<AutoProgressionMoment>()
 
-    /** True while the banner's undo is running, so a second tap cannot run the batch twice (B473). */
+    /** True while the note's undo is running, so a second tap cannot run the batch twice (B473). */
     private var autoUndoInFlight = false
 
     /** Exercises with a finish in flight; a second *Done* waits for it (B474, B491). */
@@ -826,12 +826,12 @@ class ActiveWorkoutViewModel @Inject constructor(
             onWritten = { steps += it },
         )
         // What landed is shown before a later failure is said (B472): the plan has moved past those
-        // sets, so this banner is the only reader of their write ids. The exercise stays open for the
+        // sets, so this note is the only reader of their write ids. The exercise stays open for the
         // rest, which is why the failure still returns without finishing.
         if (steps.isNotEmpty()) {
             showAutoStep(
                 AutoProgressionMoment(
-                    exerciseName = row.name,
+                    sessionExerciseId = sessionExerciseId,
                     unit = row.weightUnit,
                     steps = steps,
                 ),
@@ -881,9 +881,9 @@ class ActiveWorkoutViewModel @Inject constructor(
     }
 
     /**
-     * The banner was read or undone, so the next write's news takes its place (B402).
+     * The note was read or undone, so the next write's news takes its place (B402).
      *
-     * [moment] is the banner the action was for. A slow undo that finishes after another action has
+     * [moment] is the note the action was for. A slow undo that finishes after another action has
      * already advanced must not advance again and pop the moment now on screen (B473).
      */
     private fun advanceAutoStep(moment: AutoProgressionMoment) {
@@ -892,7 +892,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     }
 
     /**
-     * Takes back the auto steps the banner names, newest first (ROADMAP N299).
+     * Takes back the auto steps the note names, newest first (ROADMAP N299).
      *
      * **Every step is attempted** (B473): one refusal because the plan changed must not strand the
      * older writes whose targets still match, and the first refusal is what the lifter is told. The
@@ -917,7 +917,7 @@ class ActiveWorkoutViewModel @Inject constructor(
         }
     }
 
-    /** The banner has been read, so it is not shown again (ROADMAP N299). */
+    /** The note has been read, so it is not shown again (ROADMAP N299). */
     fun onDismissAutoStep() {
         // A tap while the undo is writing is not a second read of the same news (B473).
         if (autoUndoInFlight) return

@@ -88,14 +88,15 @@ data class AutoProgressionStep(
 )
 
 /**
- * What the workout says after auto progression adjusted an exercise (ROADMAP N299).
+ * What the workout says after auto progression adjusted an exercise (ROADMAP N299, N389).
  *
- * Non-null is what draws the banner. It holds every step of the one *Done*, because one press can
- * move several sets and an undo that took back only the last would leave the rest of the exercise
- * adjusted with nothing on screen saying so.
+ * Non-null is what draws the note inside the exercise it names. It holds every step of the one *Done*,
+ * because one press can move several sets and an undo that took back only the last would leave the rest
+ * of the exercise adjusted with nothing on screen saying so.
  */
 data class AutoProgressionMoment(
-    val exerciseName: String,
+    /** The session exercise the batch belongs to, so the note sits in that row and no other. */
+    val sessionExerciseId: String,
     val unit: WeightUnit,
     val steps: List<AutoProgressionStep>,
 )

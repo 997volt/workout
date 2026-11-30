@@ -550,21 +550,11 @@ private fun WorkoutBody(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         // A hold is the latest news about this exercise and the one with no undo, so it comes first; the
-        // auto banner's own write (and its way back) stays below it (N377, N299).
+        // auto note's own write (and its way back) now lives in the exercise it changed (N377, N299, N389).
         recoveryHold?.let {
             RecoveryHoldBanner(
                 moment = it,
                 onDismiss = onDismissRecoveryHold,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
-        // The app's own write sits above the work with its undo, before the record: a step the
-        // lifter did not tap should be the first thing they can take back (N299).
-        autoStep?.let {
-            AutoProgressionBanner(
-                moment = it,
-                onUndo = onUndoAutoStep,
-                onDismiss = onDismissAutoStep,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
@@ -619,6 +609,9 @@ private fun WorkoutBody(
                     onReopenExercise = onReopenExercise,
                     onOpenExercise = onOpenExercise,
                     onSubstituteExercise = onSubstituteExercise,
+                    autoStep = autoStep,
+                    onUndoAutoStep = onUndoAutoStep,
+                    onDismissAutoStep = onDismissAutoStep,
                     onToggleSuperset = onToggleSuperset,
                     restTimerEnabled = restTimerEnabled,
                     defaultRestSeconds = defaultRestSeconds,

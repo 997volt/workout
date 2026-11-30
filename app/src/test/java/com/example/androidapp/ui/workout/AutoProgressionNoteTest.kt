@@ -17,25 +17,25 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The banner auto progression reads back with its undo (ROADMAP N299).
+ * The note auto progression reads back with its undo (ROADMAP N299, N389).
  *
- * The app wrote without being asked, so the one thing the banner must offer is the way back. Both
+ * The app wrote without being asked, so the one thing the note must offer is the way back. Both
  * actions are asserted through their controls rather than by reading the moment back.
  */
 @RunWith(AndroidJUnit4::class)
-class AutoProgressionBannerTest {
+class AutoProgressionNoteTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
 
     @Test
-    fun theBannerSaysTheNextTarget_andUndoIsOneTap() {
+    fun theNoteSaysTheNextTarget_andUndoIsOneTap() {
         var undone = false
         composeTestRule.setContent {
             AndroidAppTheme {
-                AutoProgressionBanner(
+                AutoProgressionNote(
                     moment = AutoProgressionMoment(
-                        exerciseName = "Bench Press",
+                        sessionExerciseId = "se1",
                         unit = WeightUnit.KILOGRAMS,
                         steps = listOf(
                             AutoProgressionStep(
@@ -54,7 +54,6 @@ class AutoProgressionBannerTest {
         }
 
         composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION).assertIsDisplayed()
-        composeTestRule.onNodeWithText("Bench Press").assertExists()
         composeTestRule.onNodeWithText("Set 1 · 100 kg → 102.5 kg").assertExists()
         composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO).performClick()
 
@@ -66,9 +65,9 @@ class AutoProgressionBannerTest {
         // N373: a batch states what each set left, not only how many were touched.
         composeTestRule.setContent {
             AndroidAppTheme {
-                AutoProgressionBanner(
+                AutoProgressionNote(
                     moment = AutoProgressionMoment(
-                        exerciseName = "Bench Press",
+                        sessionExerciseId = "se1",
                         unit = WeightUnit.KILOGRAMS,
                         steps = listOf(
                             AutoProgressionStep(
@@ -103,9 +102,9 @@ class AutoProgressionBannerTest {
         // a weight or a rep count.
         composeTestRule.setContent {
             AndroidAppTheme {
-                AutoProgressionBanner(
+                AutoProgressionNote(
                     moment = AutoProgressionMoment(
-                        exerciseName = "Plank",
+                        sessionExerciseId = "se1",
                         unit = WeightUnit.KILOGRAMS,
                         steps = listOf(
                             AutoProgressionStep(
@@ -127,13 +126,13 @@ class AutoProgressionBannerTest {
     }
 
     @Test
-    fun dismissHidesTheBannerWithoutUndoingTheStep() {
+    fun dismissHidesTheNoteWithoutUndoingTheStep() {
         var dismissed = false
         composeTestRule.setContent {
             AndroidAppTheme {
-                AutoProgressionBanner(
+                AutoProgressionNote(
                     moment = AutoProgressionMoment(
-                        exerciseName = "Bench Press",
+                        sessionExerciseId = "se1",
                         unit = WeightUnit.KILOGRAMS,
                         steps = listOf(
                             AutoProgressionStep(

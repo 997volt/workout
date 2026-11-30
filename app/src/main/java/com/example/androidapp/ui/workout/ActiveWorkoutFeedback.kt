@@ -150,52 +150,53 @@ private fun ShowFinishSnackbar(
 }
 
 /**
- * What auto progression changed, with the way back (ROADMAP N299).
+ * What auto progression changed, in the exercise it changed (ROADMAP N299, N389).
  *
- * A banner rather than a snackbar: the same *Done* also raises the finish snackbar, and two snackbars
- * would queue so the second arrived after the first had gone. It stays until dismissed or undone, so
- * a lifter who looked away for a moment can still read what the app did.
+ * A row rather than a snackbar, because the same *Done* also raises the finish snackbar and the two
+ * would queue; and a row inside the exercise rather than a banner above the list, because a write to
+ * the third lift used to read above the first. It uses the rating row's label-and-content shape so the
+ * workout's own notes read as one kind of thing, and stays until dismissed or undone so a lifter who
+ * looked away for a moment can still read what the app did.
  */
 @Composable
-internal fun AutoProgressionBanner(
+internal fun AutoProgressionNote(
     moment: AutoProgressionMoment,
     onUndo: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth().testTag(TestTags.AUTO_PROGRESSION),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .testTag(TestTags.AUTO_PROGRESSION),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text(
-                text = stringResource(R.string.auto_progression_label),
-                style = MaterialTheme.typography.labelLarge,
-            )
-            Text(text = moment.exerciseName, style = MaterialTheme.typography.titleSmall)
-            // One line per set the batch moved, so a multi-set write reads as what changed rather than as a
-            // count (N373). The direction and the before → after are the whole of "what and how".
-            autoProgressionLines(moment).forEach { line ->
-                Text(text = line, style = MaterialTheme.typography.bodyMedium)
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
+        Text(
+            text = stringResource(R.string.auto_progression_label),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        // One line per set the batch moved, so a multi-set write reads as what changed rather than as a
+        // count (N373). The direction and the before → after are the whole of "what and how".
+        autoProgressionLines(moment).forEach { line ->
+            Text(text = line, style = MaterialTheme.typography.bodyMedium)
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            AppTextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_DISMISS),
             ) {
-                AppTextButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_DISMISS),
-                ) {
-                    Text(stringResource(R.string.auto_progression_dismiss))
-                }
-                AppTextButton(
-                    onClick = onUndo,
-                    modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_UNDO),
-                ) {
-                    Text(stringResource(R.string.auto_progression_undo))
-                }
+                Text(stringResource(R.string.auto_progression_dismiss))
+            }
+            AppTextButton(
+                onClick = onUndo,
+                modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_UNDO),
+            ) {
+                Text(stringResource(R.string.auto_progression_undo))
             }
         }
     }
@@ -245,7 +246,7 @@ private fun weightWithUnit(grams: Long?, unit: WeightUnit): String =
  *
  * A hold has no undo — nothing was written — so this is a notice rather than a decision, but it still states
  * the lifter's own fact ("Right knee 6/10") instead of a blank "held": an unexplained non-write is the shape
- * a bug takes, and the auto banner exists for the same reason.
+ * a bug takes, and the auto note exists for the same reason.
  */
 @Composable
 internal fun RecoveryHoldBanner(

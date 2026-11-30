@@ -137,6 +137,10 @@ class ActiveWorkoutScreenTest {
         onDismissVolumeUndo: () -> Unit = {},
         calibrationReadFailed: Boolean = false,
         onDismissCalibrationReadError: () -> Unit = {},
+        /** The auto-progression note to draw, or null (N389). */
+        autoStep: AutoProgressionMoment? = null,
+        onUndoAutoStep: () -> Unit = {},
+        onDismissAutoStep: () -> Unit = {},
     ) {
         composeTestRule.setContent {
             ActiveWorkoutScreen(
@@ -199,6 +203,9 @@ class ActiveWorkoutScreenTest {
                 onEnterBodyweight = actions.onEnterBodyweight,
                 onDismissBodyweight = actions.onDismissBodyweight,
                 onSelectEveryProgression = actions.onSelectEveryProgression,
+                autoStep = autoStep,
+                onUndoAutoStep = onUndoAutoStep,
+                onDismissAutoStep = onDismissAutoStep,
             )
         }
     }
@@ -500,6 +507,36 @@ class ActiveWorkoutScreenTest {
         composeTestRule.onNodeWithTag(TestTags.Progression.set("ts-0")).assertExists()
         composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertDoesNotExist()
         assertEquals("nothing in the prompt rates the exercise", null, rated)
+    }
+
+    @Test
+    fun anAutoProgressionNote_isDrawnInTheExerciseItChanged() {
+        // N389: the read-back belongs to the exercise the batch names, not the top of the screen.
+        setScreen(
+            state(isFinished = true),
+            autoStep = AutoProgressionMoment(
+                sessionExerciseId = "se1",
+                unit = WeightUnit.KILOGRAMS,
+                steps = emptyList(),
+            ),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION).assertExists()
+    }
+
+    @Test
+    fun anAutoProgressionNote_forAnotherExercise_isNotDrawn() {
+        // The id is the match, not the display name: a second row for the same movement cannot claim it.
+        setScreen(
+            state(isFinished = true),
+            autoStep = AutoProgressionMoment(
+                sessionExerciseId = "some-other-row",
+                unit = WeightUnit.KILOGRAMS,
+                steps = emptyList(),
+            ),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION).assertDoesNotExist()
     }
 
     @Test
