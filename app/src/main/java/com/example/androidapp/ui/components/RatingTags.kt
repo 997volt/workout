@@ -1,10 +1,8 @@
 package com.example.androidapp.ui.components
 
-import com.example.androidapp.domain.model.Level
-
 /**
  * The joints an exercise reported painful (ROADMAP N63): every control is addressed by the joint and
- * side it acts on, and each level chip by the level it states as well (N381).
+ * side it acts on, and the pair that steps its level sits beside the value on the same row (N381).
  */
 internal object RatingTags {
     /** The control that opens the joint picker. */
@@ -16,9 +14,14 @@ internal object RatingTags {
     /** One picked joint's row. */
     fun jointRow(site: String) = "${RATING_JOINT_TAG_PREFIX}_row_$site"
 
-    /** One level chip in that row: four share a joint, so the level is part of the tag. */
-    fun jointLevel(site: String, level: Level) =
-        "${RATING_JOINT_TAG_PREFIX}_level_${site}_${level.name}"
+    /** The level that row states. */
+    fun jointLevel(site: String) = "${RATING_JOINT_TAG_PREFIX}_level_$site"
+
+    /** Steps that joint's level down one. */
+    fun jointDecrease(site: String) = "${RATING_JOINT_TAG_PREFIX}_decrease_$site"
+
+    /** Steps that joint's level up one. */
+    fun jointIncrease(site: String) = "${RATING_JOINT_TAG_PREFIX}_increase_$site"
 
     /** Takes the joint off the list. */
     fun jointRemove(site: String) = "${RATING_JOINT_TAG_PREFIX}_remove_$site"

@@ -1,9 +1,9 @@
 package com.example.androidapp.ui.components
 
 import android.content.Context
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsNotSelected
-import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -27,10 +27,9 @@ import org.junit.runner.RunWith
 /**
  * How an exercise felt — muscle feel and the picked joints (ROADMAP N8, N63).
  *
- * Both halves are four levels now (N381), so what matters here is what each records: **nothing** starts
- * chosen, so saving without touching a chip writes no feel rather than a number nobody picked; one tap
- * chooses a level and another clears it; dismissing is not a write; and the joint half is picked from
- * the body's joints with left and right apart and a level of its own.
+ * Both halves are four levels stepped with the old −/+ control (N381): muscle feel opens on *high*, so
+ * saving without touching it still records an answer, the buttons stop at the ends of the scale, and the
+ * joint half is picked from the body's joints with left and right apart and a level of its own.
  */
 @RunWith(AndroidJUnit4::class)
 class ExerciseRatingDialogTest {
@@ -38,7 +37,7 @@ class ExerciseRatingDialogTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private var saved: Pair<Level?, List<JointPain>>? = null
+    private var saved: Pair<Level, List<JointPain>>? = null
     private var saveCalled = false
     private var dismissed = false
 
@@ -66,57 +65,53 @@ class ExerciseRatingDialogTest {
     }
 
     @Test
-    fun savingWithoutChoosingAFeel_recordsNothing() {
-        // The stepper this replaced always showed a number, so Save carried it (N8's 7). A level has a
-        // state for "not recorded" — no chip chosen — and saving that writes no rating at all, which is
-        // the absence the app already stores for a sore list nobody filled in (N381).
+    fun savingWithoutTouchingTheStepper_recordsItsStartingPoint() {
+        // The old stepper always showed a number, 7, so Save carried it (N8). A level always shows one
+        // too, and the one it opens on is the level 7 became: high (N381).
         show()
 
         composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).performClick()
 
         assertTrue(saveCalled)
-        assertEquals(null to emptyList<JointPain>(), saved)
-    }
-
-    @Test
-    fun choosingAFeel_isReportedOnSave() {
-        show()
-
-        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.HIGH)).performClick()
-        composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).performClick()
-
         assertEquals(Level.HIGH to emptyList<JointPain>(), saved)
     }
 
     @Test
-    fun choosingTheChosenChip_clearsTheFeelAgain() {
-        // The way a recorded feel is taken back: the field is optional, so the chip that is on is also
-        // the control that takes it off.
-        show(initialFeel = Level.MEDIUM)
-
-        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.MEDIUM)).performClick()
-        composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).performClick()
-
-        assertEquals(null to emptyList<JointPain>(), saved)
-    }
-
-    @Test
-    fun oneFeelIsChosen_atATime() {
-        show(initialFeel = Level.LOW)
-
-        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.VERY_HIGH)).performClick()
-
-        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.VERY_HIGH)).assertIsSelected()
-        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.LOW)).assertIsNotSelected()
-    }
-
-    @Test
-    fun everyLevel_isOffered() {
+    fun steppingTheMuscleFeel_isReportedOnSave() {
         show()
 
-        Level.entries.forEach { level ->
-            composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(level)).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_INCREASE).performClick()
+        composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).performClick()
+
+        assertEquals(Level.VERY_HIGH to emptyList<JointPain>(), saved)
+    }
+
+    @Test
+    fun everyLevel_isOnTheMuscleScale() {
+        show(initialFeel = Level.LOW)
+
+        Level.entries.drop(1).forEach { level ->
+            composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_INCREASE).performClick()
+            composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertTextEquals(level.label)
         }
+    }
+
+    @Test
+    fun theMuscleStepper_stopsAtTheTopOfTheScale() {
+        // A stepper cannot leave the scale, so there is no value to refuse: the end's button is the one
+        // that is disabled, the shape the scored picks already use.
+        show(initialFeel = Level.VERY_HIGH)
+
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_INCREASE).assertIsNotEnabled()
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_DECREASE).assertIsEnabled()
+    }
+
+    @Test
+    fun theMuscleStepper_stopsAtTheBottomOfTheScale() {
+        show(initialFeel = Level.LOW)
+
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_DECREASE).assertIsNotEnabled()
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_INCREASE).assertIsEnabled()
     }
 
     @Test
@@ -126,10 +121,11 @@ class ExerciseRatingDialogTest {
             initialJoints = listOf(JointPain(Joint.KNEE, Side.LEFT, Level.MEDIUM)),
         )
 
-        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.VERY_HIGH)).assertIsSelected()
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertTextEquals(Level.VERY_HIGH.label)
         val site = jointSiteKey(Joint.KNEE, Side.LEFT)
         composeTestRule.onNodeWithTag(TestTags.Rating.jointRow(site)).assertExists()
-        composeTestRule.onNodeWithTag(TestTags.Rating.jointLevel(site, Level.MEDIUM)).assertIsSelected()
+        composeTestRule.onNodeWithTag(TestTags.Rating.jointLevel(site))
+            .assertTextEquals(Level.MEDIUM.label)
     }
 
     @Test
@@ -153,7 +149,7 @@ class ExerciseRatingDialogTest {
 
         val site = jointSiteKey(Joint.SHOULDER, Side.LEFT)
         composeTestRule.onNodeWithTag(TestTags.Rating.jointRow(site)).assertExists()
-        composeTestRule.onNodeWithTag(TestTags.Rating.jointLevel(site, Level.LOW)).assertIsSelected()
+        composeTestRule.onNodeWithTag(TestTags.Rating.jointLevel(site)).assertTextEquals(Level.LOW.label)
     }
 
     @Test
@@ -183,14 +179,33 @@ class ExerciseRatingDialogTest {
     }
 
     @Test
-    fun aJointsLevel_movesInOneTap_andTheOthersGoOff() {
+    fun raisingAndLoweringAJointsLevel_movesItOneLevelAtATime() {
         show(initialJoints = listOf(JointPain(Joint.ANKLE, Side.RIGHT, Level.LOW)))
 
         val site = jointSiteKey(Joint.ANKLE, Side.RIGHT)
-        composeTestRule.onNodeWithTag(TestTags.Rating.jointLevel(site, Level.HIGH)).performClick()
+        composeTestRule.onNodeWithTag(TestTags.Rating.jointIncrease(site)).performClick()
+        composeTestRule.onNodeWithTag(TestTags.Rating.jointLevel(site)).assertTextEquals(Level.MEDIUM.label)
 
-        composeTestRule.onNodeWithTag(TestTags.Rating.jointLevel(site, Level.HIGH)).assertIsSelected()
-        composeTestRule.onNodeWithTag(TestTags.Rating.jointLevel(site, Level.LOW)).assertIsNotSelected()
+        composeTestRule.onNodeWithTag(TestTags.Rating.jointIncrease(site)).performClick()
+        composeTestRule.onNodeWithTag(TestTags.Rating.jointLevel(site)).assertTextEquals(Level.HIGH.label)
+
+        composeTestRule.onNodeWithTag(TestTags.Rating.jointDecrease(site)).performClick()
+        composeTestRule.onNodeWithTag(TestTags.Rating.jointLevel(site)).assertTextEquals(Level.MEDIUM.label)
+    }
+
+    @Test
+    fun theJointStepper_stopsAtTheEndsOfTheScale() {
+        show(
+            initialJoints = listOf(
+                JointPain(Joint.WRIST, Side.LEFT, Level.LOW),
+                JointPain(Joint.HIP, Side.RIGHT, Level.VERY_HIGH),
+            ),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.Rating.jointDecrease(jointSiteKey(Joint.WRIST, Side.LEFT)))
+            .assertIsNotEnabled()
+        composeTestRule.onNodeWithTag(TestTags.Rating.jointIncrease(jointSiteKey(Joint.HIP, Side.RIGHT)))
+            .assertIsNotEnabled()
     }
 
     @Test

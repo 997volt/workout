@@ -754,6 +754,8 @@ internal fun DailyFields(
             strings = ScoredPickStrings(
                 title = stringResource(R.string.readiness_sore_title),
                 add = stringResource(R.string.readiness_sore_add),
+                decrease = { muscle -> stringResource(R.string.readiness_sore_decrease, muscle) },
+                increase = { muscle -> stringResource(R.string.readiness_sore_increase, muscle) },
                 level = { muscle, level -> stringResource(R.string.readiness_sore_level, muscle, level) },
                 remove = { muscle -> stringResource(R.string.readiness_sore_remove, muscle) },
             ),

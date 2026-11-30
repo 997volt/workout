@@ -33,13 +33,12 @@ import com.example.androidapp.domain.model.sentenceLabel
  *
  * Extracted at its second caller: the readiness note picks sore muscles (N62) and the per-exercise
  * rating picks painful joints with their side (N63). Both are the same interaction — add one from a
- * dropdown, say how much it is, take it off — and only the vocabulary differs, so the vocabulary is
- * what the callers pass in. Building it twice would mean two places to fix one control.
+ * dropdown, step its level, take it off — and only the vocabulary differs, so the vocabulary is what
+ * the callers pass in. Building it twice would mean two places to fix one control.
  *
- * The level is a row of four chips ([LevelChips]) rather than the 1–10 stepper this editor used to
- * draw: a rating is four words now, and a stepper with four stops would hide three of them behind
- * taps. The chips sit under the site's name so a narrow dialog wraps them rather than ellipsizing
- * them.
+ * The level is the −/+ stepper the 1–10 editor drew ([LevelStepper]), now stepping the four levels:
+ * one level on screen, the four on the scale, and the ends disabled. The stepper sits on the site's
+ * row beside its name, so a list of several still fits the dialog.
  *
  * The editor reports rather than stores: it draws [picked] and calls back on every change, so the
  * dialog that owns the list decides what a save means.
@@ -112,31 +111,36 @@ private fun ScoredPickRow(
     onLevel: (String, Level) -> Unit,
     onRemove: (String) -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth().testTag(tags.row(pick.key))) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = pick.label,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(
-                onClick = { onRemove(pick.key) },
-                modifier = Modifier.testTag(tags.remove(pick.key)),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Clear,
-                    contentDescription = strings.remove(pick.label),
-                )
-            }
-        }
-        LevelChips(
-            selected = pick.severity,
-            // A pick always states a level, so the "cleared" answer a chip can give means nothing here:
-            // taking the site off the list is what removes it. Every other answer is the new level.
-            onChoose = { level -> level?.let { onLevel(pick.key, it) } },
-            testTag = { level -> tags.level(pick.key, level) },
-            describe = { level -> strings.level(pick.label, level.sentenceLabel) },
+    Row(
+        modifier = Modifier.fillMaxWidth().testTag(tags.row(pick.key)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = pick.label,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
         )
+        LevelStepper(
+            selected = pick.severity,
+            onSelect = { level -> onLevel(pick.key, level) },
+            tags = LevelStepperTags(
+                decrease = tags.decrease(pick.key),
+                value = tags.level(pick.key),
+                increase = tags.increase(pick.key),
+            ),
+            decreaseDescription = strings.decrease(pick.label),
+            increaseDescription = strings.increase(pick.label),
+            valueDescription = strings.level(pick.label, pick.severity.sentenceLabel),
+        )
+        IconButton(
+            onClick = { onRemove(pick.key) },
+            modifier = Modifier.testTag(tags.remove(pick.key)),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Clear,
+                contentDescription = strings.remove(pick.label),
+            )
+        }
     }
 }
 
@@ -166,8 +170,8 @@ internal const val RATING_JOINT_TAG_PREFIX = "rating_joint"
  * The test tags of one scored-picks list, derived from its prefix (N62, N63).
  *
  * A prefix rather than every tag value: the scheme is `"<prefix>_<control>[_<key>]"` for either list,
- * and the constants that spell it out live in `TestTags`, derived from the same prefixes. A level's tag
- * names the level as well as the site (N381), because four chips now share one site's row.
+ * and the constants that spell it out live in `TestTags`, derived from the same prefixes. [level] names
+ * the one value a row states, [decrease] and [increase] the pair that steps it.
  */
 internal class ScoredPickTags(private val prefix: String) {
     val add: String get() = "${prefix}_add"
@@ -176,7 +180,11 @@ internal class ScoredPickTags(private val prefix: String) {
 
     fun row(key: String): String = "${prefix}_row_$key"
 
-    fun level(key: String, level: Level): String = "${prefix}_level_${key}_${level.name}"
+    fun level(key: String): String = "${prefix}_level_$key"
+
+    fun decrease(key: String): String = "${prefix}_decrease_$key"
+
+    fun increase(key: String): String = "${prefix}_increase_$key"
 
     fun remove(key: String): String = "${prefix}_remove_$key"
 }
@@ -185,12 +193,14 @@ internal class ScoredPickTags(private val prefix: String) {
  * The wording of one scored-picks list.
  *
  * The per-pick strings are composable, because each names the pick it acts on and the name is only
- * known once the row is drawn. [level] names both the site and the level, which is what a chip's
+ * known once the row is drawn. [level] names both the site and the level, which is what the value's
  * content description has to say: "Quads, high" is a statement, "High" is a word.
  */
 internal class ScoredPickStrings(
     val title: String,
     val add: String,
+    val decrease: @Composable (String) -> String,
+    val increase: @Composable (String) -> String,
     val level: @Composable (String, String) -> String,
     val remove: @Composable (String) -> String,
 )

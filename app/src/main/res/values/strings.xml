@@ -852,7 +852,10 @@
     <!-- N12: what the ends mean, said where the level is chosen. The words live once per scale so a
          later reader reuses them instead of inventing a second vocabulary for the same thing. -->
     <string name="rating_muscle_anchors">Low = barely worked, very high = fully worked</string>
-    <!-- One muscle-feel chip, said the way a sentence says it: "Muscle feel, high" (ROADMAP N381). -->
+    <!-- The muscle-feel stepper: its two directions, and the level it states as a sentence
+         (ROADMAP N381). -->
+    <string name="rating_muscle_decrease">Lower muscle feel</string>
+    <string name="rating_muscle_increase">Raise muscle feel</string>
     <string name="rating_muscle_level">Muscle feel, %1$s</string>
     <string name="rating_row_title">How it felt</string>
     <string name="rating_row_add">Tap to rate</string>
@@ -862,7 +865,9 @@
     <string name="rating_joint_list_title">Painful joints</string>
     <string name="rating_joint_add">Add joint</string>
     <string name="rating_joint_site">%1$s %2$s</string>
-    <!-- One joint's level chip: "Left knee, high" (ROADMAP N381). -->
+    <!-- One joint's level stepper: its two directions and the level it states (ROADMAP N381). -->
+    <string name="rating_joint_decrease">Lower %1$s pain</string>
+    <string name="rating_joint_increase">Raise %1$s pain</string>
     <string name="rating_joint_level">%1$s, %2$s</string>
     <string name="rating_joint_remove">Remove %1$s</string>
 
@@ -962,6 +967,8 @@
          the structured half, one level per picked muscle (N381). -->
     <string name="readiness_sore_title">Sore muscles</string>
     <string name="readiness_sore_add">Add sore muscle</string>
+    <string name="readiness_sore_decrease">Lower %1$s soreness</string>
+    <string name="readiness_sore_increase">Raise %1$s soreness</string>
     <string name="readiness_sore_level">%1$s, %2$s</string>
     <string name="readiness_sore_remove">Remove %1$s</string>
     <string name="readiness_sore_line">%1$s %2$s</string>

@@ -1,7 +1,6 @@
 package com.example.androidapp.ui.components
 
 import com.example.androidapp.domain.model.Activity
-import com.example.androidapp.domain.model.Level
 
 /**
  * Tags for the live workout: logging a set, its row and menu, finishing an exercise, rating it, and
@@ -175,14 +174,18 @@ internal interface WorkoutTags {
     fun templateReplace(id: String) = "template_replace_$id"
 
     /**
-     * How an exercise felt (ROADMAP N8): the muscle-feel chips, the dialog's buttons, and the workout
+     * How an exercise felt (ROADMAP N8): the muscle-feel stepper, the dialog's buttons, and the workout
      * detail's row that reaches it. The joint half moved into [Rating], because it is a picked list
      * whose controls are addressed by the joint they act on (ROADMAP N63).
      *
-     * One tag per level (N381): the stepper's three controls became four chips, and a chip is named by
-     * the statement it makes rather than by a direction.
+     * The muscle stepper's three controls are named the way every other −/+ pair is (N381): a direction
+     * and the value it states, rather than one tag per level.
      */
-    fun ratingMuscleLevel(level: Level): String = "rating_muscle_level_${level.name}"
+    val RATING_MUSCLE_FIELD: String get() = "rating_muscle_field"
+
+    val RATING_MUSCLE_DECREASE: String get() = "rating_muscle_decrease"
+
+    val RATING_MUSCLE_INCREASE: String get() = "rating_muscle_increase"
 
     val RATING_SAVE: String get() = "rating_save"
 

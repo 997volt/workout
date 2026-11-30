@@ -2,6 +2,7 @@ package com.example.androidapp.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -12,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -35,25 +37,28 @@ import com.example.androidapp.domain.model.sentenceLabel
  * prompt wording left to vary — the title and the secondary button read the same wherever it is
  * reached from.
  *
- * Both halves are four levels (N381), the same words the readiness note's sore list uses. Muscle feel is
- * one level about the whole exercise (N8), and the joint half is a picked list — a joint and, for the
- * paired ones, which side, each with its own level (N63).
+ * Both halves are four levels (N381), the same words the readiness note's sore list uses, and both are
+ * stepped with the −/+ control the old 1–10 form used. Muscle feel is one level about the whole exercise
+ * (N8), and the joint half is a picked list — a joint and, for the paired ones, which side, each with its
+ * own level (N63).
  *
- * **Neither half starts with a value.** The steppers this replaced always showed a number, so *Save*
- * without touching anything recorded one; a level has a state for "not recorded", and it is no chip
- * chosen. Saving that writes nothing, which is what a rating nobody gave is (the same absence a sore
- * list leaves). Choosing the chip already on clears it, which is how a recorded feel is taken back.
+ * **Muscle feel always shows a level.** The old stepper opened on 7, a set worked hard without being
+ * taken to failure, so this one opens on [DEFAULT_MUSCLE_FEEL] — *high*, the level 7 became (N381) — and
+ * *Save* without touching it records that, the old behaviour. A joint picked for the first time starts at
+ * [DEFAULT_PICK_LEVEL], the least it can claim.
  */
 @Composable
 fun ExerciseRatingDialog(
     initialMuscleFeel: Level?,
     initialJoints: List<JointPain>,
     onDismiss: () -> Unit,
-    onSave: (muscleFeel: Level?, joints: List<JointPain>) -> Unit,
+    onSave: (muscleFeel: Level, joints: List<JointPain>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var muscleFeel by rememberSaveable { mutableStateOf(initialMuscleFeel) }
-    // `rememberSaveable` for the same reason the chips are: a rotation mid-edit must not throw away
+    var muscleFeel by rememberSaveable {
+        mutableStateOf(initialMuscleFeel ?: DEFAULT_MUSCLE_FEEL)
+    }
+    // `rememberSaveable` for the same reason the stepper is: a rotation mid-edit must not throw away
     // the joints already picked.
     var joints by rememberSaveable(stateSaver = JointsSaver) { mutableStateOf(initialJoints) }
 
@@ -100,11 +105,11 @@ fun ExerciseRatingDialog(
     )
 }
 
-/** The muscle-feel chips and the joint list under them, split out so the dialog reads as a dialog. */
+/** The muscle-feel stepper and the joint list under it, split out so the dialog reads as a dialog. */
 @Composable
 private fun RatingFields(
-    muscleFeel: Level?,
-    onMuscleChange: (Level?) -> Unit,
+    muscleFeel: Level,
+    onMuscleChange: (Level) -> Unit,
     joints: List<JointPain>,
     onAddJoint: (JointSite) -> Unit,
     onJointLevel: (String, Level) -> Unit,
@@ -126,6 +131,8 @@ private fun RatingFields(
             strings = ScoredPickStrings(
                 title = stringResource(R.string.rating_joint_list_title),
                 add = stringResource(R.string.rating_joint_add),
+                decrease = { site -> stringResource(R.string.rating_joint_decrease, site) },
+                increase = { site -> stringResource(R.string.rating_joint_increase, site) },
                 level = { site, level -> stringResource(R.string.rating_joint_level, site, level) },
                 remove = { site -> stringResource(R.string.rating_joint_remove, site) },
             ),
@@ -137,29 +144,42 @@ private fun RatingFields(
 }
 
 /**
- * Muscle feel as four chips (ROADMAP N8, N381).
+ * Muscle feel as a −/+ stepper (ROADMAP N8, N381).
  *
  * The ends carry their meaning underneath (N12): the level is chosen here, so "low = barely worked,
- * very high = fully worked" is what keeps a *high* this month comparable to a *high* next month. No
- * chip is chosen when nothing was recorded, and choosing the chosen one clears it again.
+ * very high = fully worked" is what keeps a *high* this month comparable to a *high* next month. The
+ * value always states a level, opening on [DEFAULT_MUSCLE_FEEL] when nothing was recorded, and the
+ * buttons stop at the ends rather than wrapping.
  */
 @Composable
 private fun MuscleFeelRow(
-    feel: Level?,
-    onFeelChange: (Level?) -> Unit,
+    feel: Level,
+    onFeelChange: (Level) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.rating_muscle_label),
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        LevelChips(
-            selected = feel,
-            onChoose = onFeelChange,
-            testTag = { level -> TestTags.ratingMuscleLevel(level) },
-            describe = { level -> stringResource(R.string.rating_muscle_level, level.sentenceLabel) },
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.rating_muscle_label),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.weight(1f),
+            )
+            LevelStepper(
+                selected = feel,
+                onSelect = onFeelChange,
+                tags = LevelStepperTags(
+                    decrease = TestTags.RATING_MUSCLE_DECREASE,
+                    value = TestTags.RATING_MUSCLE_FIELD,
+                    increase = TestTags.RATING_MUSCLE_INCREASE,
+                ),
+                decreaseDescription = stringResource(R.string.rating_muscle_decrease),
+                increaseDescription = stringResource(R.string.rating_muscle_increase),
+                valueDescription = stringResource(R.string.rating_muscle_level, feel.sentenceLabel),
+            )
+        }
         Text(
             text = stringResource(R.string.rating_muscle_anchors),
             style = MaterialTheme.typography.bodySmall,
@@ -202,3 +222,11 @@ private val JointsSaver = listSaver<List<JointPain>, String>(
         }
     },
 )
+
+/**
+ * The muscle feel a rating starts on when nothing was recorded (ROADMAP N8, N381).
+ *
+ * The old 1–10 stepper opened on 7 — a set worked hard without being taken to failure — and 7 maps to
+ * *high*, so a level always has a value to show and *Save* without touching the stepper records it.
+ */
+internal val DEFAULT_MUSCLE_FEEL = Level.HIGH
