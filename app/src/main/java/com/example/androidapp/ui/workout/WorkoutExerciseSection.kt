@@ -622,12 +622,13 @@ private fun NextSetEditor(
 
 /**
  * Where this exercise is against the plan: the sets still to write, or that the plan's work is done
- * (ROADMAP N52, N70).
+ * (ROADMAP N52, N70, N390).
  *
  * N52's notice could only speak once the last planned set had landed, so the part of the session
  * where the count would have been useful — the sets still to write — said nothing at all. It now
  * states the remainder while there is one (*"2 planned sets left"*) and falls back to the same
  * sentence N52 shipped once there is none, because "none left" is the moment that sentence is for.
+ * N390 raised it to `bodyMedium` with the rest of the exercise's small print.
  *
  * It is per exercise and it is a notice rather than a dialog, deliberately. Nothing closes, because
  * accepting it is the exercise's own **Done** (N7, N69) — logging an extra set is what the control
@@ -645,7 +646,7 @@ private fun PlanProgressNotice(row: SessionExerciseRow, modifier: Modifier = Mod
         } else {
             pluralStringResource(R.plurals.set_plan_left, left, left)
         },
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier
             .padding(top = 8.dp)
@@ -660,6 +661,10 @@ private fun PlanProgressNotice(row: SessionExerciseRow, modifier: Modifier = Mod
 /**
  * The exercise's name and the small print under it: taxonomy, the technique cue
  * (ROADMAP N5), and the rest prescription when the timer is off (N44).
+ *
+ * N390 raised every secondary line here from `bodySmall` to `bodyMedium`: they are read mid-set, and
+ * the exercise's own context was the smallest type on the screen. The name stays `titleMedium`; the
+ * logged sets stay `bodyLarge`.
  *
  * Split out of [ExerciseSection] because that section has a set list and a button
  * too, and mixing the two made one function carry the whole row.
@@ -685,7 +690,7 @@ private fun ExerciseNames(
         row.subtitle?.let { subtitle ->
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -694,7 +699,7 @@ private fun ExerciseNames(
         row.techniqueNote?.let { cue ->
             Text(
                 text = cue,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 fontStyle = FontStyle.Italic,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -705,7 +710,7 @@ private fun ExerciseNames(
                     R.string.active_workout_rest_prescription,
                     restLabel(row.restSeconds ?: defaultRestSeconds),
                 ),
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.testTag(TestTags.EXERCISE_REST_PRESCRIPTION),
             )

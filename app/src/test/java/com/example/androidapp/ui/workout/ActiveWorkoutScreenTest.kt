@@ -1882,6 +1882,15 @@ class ActiveWorkoutScreenTest {
     }
 
     @Test
+    fun theExerciseTaxonomy_isDrawnUnderItsName() {
+        // N390 raises this line with the sets-left notice; the text is still the exercise's own
+        // taxonomy rather than a second copy assembled by the screen.
+        setScreen(state(isFinished = false).copy(exercises = listOf(plannedRow(logged = 1, planned = 3))))
+
+        composeTestRule.onNodeWithText("Quads · Barbell").assertIsDisplayed()
+    }
+
+    @Test
     fun anExerciseWithNoPlan_isNeverCalledDone() {
         // An empty workout's exercise has no plan behind it, so there is no work to have finished —
         // and a null count is not zero.
