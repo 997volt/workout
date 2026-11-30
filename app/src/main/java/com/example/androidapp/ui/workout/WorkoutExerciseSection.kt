@@ -283,7 +283,7 @@ private fun ExerciseSection(
 
         // The app's own write belongs to this exercise, not the top of the workout (N389): the rating
         // row's label-and-content shape, with the way back kept beside it.
-        autoStep?.let { ExerciseAutoProgression(it, onUndoAutoStep, onDismissAutoStep) }
+        autoStep?.let { ExerciseAutoProgression(row.name, it, onUndoAutoStep, onDismissAutoStep) }
 
         // N10: the ratings can be given while the exercise is still in front of you, and this row is
         // the only way in — *Done* no longer opens the rating (N8). N76 puts the exercise's own action
@@ -321,12 +321,14 @@ private fun ExerciseSection(
  */
 @Composable
 private fun ExerciseAutoProgression(
+    exerciseName: String,
     moment: AutoProgressionMoment,
     onUndo: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     AutoProgressionNote(
         moment = moment,
+        exerciseName = exerciseName,
         onUndo = onUndo,
         onDismiss = onDismiss,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },

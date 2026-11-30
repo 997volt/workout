@@ -219,13 +219,18 @@ internal interface WorkoutTags {
     /** The record just set (ROADMAP N23). */
     val PERSONAL_RECORD: String get() = "personal_record"
 
-    /** The banner auto progression shows after adjusting an exercise (ROADMAP N299). */
+    /** The note auto progression shows inside the exercise it adjusted (ROADMAP N299, N389). */
     val AUTO_PROGRESSION: String get() = "auto_progression"
 
-    /** Takes back the auto steps the banner names (ROADMAP N299). */
+    /** Opens the confirmation that takes back the auto steps the note names (ROADMAP N299, N393). */
     val AUTO_PROGRESSION_UNDO: String get() = "auto_progression_undo"
 
-    /** Hides the banner without undoing the step (ROADMAP N299). */
+    /** The confirmation's own two answers (ROADMAP N393). */
+    val AUTO_PROGRESSION_UNDO_CONFIRM: String get() = "auto_progression_undo_confirm"
+
+    val AUTO_PROGRESSION_UNDO_CANCEL: String get() = "auto_progression_undo_cancel"
+
+    /** Hides the note without undoing the step (ROADMAP N299). */
     val AUTO_PROGRESSION_DISMISS: String get() = "auto_progression_dismiss"
 
     /** The banner a held *Done* shows, naming the reason (ROADMAP N377). */

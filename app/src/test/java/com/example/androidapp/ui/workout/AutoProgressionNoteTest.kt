@@ -29,7 +29,7 @@ class AutoProgressionNoteTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun theNoteSaysTheNextTarget_andUndoIsOneTap() {
+    fun theNoteSaysTheNextTarget_andUndoAsksFirst() {
         var undone = false
         composeTestRule.setContent {
             AndroidAppTheme {
@@ -47,6 +47,7 @@ class AutoProgressionNoteTest {
                             ),
                         ),
                     ),
+                    exerciseName = "Bench Press",
                     onUndo = { undone = true },
                     onDismiss = {},
                 )
@@ -57,7 +58,47 @@ class AutoProgressionNoteTest {
         composeTestRule.onNodeWithText("Set 1 · 100 kg → 102.5 kg").assertExists()
         composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO).performClick()
 
+        assertThat(undone).isFalse()
+        composeTestRule.onNodeWithText("Take back these changes?").assertExists()
+        composeTestRule
+            .onNodeWithText("Restore the plan for Bench Press to what it was before this batch?")
+            .assertExists()
+        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO_CONFIRM).performClick()
+
         assertThat(undone).isTrue()
+    }
+
+    @Test
+    fun cancellingTheUndo_leavesTheBatchAndTheWayBack() {
+        var undone = false
+        composeTestRule.setContent {
+            AndroidAppTheme {
+                AutoProgressionNote(
+                    moment = AutoProgressionMoment(
+                        sessionExerciseId = "se1",
+                        unit = WeightUnit.KILOGRAMS,
+                        steps = listOf(
+                            AutoProgressionStep(
+                                writeId = "w1",
+                                direction = ProgressionDirection.REPS,
+                                before = ProgressionTargets(weightGrams = 100_000L, repsCurrent = 5),
+                                after = ProgressionTargets(weightGrams = 100_000L, repsCurrent = 6),
+                                number = 1,
+                            ),
+                        ),
+                    ),
+                    exerciseName = "Bench Press",
+                    onUndo = { undone = true },
+                    onDismiss = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO).performClick()
+        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO_CANCEL).performClick()
+
+        assertThat(undone).isFalse()
+        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO).assertExists()
     }
 
     @Test
@@ -86,6 +127,7 @@ class AutoProgressionNoteTest {
                             ),
                         ),
                     ),
+                    exerciseName = "Bench Press",
                     onUndo = {},
                     onDismiss = {},
                 )
@@ -116,6 +158,7 @@ class AutoProgressionNoteTest {
                             ),
                         ),
                     ),
+                    exerciseName = "Bench Press",
                     onUndo = {},
                     onDismiss = {},
                 )
@@ -137,6 +180,7 @@ class AutoProgressionNoteTest {
                         steps = emptyList(),
                         stallRun = 2,
                     ),
+                    exerciseName = "Bench Press",
                     onUndo = {},
                     onDismiss = {},
                 )
@@ -159,6 +203,7 @@ class AutoProgressionNoteTest {
                         steps = emptyList(),
                         stallRun = 3,
                     ),
+                    exerciseName = "Bench Press",
                     onUndo = {},
                     onDismiss = {},
                 )
@@ -187,6 +232,7 @@ class AutoProgressionNoteTest {
                             ),
                         ),
                     ),
+                    exerciseName = "Bench Press",
                     onUndo = {},
                     onDismiss = { dismissed = true },
                 )

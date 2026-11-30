@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -14,7 +15,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -158,14 +161,20 @@ private fun ShowFinishSnackbar(
  * the third lift used to read above the first. It uses the rating row's label-and-content shape so the
  * workout's own notes read as one kind of thing, and stays until dismissed or undone so a lifter who
  * looked away for a moment can still read what the app did.
+ *
+ * **Undo asks first (N393).** It rewrites the plan for every set in the batch and there is no redo, so the
+ * first tap only opens a confirmation naming the exercise and the batch. *Keep changes* closes it without a
+ * write; *Dismiss* on the note itself still only hides the note.
  */
 @Composable
 internal fun AutoProgressionNote(
     moment: AutoProgressionMoment,
+    exerciseName: String,
     onUndo: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var confirmingUndo by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -201,28 +210,95 @@ internal fun AutoProgressionNote(
         autoProgressionLines(moment).forEach { line ->
             Text(text = line, style = MaterialTheme.typography.bodyMedium)
         }
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
-            verticalAlignment = Alignment.CenterVertically,
+        AutoProgressionActions(
+            hasSteps = moment.steps.isNotEmpty(),
+            onUndo = { confirmingUndo = true },
+            onDismiss = onDismiss,
+        )
+    }
+    if (confirmingUndo) {
+        AutoProgressionUndoDialog(
+            exerciseName = exerciseName,
+            moment = moment,
+            onConfirm = {
+                confirmingUndo = false
+                onUndo()
+            },
+            onDismiss = { confirmingUndo = false },
+        )
+    }
+}
+
+/** The note's two actions; a stall-only note wrote nothing, so it has no undo to offer (N392, N393). */
+@Composable
+private fun AutoProgressionActions(
+    hasSteps: Boolean,
+    onUndo: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppTextButton(
+            onClick = onDismiss,
+            modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_DISMISS),
         ) {
+            Text(stringResource(R.string.auto_progression_dismiss))
+        }
+        if (hasSteps) {
             AppTextButton(
-                onClick = onDismiss,
-                modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_DISMISS),
+                onClick = onUndo,
+                modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_UNDO),
             ) {
-                Text(stringResource(R.string.auto_progression_dismiss))
-            }
-            // A stall-only note wrote nothing, so there is nothing to take back: Dismiss is the one action.
-            if (moment.steps.isNotEmpty()) {
-                AppTextButton(
-                    onClick = onUndo,
-                    modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_UNDO),
-                ) {
-                    Text(stringResource(R.string.auto_progression_undo))
-                }
+                Text(stringResource(R.string.auto_progression_undo))
             }
         }
     }
+}
+
+/**
+ * The guard before an auto-progression batch is taken back (ROADMAP N393).
+ *
+ * It lists the same before → after lines the note does, so the confirmation is about this batch rather
+ * than a generic "are you sure", and names the exercise because the dialog covers the exercise row.
+ */
+@Composable
+private fun AutoProgressionUndoDialog(
+    exerciseName: String,
+    moment: AutoProgressionMoment,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.auto_progression_undo_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.auto_progression_undo_body, exerciseName))
+                autoProgressionLines(moment).forEach { line ->
+                    Text(text = line, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        },
+        confirmButton = {
+            AppTextButton(
+                onClick = onConfirm,
+                modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_UNDO_CONFIRM),
+            ) {
+                Text(stringResource(R.string.auto_progression_undo_confirm))
+            }
+        },
+        dismissButton = {
+            AppTextButton(
+                onClick = onDismiss,
+                modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_UNDO_CANCEL),
+            ) {
+                Text(stringResource(R.string.auto_progression_undo_keep))
+            }
+        },
+    )
 }
 
 /** One line per moved set: its place in the plan, then the move itself (ROADMAP N373). */
