@@ -959,7 +959,6 @@
          reachable from the workout header. -->
     <string name="readiness_label">Readiness</string>
     <string name="readiness_edit_title">Readiness note</string>
-    <string name="readiness_skip">Skip</string>
     <string name="readiness_add">Tap to add</string>
     <string name="readiness_edit_action">Edit readiness note</string>
 

@@ -19,8 +19,9 @@ import androidx.compose.ui.unit.dp
 import com.example.androidapp.R
 
 /**
- * A skippable note: a title, an optional line of explanation, a text box, and a
- * secondary button that reads *Skip* on a prompt and *Cancel* on an edit.
+ * A skippable note: a title, an optional line of explanation, a text box, and an optional secondary
+ * button that says *Cancel* on an edit. The workout comment has no secondary button at all (N391): one
+ * *Save* is the whole action, and an empty Save finishes without a comment.
  *
  * Extracted at its second caller (ROADMAP F8): the readiness note (N4) and the
  * workout comment (N11) are the same dialog with different words, and the second one
@@ -33,7 +34,8 @@ import com.example.androidapp.R
  * passes nothing gets exactly the dialog it had before.
  *
  * The field is `rememberSaveable`, so a rotation mid-sentence does not throw the note
- * away — and both callers treat dismissal as "skip", never as a write.
+ * away — and both callers treat dismissal as "skip", never as a write. [dismissTag] and
+ * [dismissLabel] are both null when the dialog has only its confirm action (N391).
  */
 @Composable
 fun NoteDialog(
@@ -41,10 +43,10 @@ fun NoteDialog(
     body: String?,
     initialNote: String,
     label: String,
-    isPrompt: Boolean,
     fieldTag: String,
     saveTag: String,
-    dismissTag: String,
+    dismissTag: String?,
+    dismissLabel: String?,
     onDismiss: () -> Unit,
     onSave: (String?) -> Unit,
     modifier: Modifier = Modifier,
@@ -84,8 +86,12 @@ fun NoteDialog(
             }
         },
         dismissButton = {
-            AppTextButton(modifier = Modifier.testTag(dismissTag), onClick = onDismiss) {
-                Text(stringResource(if (isPrompt) R.string.readiness_skip else R.string.action_cancel))
+            val tag = dismissTag
+            val text = dismissLabel
+            if (tag != null && text != null) {
+                AppTextButton(modifier = Modifier.testTag(tag), onClick = onDismiss) {
+                    Text(text)
+                }
             }
         },
     )
@@ -116,10 +122,10 @@ fun ReadinessNoteDialog(
         body = null,
         initialNote = initialNote,
         label = stringResource(R.string.readiness_label),
-        isPrompt = false,
         fieldTag = TestTags.READINESS_NOTE,
         saveTag = TestTags.READINESS_SAVE,
         dismissTag = TestTags.READINESS_DISMISS,
+        dismissLabel = stringResource(R.string.action_cancel),
         onDismiss = onDismiss,
         onSave = onSave,
         modifier = modifier,
@@ -129,9 +135,10 @@ fun ReadinessNoteDialog(
 /**
  * The workout's own comment, asked for once when it is finished (ROADMAP N11).
  *
- * Skippable on purpose: the moment of finishing is when the reason it went well or
- * badly is remembered, and a required field at that moment would collect nothing but
- * filler. Dismissing finishes the workout without a comment, exactly as *Skip* does.
+ * **One action, *Save* (N391).** The comment is optional, but *Skip* beside *Save* was two buttons for
+ * one finish: an empty Save writes no note and finishes exactly as Skip did, and the dialog's dismiss
+ * (outside tap/back) is still there for the lifter who does not want to touch the field. The readiness
+ * edit keeps its *Cancel* — the absence of a secondary action is this prompt's, not the shared dialog's.
  */
 @Composable
 fun WorkoutNoteDialog(
@@ -144,10 +151,10 @@ fun WorkoutNoteDialog(
         body = stringResource(R.string.workout_note_body),
         initialNote = "",
         label = stringResource(R.string.workout_note_label),
-        isPrompt = true,
         fieldTag = TestTags.WORKOUT_NOTE,
         saveTag = TestTags.WORKOUT_NOTE_SAVE,
-        dismissTag = TestTags.WORKOUT_NOTE_SKIP,
+        dismissTag = null,
+        dismissLabel = null,
         onDismiss = onDismiss,
         onSave = onSave,
         modifier = modifier,

@@ -750,8 +750,8 @@ class ActiveWorkoutScreenTest {
     }
 
     @Test
-    fun skippingTheComment_stillFinishesTheWorkout() {
-        // A prompt, not a gate: the user asked to finish.
+    fun savingAnEmptyComment_stillFinishesTheWorkout() {
+        // N391: one Save is the whole action, and an empty field writes no comment but still finishes.
         var finished: String? = null
         var called = false
         setScreen(
@@ -763,7 +763,7 @@ class ActiveWorkoutScreenTest {
         )
 
         composeTestRule.onNodeWithTag(TestTags.ACTIVE_WORKOUT_FINISH).performClick()
-        composeTestRule.onNodeWithTag(TestTags.WORKOUT_NOTE_SKIP).performClick()
+        composeTestRule.onNodeWithTag(TestTags.WORKOUT_NOTE_SAVE).performClick()
 
         assertTrue(called)
         assertNull(finished)

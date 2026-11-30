@@ -210,8 +210,6 @@ internal interface WorkoutTags {
 
     val WORKOUT_NOTE_SAVE: String get() = "workout_note_save"
 
-    val WORKOUT_NOTE_SKIP: String get() = "workout_note_skip"
-
     /** A running session's own way into the exercise's screen (ROADMAP N234). */
     fun exerciseOpenExercise(id: String) = "exercise_open_exercise_$id"
 
