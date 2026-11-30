@@ -126,6 +126,49 @@ class AutoProgressionNoteTest {
     }
 
     @Test
+    fun aStallRun_isNamedBeforeTheThreshold() {
+        // N392: the Done that wrote nothing is the one a run grows on, so the note has to speak for it.
+        composeTestRule.setContent {
+            AndroidAppTheme {
+                AutoProgressionNote(
+                    moment = AutoProgressionMoment(
+                        sessionExerciseId = "se1",
+                        unit = WeightUnit.KILOGRAMS,
+                        steps = emptyList(),
+                        stallRun = 2,
+                    ),
+                    onUndo = {},
+                    onDismiss = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("No step was written").assertExists()
+        composeTestRule.onNodeWithText("Stall 2 of 3").assertExists()
+        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO).assertDoesNotExist()
+    }
+
+    @Test
+    fun aRunAtTheThreshold_saysStalled() {
+        composeTestRule.setContent {
+            AndroidAppTheme {
+                AutoProgressionNote(
+                    moment = AutoProgressionMoment(
+                        sessionExerciseId = "se1",
+                        unit = WeightUnit.KILOGRAMS,
+                        steps = emptyList(),
+                        stallRun = 3,
+                    ),
+                    onUndo = {},
+                    onDismiss = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Stalled").assertExists()
+    }
+
+    @Test
     fun dismissHidesTheNoteWithoutUndoingTheStep() {
         var dismissed = false
         composeTestRule.setContent {

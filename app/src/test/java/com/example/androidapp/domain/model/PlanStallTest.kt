@@ -30,6 +30,7 @@ class PlanStallTest {
 
         assertEquals("Back Squat", stall?.exerciseName)
         assertEquals(3, stall?.sessions)
+        assertEquals(3, history.stallRun())
     }
 
     @Test
@@ -40,6 +41,25 @@ class PlanStallTest {
         )
 
         assertNull(history.stall())
+        assertEquals("the open run is visible before the threshold", 2, history.stallRun())
+    }
+
+    @Test
+    fun theRunCountsTheNewestOpenStreak_notTheLongestOne() {
+        // B303's rule read one level down: the note says "1 of 3" or "2 of 3" for the streak still open,
+        // never the longest streak the window happens to hold.
+        val history = history(
+            planned = listOf(planSet(reps = 5)),
+            sessions = listOf(
+                listOf(performed(reps = 3)),
+                listOf(performed(reps = 5, rpe = 7)),
+                listOf(performed(reps = 3)),
+                listOf(performed(reps = 3)),
+            ),
+        )
+
+        assertEquals(2, history.stallRun())
+        assertNull("and two is not a stall", history.stall())
     }
 
     @Test

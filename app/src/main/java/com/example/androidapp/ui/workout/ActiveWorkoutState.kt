@@ -99,6 +99,14 @@ data class AutoProgressionMoment(
     val sessionExerciseId: String,
     val unit: WeightUnit,
     val steps: List<AutoProgressionStep>,
+    /**
+     * The lift's open no-progress run after this *Done*, or zero when it is still moving (N392).
+     *
+     * The note exists after a write, but it also has to speak for a *Done* that wrote nothing — that is the
+     * session a stall run grows on. Three is the existing threshold; the note names 1 and 2 and calls the rest
+     * stalled.
+     */
+    val stallRun: Int = 0,
 )
 
 /**

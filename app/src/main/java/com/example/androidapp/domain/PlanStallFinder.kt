@@ -2,11 +2,11 @@ package com.example.androidapp.domain
 
 import com.example.androidapp.domain.model.PlanStall
 import com.example.androidapp.domain.model.PrescriptionHistory
-import com.example.androidapp.domain.model.STALL_SESSIONS
 import com.example.androidapp.domain.model.TemplateSession
-import com.example.androidapp.domain.model.progressionSets
 import com.example.androidapp.domain.model.performedOccurrence
+import com.example.androidapp.domain.model.progressionSets
 import com.example.androidapp.domain.model.stall
+import com.example.androidapp.domain.model.stallRun
 import com.example.androidapp.domain.repository.ProgramRepository
 import com.example.androidapp.domain.repository.TemplateRepository
 import com.example.androidapp.domain.repository.TrendsRepository
@@ -67,18 +67,51 @@ class PlanStallFinder @Inject constructor(
      * with no eligible exercise has nothing to report.
      */
     suspend fun stallsForTemplate(templateId: String): DataResult<List<PlanStall>> = dataResultOf {
+        historiesFor(templateId).mapNotNull { history -> history.stall() }
+    }
+
+    /**
+     * The open no-progress run for each plan row whose run is non-zero (ROADMAP N392).
+     *
+     * The same walk as [stallsForTemplate], with two differences: it answers before the threshold, so a lift
+     * one or two sessions into a run has a mark, and [current] is appended to the stored sessions because the
+     * exercise just *Done* is not a finished session yet. A run of zero is omitted — the absence of a mark is
+     * what says the plan is still moving. [current] must be the session's own order and exercises, the same
+     * shape [TrendsRepository.templateSessions] returns, so a repeated movement pairs by occurrence (B446).
+     */
+    suspend fun stallRunsForTemplate(
+        templateId: String,
+        current: TemplateSession? = null,
+    ): DataResult<Map<String, Int>> = dataResultOf {
+        historiesFor(templateId, current)
+            .mapNotNull { history ->
+                history.stallRun().takeIf { it > 0 }?.let { run -> history.templateExerciseId to run }
+            }
+            .toMap()
+    }
+
+    /**
+     * The rule's histories for this plan, newest session last.
+     *
+     * [current] is the running session, appended for the note the finish's *Done* reads back (N392). The
+     * stored read answers only finished sessions, so without it the mark would lag the session that grew it.
+     */
+    private suspend fun historiesFor(
+        templateId: String,
+        current: TemplateSession? = null,
+    ): List<PrescriptionHistory> {
         val planned = templates.observeExercises(templateId).first()
-        val sessions = when (val read = trends.templateSessions(templateId)) {
+        val stored = when (val read = trends.templateSessions(templateId)) {
             is DataResult.Failure -> throw read.error.asThrowable()
             is DataResult.Success -> read.data
         }
-        // Three sessions is the rule's own threshold (N237), and a plan with fewer cannot have one yet.
-        if (planned.isEmpty() || sessions.size < STALL_SESSIONS) return@dataResultOf emptyList()
+        val sessions = (stored.filterNot { it.sessionId == current?.sessionId } + listOfNotNull(current))
+            .sortedBy { it.startedAt }
         val prescriptions = prescriptionsFor(sessions)
         // Each plan row reads its own occurrence of the movement (B446): a plan may name it twice (N54), and
-        // the second row's history is not the first row's.
+        // the second row's history is not the first row's. The rule itself is in [stallRun].
         val occurrences = mutableMapOf<String, Int>()
-        planned.mapNotNull { exercise ->
+        return planned.map { exercise ->
             val occurrence = occurrences.getOrDefault(exercise.exerciseId, 0)
             occurrences[exercise.exerciseId] = occurrence + 1
             // One entry per session that **trained** the movement: absence is not a failure.
@@ -98,7 +131,7 @@ class PlanStallFinder @Inject constructor(
                 templateId = exercise.templateId,
                 templateExerciseId = exercise.id,
                 exerciseId = exercise.exerciseId,
-            ).stall()
+            )
         }
     }
 

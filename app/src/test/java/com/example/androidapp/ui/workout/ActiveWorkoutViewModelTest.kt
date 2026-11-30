@@ -1000,6 +1000,43 @@ class ActiveWorkoutViewModelTest {
     }
 
     @Test
+    fun aDoneThatWroteNothing_stillShowsTheStallRun() = runTest(dispatcher) {
+        // N392: the no-write Done is the session a stall run grows on, so the note has to appear even though
+        // there is no step to read back. The two stored misses plus this one are the third.
+        val repository = FakeWorkoutRepository()
+        val templates = answeredPlan()
+        val trends = FakeTrendsRepository().apply {
+            templateSessions = DataResult.Success(
+                List(2) { index -> aSessionThatMissed().copy(sessionId = "old-$index") },
+            )
+        }
+        val progression = FakeProgressionRepository().apply { autoPrograms["t1"] = "p1" }
+        val viewModel = viewModelFor(
+            repository,
+            templateId = "t1",
+            templates = templates,
+            progression = progression,
+            trends = trends,
+        )
+        observe(viewModel)
+        settle()
+        viewModel.onAddExercise("back-squat")
+        settle()
+        val id = viewModel.uiState.value.exercises.single().id
+        logAnsweredSet(viewModel, repository, reps = 4, weightGrams = 100_000L, rpe = 7)
+        settle()
+
+        viewModel.onFinishExercise(id)
+        settle()
+
+        assertEquals("no step was written", 0, templates.progressionWrites.size)
+        val moment = viewModel.autoStep.value
+        assertNotNull("the run is still a note", moment)
+        assertTrue("with nothing to read back", moment!!.steps.isEmpty())
+        assertEquals("two stored misses and this one", 3, moment.stallRun)
+    }
+
+    @Test
     fun aMildAche_belowTheGate_stillWritesTheStep() = runTest(dispatcher) {
         // The threshold is a boundary, not a mood: low is a twinge and the step it earned is written.
         val repository = FakeWorkoutRepository()

@@ -115,6 +115,27 @@ class PlanStallFinderTest {
     }
 
     @Test
+    fun theRunningSession_countsTowardTheOpenRun() = runTest {
+        // N392: the stored read only holds finished sessions, so the exercise just Done is appended before
+        // the walk. Two stored misses plus this session are three; the stored card alone still says two.
+        val templates = FakeTemplateRepository().apply {
+            exercises.value = mapOf("t1" to listOf(exercise()))
+        }
+        val stored = List(2) { index -> aSessionThatMissed().copy(sessionId = "s$index") }
+        val current = aSessionThatMissed().copy(
+            sessionId = "current",
+            startedAt = Instant.parse("2026-10-05T07:00:00Z"),
+        )
+        val trends = FakeTrendsRepository().apply { templateSessions = DataResult.Success(stored) }
+        val finder = PlanStallFinder(FakeProgramRepository(), templates, trends)
+
+        val run = finder.stallRunsForTemplate("t1", current).getOrNull()
+
+        assertThat(run).containsEntry("te1", 3)
+        assertThat(finder.stallsForTemplate("t1").getOrNull()).isEmpty()
+    }
+
+    @Test
     fun aFailedHistoryRead_isAFailure() = runTest {
         val templates = FakeTemplateRepository().apply {
             exercises.value = mapOf("t1" to listOf(exercise()))

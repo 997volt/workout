@@ -1048,6 +1048,12 @@
     <string name="set_delete">Delete set</string>
     <string name="set_undo">Undo</string>
     <string name="auto_progression_label">Auto progression</string>
+    <!-- The lift's open no-progress run after this Done (ROADMAP N392). Three is the existing stall
+         threshold, so the last level is the word the rest of the app already uses. -->
+    <string name="auto_progression_stall_run">Stall %1$d of %2$d</string>
+    <string name="auto_progression_stalled">Stalled</string>
+    <!-- A Done that wrote nothing still gets the note when it grew a stall run (N392). -->
+    <string name="auto_progression_no_step">No step was written</string>
     <!-- One line per adjusted set: its place in the plan, then the move the step made (ROADMAP N373). -->
     <string name="auto_progression_set_line">Set %1$d · %2$s</string>
     <string name="auto_progression_load_move">%1$s → %2$s</string>

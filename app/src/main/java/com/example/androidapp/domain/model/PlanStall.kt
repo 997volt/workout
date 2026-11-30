@@ -152,7 +152,8 @@ private fun overEffort(planned: ProgressionPlanSet, done: ProgressionPerformance
 }
 
 /**
- * The stall one exercise's plan is in, or null when it is still moving (ROADMAP N237, N304).
+ * The open run of no-progress sessions at the newest session, zero when there is none (ROADMAP N237, N304,
+ * N392).
  *
  * The walk is by **session**. A session counts when the exercise logged at least one prescribed working set,
  * and it is a *no-progress* session when **every** logged prescribed set missed for a measurable reason
@@ -169,12 +170,11 @@ private fun overEffort(planned: ProgressionPlanSet, done: ProgressionPerformance
  * have prevented. **A movement whose own answer is Off is never counted** (N235): the app was told not to touch
  * this lift's plan, and that is a different answer from the device-wide setting.
  *
- * The count is the run still open at the newest session (B303), and it keeps growing past [threshold]; the card
- * says how many sessions it has been. [threshold] is three by the rule, and a parameter because the number is a
- * judgement rather than a fact about the data: it is the point where "nothing is moving" stops being a
- * coincidence.
+ * The count is the run still open at the newest session (B303), and it keeps growing past [STALL_SESSIONS]; the
+ * caller decides what number it calls stalled. Zero is the same answer whether the plan cannot progress, the
+ * movement is Off, or the newest session was progress.
  */
-fun PrescriptionHistory.stall(threshold: Int = STALL_SESSIONS): PlanStall? {
+fun PrescriptionHistory.stallRun(): Int {
     // Only a stand-alone working set with a number the rule can judge takes part. A rung is derived from the
     // set above it (N79, B305) and a targetless set has nothing to measure (B420): either would read as a
     // set that "met" the plan because `measurableKinds` has nothing to report, resetting a run it never
@@ -184,7 +184,7 @@ fun PrescriptionHistory.stall(threshold: Int = STALL_SESSIONS): PlanStall? {
     val eligible = progressionMode != ProgressionMode.OFF &&
         plannedWork.isNotEmpty() &&
         progressionRuleFor(plannedWork.first().targetRpeHalves, planned).progresses
-    if (!eligible) return null
+    if (!eligible) return 0
 
     var run = 0
     performedBySession.forEachIndexed { index, session ->
@@ -207,16 +207,26 @@ fun PrescriptionHistory.stall(threshold: Int = STALL_SESSIONS): PlanStall? {
         run = if (missedEverywhere) run + 1 else 0
     }
 
-    return run.takeIf { it >= threshold }?.let {
+    return run
+}
+
+/**
+ * The stall one exercise's plan is in, or null when it is still moving (ROADMAP N237, N304).
+ *
+ * [stallRun] owns the walk; this only applies the threshold. [threshold] is a parameter because the number is a
+ * judgement rather than a fact about the data: it is the point where "nothing is moving" stops being a
+ * coincidence.
+ */
+fun PrescriptionHistory.stall(threshold: Int = STALL_SESSIONS): PlanStall? =
+    stallRun().takeIf { it >= threshold }?.let { sessions ->
         PlanStall(
             exerciseName = exerciseName,
-            sessions = it,
+            sessions = sessions,
             templateId = templateId,
             templateExerciseId = templateExerciseId,
             exerciseId = exerciseId,
         )
     }
-}
 
 /** The sets a stall can judge: stand-alone work with a rep or hold number, in the plan's order. */
 private fun List<ProgressionPlanSet>.judgeableWork(): List<ProgressionPlanSet> = this

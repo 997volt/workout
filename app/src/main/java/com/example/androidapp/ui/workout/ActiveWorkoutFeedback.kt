@@ -29,6 +29,7 @@ import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.PersonalRecordMoment
 import com.example.androidapp.domain.model.ProgressionDirection
 import com.example.androidapp.domain.model.RecoveryHold
+import com.example.androidapp.domain.model.STALL_SESSIONS
 import com.example.androidapp.domain.model.SetEntry
 import com.example.androidapp.domain.model.label
 import com.example.androidapp.domain.model.sentenceLabel
@@ -176,6 +177,25 @@ internal fun AutoProgressionNote(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // The mark is the lift's open run, not this batch's count: a Done that wrote nothing is exactly the
+        // session a run grows on, so the note has to speak for it too (N392).
+        if (moment.stallRun > 0) {
+            Text(
+                text = if (moment.stallRun >= STALL_SESSIONS) {
+                    stringResource(R.string.auto_progression_stalled)
+                } else {
+                    stringResource(R.string.auto_progression_stall_run, moment.stallRun, STALL_SESSIONS)
+                },
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        if (moment.steps.isEmpty()) {
+            Text(
+                text = stringResource(R.string.auto_progression_no_step),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
         // One line per set the batch moved, so a multi-set write reads as what changed rather than as a
         // count (N373). The direction and the before → after are the whole of "what and how".
         autoProgressionLines(moment).forEach { line ->
@@ -192,11 +212,14 @@ internal fun AutoProgressionNote(
             ) {
                 Text(stringResource(R.string.auto_progression_dismiss))
             }
-            AppTextButton(
-                onClick = onUndo,
-                modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_UNDO),
-            ) {
-                Text(stringResource(R.string.auto_progression_undo))
+            // A stall-only note wrote nothing, so there is nothing to take back: Dismiss is the one action.
+            if (moment.steps.isNotEmpty()) {
+                AppTextButton(
+                    onClick = onUndo,
+                    modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_UNDO),
+                ) {
+                    Text(stringResource(R.string.auto_progression_undo))
+                }
             }
         }
     }

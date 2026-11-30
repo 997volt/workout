@@ -19,6 +19,7 @@ import com.example.androidapp.domain.model.JOINT_PAIN_SEVERE_LEVEL
 import com.example.androidapp.domain.model.JointPain
 import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.PendingProgression
+import com.example.androidapp.domain.model.PerformedExercise
 import com.example.androidapp.domain.model.PerformedSetSpec
 import com.example.androidapp.domain.model.PersonalRecordMoment
 import com.example.androidapp.domain.model.PersonalRecords
@@ -33,6 +34,7 @@ import com.example.androidapp.domain.model.SessionExercise
 import com.example.androidapp.domain.model.SetEntry
 import com.example.androidapp.domain.model.SetType
 import com.example.androidapp.domain.model.TemplateExercise
+import com.example.androidapp.domain.model.TemplateSession
 import com.example.androidapp.domain.model.VolumeSuggestion
 import com.example.androidapp.domain.model.WorkoutSession
 import com.example.androidapp.domain.model.isAtLeast
@@ -803,6 +805,7 @@ class ActiveWorkoutViewModel @Inject constructor(
             prompt = row.progression,
         ).chooseEveryOffer()
         if (question.chosen.isEmpty()) {
+            showStallNoteIfAny(sessionExerciseId, row)
             finishExercise(sessionExerciseId, row.progression)
             return
         }
@@ -814,6 +817,9 @@ class ActiveWorkoutViewModel @Inject constructor(
         val hold = recovery.hold
         if (hold != null && recovery.holdsStep) {
             _recoveryHold.value = RecoveryHoldMoment(row.name, hold)
+            // The hold is the reason no step was written, but the lift's stall run still grew (N392); the
+            // exercise's own row says so while the hold banner above names why.
+            showStallNoteIfAny(sessionExerciseId, row)
             finishExercise(sessionExerciseId, row.progression)
             return
         }
@@ -836,6 +842,9 @@ class ActiveWorkoutViewModel @Inject constructor(
                     steps = steps,
                 ),
             )
+        } else if (failure == null) {
+            // A chosen step the repository accepted nothing for is still a Done that wrote nothing.
+            showStallNoteIfAny(sessionExerciseId, row)
         }
         if (failure != null) {
             lastError.value = failure
@@ -845,6 +854,52 @@ class ActiveWorkoutViewModel @Inject constructor(
         // A step was taken, so an earlier *Not now* no longer describes this exercise (B310).
         val cleared = workoutRepository.declineProgression(sessionExerciseId, emptySet())
         if (cleared is DataResult.Failure && lastError.value == null) lastError.value = cleared.error
+    }
+
+    /**
+     * The note a *Done* that wrote nothing still owes when the lift's stall run is open (ROADMAP N392).
+     *
+     * A written step is progress and resets the run, so this is only asked on the no-write paths. The read
+     * appends the running session to the stored sessions; without it the mark would describe the session
+     * before the one that just justified it. A hand-added lift, a session without a template, or a failed
+     * read has no mark — silence, not an invented zero or a guessed run.
+     */
+    private suspend fun showStallNoteIfAny(sessionExerciseId: String, row: SessionExerciseRow) {
+        val run = autoStallRun(row)
+        if (run <= 0) return
+        showAutoStep(
+            AutoProgressionMoment(
+                sessionExerciseId = sessionExerciseId,
+                unit = row.weightUnit,
+                steps = emptyList(),
+                stallRun = run,
+            ),
+        )
+    }
+
+    /** The open no-progress run this *Done* leaves, including the exercise just finished (N392). */
+    // One guard for the four facts the read needs; splitting it would not make the absence clearer.
+    @Suppress("ComplexCondition")
+    private suspend fun autoStallRun(row: SessionExerciseRow): Int {
+        val state = uiState.value
+        val templateId = state.sessionTemplateId
+        val planEntryId = row.planEntryId
+        val sessionId = state.sessionId
+        val startedAt = state.startedAtInstant
+        if (templateId == null || planEntryId == null || sessionId == null || startedAt == null) return 0
+        val current = TemplateSession(
+            sessionId = sessionId,
+            startedAt = startedAt,
+            performed = state.exercises.map { sessionRow ->
+                PerformedExercise(
+                    exerciseId = sessionRow.exerciseId,
+                    sets = sessionRow.sets.map { it.toProgressionPerformance() },
+                    sessionExerciseId = sessionRow.id,
+                    joints = sessionRow.joints,
+                )
+            },
+        )
+        return stallFinder.stallRunsForTemplate(templateId, current).getOrNull()?.get(planEntryId) ?: 0
     }
 
     /**
