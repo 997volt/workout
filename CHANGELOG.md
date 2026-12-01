@@ -21,7 +21,8 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   soreness keep the low/medium/high/very-high vocabulary N381 introduced, but the input is the old −/+
   control: one level between the buttons, the ends disabled. Muscle feel opens on *high* — the level the
   old 7 became — so Save without touching it records an answer as before; a freshly picked joint or sore
-  muscle starts on *low*.
+  muscle starts on *low*. *Clear* takes a recorded feel away and *Add muscle feel* opens it again, so a
+  rating can carry joints alone with no feel claimed.
 - **The running workout's auto-progression note belongs to its exercise** (N389). A write to the third
   lift used to be a banner above the first; it now sits inside the exercise it changed, with the rating
   row's label-and-content shape. The moment carries the session exercise id, so two rows for the same

@@ -42,21 +42,26 @@ import com.example.androidapp.domain.model.sentenceLabel
  * (N8), and the joint half is a picked list — a joint and, for the paired ones, which side, each with its
  * own level (N63).
  *
- * **Muscle feel always shows a level.** The old stepper opened on 7, a set worked hard without being
- * taken to failure, so this one opens on [DEFAULT_MUSCLE_FEEL] — *high*, the level 7 became (N381) — and
- * *Save* without touching it records that, the old behaviour. A joint picked for the first time starts at
- * [DEFAULT_PICK_LEVEL], the least it can claim.
+ * **Muscle feel opens on a level, and can be cleared.** The old stepper opened on 7, a set worked hard
+ * without being taken to failure, so this one opens on [DEFAULT_MUSCLE_FEEL] — *high*, the level 7 became
+ * (N381) — and *Save* without touching it records that, the old behaviour. *Clear* states the absence the
+ * old form could not, and *Add muscle feel* opens the level again, so a lifter can record joints alone.
+ * A joint picked for the first time starts at [DEFAULT_PICK_LEVEL], the least it can claim.
  */
 @Composable
 fun ExerciseRatingDialog(
     initialMuscleFeel: Level?,
     initialJoints: List<JointPain>,
     onDismiss: () -> Unit,
-    onSave: (muscleFeel: Level, joints: List<JointPain>) -> Unit,
+    onSave: (muscleFeel: Level?, joints: List<JointPain>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var muscleFeel by rememberSaveable {
-        mutableStateOf(initialMuscleFeel ?: DEFAULT_MUSCLE_FEEL)
+        // A rating that records joints but no feel is a joints-only answer (N381 allowed it), so opening
+        // it must not invent a level nobody gave. A fresh rating still opens on the old default.
+        mutableStateOf<Level?>(
+            initialMuscleFeel ?: DEFAULT_MUSCLE_FEEL.takeIf { initialJoints.isEmpty() },
+        )
     }
     // `rememberSaveable` for the same reason the stepper is: a rotation mid-edit must not throw away
     // the joints already picked.
@@ -108,8 +113,8 @@ fun ExerciseRatingDialog(
 /** The muscle-feel stepper and the joint list under it, split out so the dialog reads as a dialog. */
 @Composable
 private fun RatingFields(
-    muscleFeel: Level,
-    onMuscleChange: (Level) -> Unit,
+    muscleFeel: Level?,
+    onMuscleChange: (Level?) -> Unit,
     joints: List<JointPain>,
     onAddJoint: (JointSite) -> Unit,
     onJointLevel: (String, Level) -> Unit,
@@ -144,17 +149,19 @@ private fun RatingFields(
 }
 
 /**
- * Muscle feel as a −/+ stepper (ROADMAP N8, N381).
+ * Muscle feel as a −/+ stepper, with the absence *Clear* leaves (ROADMAP N8, N381).
  *
  * The ends carry their meaning underneath (N12): the level is chosen here, so "low = barely worked,
  * very high = fully worked" is what keeps a *high* this month comparable to a *high* next month. The
- * value always states a level, opening on [DEFAULT_MUSCLE_FEEL] when nothing was recorded, and the
- * buttons stop at the ends rather than wrapping.
+ * value states a level, opening on [DEFAULT_MUSCLE_FEEL] when nothing was recorded, and the buttons
+ * stop at the ends rather than wrapping. **The feel is optional**: *Clear* takes the level away and
+ * stores no feel, the way the chip that was on used to, and *Add muscle feel* opens it again on the
+ * default. What is on screen is what *Save* writes.
  */
 @Composable
 private fun MuscleFeelRow(
-    feel: Level,
-    onFeelChange: (Level) -> Unit,
+    feel: Level?,
+    onFeelChange: (Level?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -167,9 +174,26 @@ private fun MuscleFeelRow(
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
+            if (feel != null) {
+                AppTextButton(
+                    onClick = { onFeelChange(null) },
+                    modifier = Modifier.testTag(TestTags.RATING_MUSCLE_CLEAR),
+                ) {
+                    Text(stringResource(R.string.rating_muscle_clear))
+                }
+            }
+        }
+        if (feel == null) {
+            AppTextButton(
+                onClick = { onFeelChange(DEFAULT_MUSCLE_FEEL) },
+                modifier = Modifier.testTag(TestTags.RATING_MUSCLE_ADD),
+            ) {
+                Text(stringResource(R.string.rating_muscle_add))
+            }
+        } else {
             LevelStepper(
                 selected = feel,
-                onSelect = onFeelChange,
+                onSelect = { level -> onFeelChange(level) },
                 tags = LevelStepperTags(
                     decrease = TestTags.RATING_MUSCLE_DECREASE,
                     value = TestTags.RATING_MUSCLE_FIELD,

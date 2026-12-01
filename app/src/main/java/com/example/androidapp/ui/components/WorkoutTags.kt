@@ -174,18 +174,26 @@ internal interface WorkoutTags {
     fun templateReplace(id: String) = "template_replace_$id"
 
     /**
-     * How an exercise felt (ROADMAP N8): the muscle-feel stepper, the dialog's buttons, and the workout
-     * detail's row that reaches it. The joint half moved into [Rating], because it is a picked list
-     * whose controls are addressed by the joint they act on (ROADMAP N63).
+     * How an exercise felt (ROADMAP N8): the muscle-feel stepper, the clear/add pair that states the
+     * optional feel, the dialog's buttons, and the workout detail's row that reaches it. The joint half
+     * moved into [Rating], because it is a picked list whose controls are addressed by the joint they
+     * act on (ROADMAP N63).
      *
      * The muscle stepper's three controls are named the way every other −/+ pair is (N381): a direction
-     * and the value it states, rather than one tag per level.
+     * and the value it states, rather than one tag per level. [RATING_MUSCLE_CLEAR] and
+     * [RATING_MUSCLE_ADD] are the two sides of the empty state.
      */
     val RATING_MUSCLE_FIELD: String get() = "rating_muscle_field"
 
     val RATING_MUSCLE_DECREASE: String get() = "rating_muscle_decrease"
 
     val RATING_MUSCLE_INCREASE: String get() = "rating_muscle_increase"
+
+    /** Takes the recorded feel away, so *Save* stores no feel (N381). */
+    val RATING_MUSCLE_CLEAR: String get() = "rating_muscle_clear"
+
+    /** Opens the cleared feel again on the default level (N381). */
+    val RATING_MUSCLE_ADD: String get() = "rating_muscle_add"
 
     val RATING_SAVE: String get() = "rating_save"
 

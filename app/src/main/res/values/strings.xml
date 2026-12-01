@@ -853,10 +853,12 @@
          later reader reuses them instead of inventing a second vocabulary for the same thing. -->
     <string name="rating_muscle_anchors">Low = barely worked, very high = fully worked</string>
     <!-- The muscle-feel stepper: its two directions, and the level it states as a sentence
-         (ROADMAP N381). -->
+         (ROADMAP N381). Clear is the absence the old 1–10 form could not state; Add is the way back. -->
     <string name="rating_muscle_decrease">Lower muscle feel</string>
     <string name="rating_muscle_increase">Raise muscle feel</string>
     <string name="rating_muscle_level">Muscle feel, %1$s</string>
+    <string name="rating_muscle_clear">Clear muscle feel</string>
+    <string name="rating_muscle_add">Add muscle feel</string>
     <string name="rating_row_title">How it felt</string>
     <string name="rating_row_add">Tap to rate</string>
     <string name="rating_muscle_value">Muscle feel %1$s</string>

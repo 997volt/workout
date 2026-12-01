@@ -28,8 +28,9 @@ import org.junit.runner.RunWith
  * How an exercise felt — muscle feel and the picked joints (ROADMAP N8, N63).
  *
  * Both halves are four levels stepped with the old −/+ control (N381): muscle feel opens on *high*, so
- * saving without touching it still records an answer, the buttons stop at the ends of the scale, and the
- * joint half is picked from the body's joints with left and right apart and a level of its own.
+ * saving without touching it still records an answer, *Clear* states the absence the old form could not,
+ * the buttons stop at the ends of the scale, and the joint half is picked from the body's joints with left
+ * and right apart and a level of its own.
  */
 @RunWith(AndroidJUnit4::class)
 class ExerciseRatingDialogTest {
@@ -37,7 +38,7 @@ class ExerciseRatingDialogTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private var saved: Pair<Level, List<JointPain>>? = null
+    private var saved: Pair<Level?, List<JointPain>>? = null
     private var saveCalled = false
     private var dismissed = false
 
@@ -74,6 +75,50 @@ class ExerciseRatingDialogTest {
 
         assertTrue(saveCalled)
         assertEquals(Level.HIGH to emptyList<JointPain>(), saved)
+    }
+
+    @Test
+    fun clearingTheFeel_recordsNoFeelWithTheJoints() {
+        // N381: absence is a real answer, not a level. A joint can be recorded without claiming how the
+        // whole exercise felt, which is what the chip that could be switched off used to allow.
+        show(
+            initialFeel = Level.MEDIUM,
+            initialJoints = listOf(JointPain(Joint.KNEE, Side.LEFT, Level.MEDIUM)),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_CLEAR).performClick()
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).performClick()
+
+        assertTrue(saveCalled)
+        assertEquals(null to listOf(JointPain(Joint.KNEE, Side.LEFT, Level.MEDIUM)), saved)
+    }
+
+    @Test
+    fun aClearedFeel_canBeOpenedAgain() {
+        show(initialFeel = Level.MEDIUM)
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_CLEAR).performClick()
+
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_ADD).performClick()
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertTextEquals(Level.HIGH.label)
+        composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).performClick()
+
+        assertEquals(Level.HIGH to emptyList<JointPain>(), saved)
+    }
+
+    @Test
+    fun anExistingJointsOnlyRating_opensWithoutAFeel() {
+        // The absence a 2.36 rating could hold is not turned into a level by opening it: a joint with no
+        // feel is a complete answer, and Save must write it back unchanged.
+        show(
+            initialFeel = null,
+            initialJoints = listOf(JointPain(Joint.KNEE, Side.LEFT, Level.MEDIUM)),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).performClick()
+
+        assertEquals(null to listOf(JointPain(Joint.KNEE, Side.LEFT, Level.MEDIUM)), saved)
     }
 
     @Test
