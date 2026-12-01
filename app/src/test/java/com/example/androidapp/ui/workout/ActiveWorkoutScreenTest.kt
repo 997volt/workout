@@ -1,7 +1,9 @@
 package com.example.androidapp.ui.workout
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
@@ -17,12 +19,15 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.Activity
@@ -50,6 +55,7 @@ import com.example.androidapp.domain.repository.TemplateSetEdit
 import com.example.androidapp.ui.components.SetEdit
 import com.example.androidapp.ui.components.TestTags
 import com.example.androidapp.ui.components.WriteOutcome
+import com.example.androidapp.ui.theme.Typography
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -143,72 +149,79 @@ class ActiveWorkoutScreenTest {
         autoStep: AutoProgressionMoment? = null,
         onUndoAutoStep: () -> Unit = {},
         onDismissAutoStep: () -> Unit = {},
+        /** The font scale the screen is laid out at (N390); the default is the test device's. */
+        fontScale: Float = 1f,
     ) {
         composeTestRule.setContent {
-            ActiveWorkoutScreen(
-                setWriteOutcome = setWriteOutcome.value,
-                state = state,
-                clock = remember { mutableStateOf(WorkoutClock()) },
-                onAddExercise = actions.onAddExercise,
-                onSetActivity = actions.onSetActivity,
-                onSetActivityMetrics = actions.onSetActivityMetrics,
-                onLogSet = actions.onLogSet,
-                onToggleSuperset = onToggleSuperset,
-                personalRecord = personalRecord,
-                recoveryHold = recoveryHold,
-                onDismissRecoveryHold = onDismissRecoveryHold,
-                recoveryNotice = recoveryNotice,
-                onDismissRecovery = onDismissRecovery,
-                onDeloadRecovery = onDeloadRecovery,
-                onReplaceRecovery = onReplaceRecovery,
-                onUpdateSet = { _, _, _, _, _, _, _, _ -> },
-                onRemoveExercise = actions.onRemoveExercise,
-                onMoveExercise = actions.onMoveExercise,
-                onRateExercise = actions.onRateExercise,
-                onFinish = actions.onFinish,
-                onFinishExercise = actions.onFinishExercise,
-                onReopenExercise = actions.onReopenExercise,
-                onOpenExercise = actions.onOpenExercise,
-                onSubstituteExercise = actions.onSubstituteExercise,
-                onDeleteSet = {},
-                onUndoDelete = {},
-                onDismissUndo = {},
-                onSkipRest = {},
-                onAdjustRest = {},
-                onSaveReadinessNote = {},
-                onUndoFinishExercise = {},
-                onDismissFinishUndo = {},
-                onDiscard = actions.onDiscard,
-                onBack = {},
-                countsAgainstProgram = countsAgainstProgram,
-                restTimerEnabled = restTimerEnabled,
-                defaultRestSeconds = defaultRestSeconds,
-                pendingProgression = pendingProgression,
-                volumeSuggestion = volumeSuggestion,
-                volumeUndo = volumeUndo,
-                onAddVolume = onAddVolume,
-                onDismissVolume = onDismissVolume,
-                onUndoVolume = onUndoVolume,
-                onDismissVolumeUndo = onDismissVolumeUndo,
-                onToggleProgression = actions.onToggleProgression,
-                onSelectAllProgression = actions.onSelectAllProgression,
-                onConfirmProgression = actions.onConfirmProgression,
-                onDismissProgression = actions.onDismissProgression,
-                onDismissStallNotice = actions.onDismissStallNotice,
-                onDeloadStall = {},
-                onReplaceStall = {},
-                calibrationNotice = null,
-                calibrationReadFailed = calibrationReadFailed,
-                onUseCalibration = {},
-                onSkipCalibration = {},
-                onDismissCalibrationReadError = onDismissCalibrationReadError,
-                onEnterBodyweight = actions.onEnterBodyweight,
-                onDismissBodyweight = actions.onDismissBodyweight,
-                onSelectEveryProgression = actions.onSelectEveryProgression,
-                autoStep = autoStep,
-                onUndoAutoStep = onUndoAutoStep,
-                onDismissAutoStep = onDismissAutoStep,
-            )
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalDensity provides Density(density = density.density, fontScale = fontScale),
+            ) {
+                ActiveWorkoutScreen(
+                    setWriteOutcome = setWriteOutcome.value,
+                    state = state,
+                    clock = remember { mutableStateOf(WorkoutClock()) },
+                    onAddExercise = actions.onAddExercise,
+                    onSetActivity = actions.onSetActivity,
+                    onSetActivityMetrics = actions.onSetActivityMetrics,
+                    onLogSet = actions.onLogSet,
+                    onToggleSuperset = onToggleSuperset,
+                    personalRecord = personalRecord,
+                    recoveryHold = recoveryHold,
+                    onDismissRecoveryHold = onDismissRecoveryHold,
+                    recoveryNotice = recoveryNotice,
+                    onDismissRecovery = onDismissRecovery,
+                    onDeloadRecovery = onDeloadRecovery,
+                    onReplaceRecovery = onReplaceRecovery,
+                    onUpdateSet = { _, _, _, _, _, _, _, _ -> },
+                    onRemoveExercise = actions.onRemoveExercise,
+                    onMoveExercise = actions.onMoveExercise,
+                    onRateExercise = actions.onRateExercise,
+                    onFinish = actions.onFinish,
+                    onFinishExercise = actions.onFinishExercise,
+                    onReopenExercise = actions.onReopenExercise,
+                    onOpenExercise = actions.onOpenExercise,
+                    onSubstituteExercise = actions.onSubstituteExercise,
+                    onDeleteSet = {},
+                    onUndoDelete = {},
+                    onDismissUndo = {},
+                    onSkipRest = {},
+                    onAdjustRest = {},
+                    onSaveReadinessNote = {},
+                    onUndoFinishExercise = {},
+                    onDismissFinishUndo = {},
+                    onDiscard = actions.onDiscard,
+                    onBack = {},
+                    countsAgainstProgram = countsAgainstProgram,
+                    restTimerEnabled = restTimerEnabled,
+                    defaultRestSeconds = defaultRestSeconds,
+                    pendingProgression = pendingProgression,
+                    volumeSuggestion = volumeSuggestion,
+                    volumeUndo = volumeUndo,
+                    onAddVolume = onAddVolume,
+                    onDismissVolume = onDismissVolume,
+                    onUndoVolume = onUndoVolume,
+                    onDismissVolumeUndo = onDismissVolumeUndo,
+                    onToggleProgression = actions.onToggleProgression,
+                    onSelectAllProgression = actions.onSelectAllProgression,
+                    onConfirmProgression = actions.onConfirmProgression,
+                    onDismissProgression = actions.onDismissProgression,
+                    onDismissStallNotice = actions.onDismissStallNotice,
+                    onDeloadStall = {},
+                    onReplaceStall = {},
+                    calibrationNotice = null,
+                    calibrationReadFailed = calibrationReadFailed,
+                    onUseCalibration = {},
+                    onSkipCalibration = {},
+                    onDismissCalibrationReadError = onDismissCalibrationReadError,
+                    onEnterBodyweight = actions.onEnterBodyweight,
+                    onDismissBodyweight = actions.onDismissBodyweight,
+                    onSelectEveryProgression = actions.onSelectEveryProgression,
+                    autoStep = autoStep,
+                    onUndoAutoStep = onUndoAutoStep,
+                    onDismissAutoStep = onDismissAutoStep,
+                )
+            }
         }
     }
 
@@ -1908,12 +1921,40 @@ class ActiveWorkoutScreenTest {
     }
 
     @Test
-    fun theExerciseTaxonomy_isDrawnUnderItsName() {
-        // N390 raises this line with the sets-left notice; the text is still the exercise's own
-        // taxonomy rather than a second copy assembled by the screen.
+    fun theExerciseTaxonomy_andSetsLeftNotice_readAtBodyMedium() {
+        // N390 raises these lines so they can be read mid-set. Their text is unchanged, so the size is
+        // what the test has to read back — asserting the string alone would pass on the old bodySmall.
         setScreen(state(isFinished = false).copy(exercises = listOf(plannedRow(logged = 1, planned = 3))))
 
-        composeTestRule.onNodeWithText("Quads · Barbell").assertIsDisplayed()
+        assertEquals(
+            Typography.bodyMedium.fontSize,
+            textLayout("Quads · Barbell").layoutInput.style.fontSize,
+        )
+        assertEquals(
+            Typography.bodyMedium.fontSize,
+            textLayout("2 planned sets left").layoutInput.style.fontSize,
+        )
+    }
+
+    @Test
+    fun theExerciseHeaderAndNotice_layOutAtTheLargestFontScale() {
+        // N390's screen check: the lines it raised are read mid-set, so the screen must still compose
+        // and keep both of them on it at Android's largest font scale. Robolectric's legacy text
+        // metrics give every glyph a one-pixel advance, so a text-overflow flag would fire on every
+        // string here; what the test can state is that the laid-out screen still shows both lines.
+        setScreen(
+            state(isFinished = false).copy(exercises = listOf(plannedRow(logged = 1, planned = 3))),
+            fontScale = LARGEST_FONT_SCALE,
+        )
+
+        composeTestRule.onNodeWithText("Back Squat").assertIsDisplayed()
+        val notice = composeTestRule.onNodeWithText("2 planned sets left")
+        notice.assertIsDisplayed()
+        val root = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "the notice stays inside the screen",
+            notice.fetchSemanticsNode().boundsInRoot.bottom <= root.bottom,
+        )
     }
 
     @Test
@@ -1939,4 +1980,25 @@ class ActiveWorkoutScreenTest {
         },
         suggestion = SetSuggestion(reps = 5, weightGrams = 100_000),
     )
+
+    /**
+     * The layout a text node actually produced (N390).
+     *
+     * Compose exposes it through a semantics action, which is the only way a test can read the style the
+     * screen chose and whether the text was clipped — the string alone says neither.
+     */
+    private fun textLayout(text: String): TextLayoutResult {
+        val results = mutableListOf<TextLayoutResult>()
+        composeTestRule.onNodeWithText(text, useUnmergedTree = true)
+            .fetchSemanticsNode()
+            .config[SemanticsActions.GetTextLayoutResult]
+            .action
+            ?.invoke(results)
+        return results.single()
+    }
+
+    private companion object {
+        /** Android's largest font scale (N390), the top of the range the screen check runs at. */
+        const val LARGEST_FONT_SCALE = 2f
+    }
 }
