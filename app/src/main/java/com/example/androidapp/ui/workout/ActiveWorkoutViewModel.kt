@@ -610,7 +610,9 @@ class ActiveWorkoutViewModel @Inject constructor(
     }
 
     fun onRemoveExercise(sessionExerciseId: String) = write {
-        workoutRepository.removeExercise(sessionExerciseId)
+        val removed = workoutRepository.removeExercise(sessionExerciseId)
+        if (removed is DataResult.Success) forgetAutoStepFor(sessionExerciseId)
+        removed
     }
 
     /**
@@ -932,6 +934,20 @@ class ActiveWorkoutViewModel @Inject constructor(
             _autoStep.value = moment
         } else {
             queuedAutoSteps.addLast(moment)
+        }
+    }
+
+    /**
+     * Drops the read-back a removed row owned (ROADMAP N389).
+     *
+     * A note is drawn only inside the row it names, so one whose row has gone is drawn nowhere: it can be
+     * neither read nor undone, and every later batch would queue behind it for the rest of the workout. The
+     * removed exercise's queued notes go with it; a different row's next batch is shown.
+     */
+    private fun forgetAutoStepFor(sessionExerciseId: String) {
+        queuedAutoSteps.removeAll { it.sessionExerciseId == sessionExerciseId }
+        if (_autoStep.value?.sessionExerciseId == sessionExerciseId) {
+            _autoStep.value = queuedAutoSteps.removeFirstOrNull()
         }
     }
 

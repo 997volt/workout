@@ -25,7 +25,8 @@ id a 1.x commit names is still looked up by it. This file carries the current re
 - **The running workout's auto-progression note belongs to its exercise** (N389). A write to the third
   lift used to be a banner above the first; it now sits inside the exercise it changed, with the rating
   row's label-and-content shape. The moment carries the session exercise id, so two rows for the same
-  movement cannot claim each other's note.
+  movement cannot claim each other's note. An exercise removed from the workout takes its note with it,
+  so the next batch is not left queued behind a row that is gone.
 - **The running workout's small print is readable mid-set** (N390). The taxonomy (*"Quads · Barbell"*),
   the sets-left notice, the technique cue and the rest prescription move from `bodySmall` to
   `bodyMedium`; the name and the logged sets keep their sizes.

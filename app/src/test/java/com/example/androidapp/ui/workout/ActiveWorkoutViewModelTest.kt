@@ -1186,6 +1186,57 @@ class ActiveWorkoutViewModelTest {
     }
 
     @Test
+    fun removingTheExercise_dropsItsNote_andShowsTheBatchQueuedBehindIt() = runTest(dispatcher) {
+        // N389: a note is drawn only inside the row it names. Removing that row used to leave the moment
+        // pointing at nothing — unreadable, un-undoable, and every later batch queued behind it.
+        val repository = FakeWorkoutRepository()
+        val templates = twoAnsweredPlans()
+        val progression = FakeProgressionRepository().apply { autoPrograms["t1"] = "p1" }
+        val viewModel = viewModelFor(
+            repository,
+            templateId = "t1",
+            templates = templates,
+            progression = progression,
+        )
+        observe(viewModel)
+        settle()
+        viewModel.onAddExercise("back-squat")
+        viewModel.onAddExercise("back-squat")
+        settle()
+        val rows = viewModel.uiState.value.exercises
+        rows.forEach { row ->
+            logAnsweredSet(
+                viewModel,
+                repository,
+                reps = 5,
+                weightGrams = 100_000L,
+                rpe = 7,
+                sessionExerciseId = row.id,
+            )
+        }
+        viewModel.onFinishExercise(rows[0].id)
+        settle()
+        viewModel.onFinishExercise(rows[1].id)
+        settle()
+
+        assertEquals(
+            "the first row's batch is the one on screen",
+            rows[0].id,
+            viewModel.autoStep.value?.sessionExerciseId,
+        )
+
+        viewModel.onRemoveExercise(rows[0].id)
+        settle()
+
+        assertEquals(
+            "the removed row's note is gone and the next batch is shown",
+            rows[1].id,
+            viewModel.autoStep.value?.sessionExerciseId,
+        )
+        assertEquals("with its own write intact", 1, viewModel.autoStep.value?.steps?.size)
+    }
+
+    @Test
     fun aPartialAutoBatch_showsTheStepThatLanded_beforeTheFailureIsSaid() = runTest(dispatcher) {
         // B472: two sets earned a load step, and the second write failed. The first write is already
         // in the plan, so the offer it earned is gone; the banner is the only reader of its write id,
