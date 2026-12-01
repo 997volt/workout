@@ -45,6 +45,19 @@ class PlanStallTest {
     }
 
     @Test
+    fun oneMiss_isARunOfOne() {
+        // The note's smallest mark is "Stall 1 of 3": one no-progress session has to be visible before
+        // the rule calls anything a stall, which is the state the finish's card cannot show.
+        val history = history(
+            planned = listOf(planSet(reps = 5)),
+            sessions = listOf(listOf(performed(reps = 3))),
+        )
+
+        assertEquals(1, history.stallRun())
+        assertNull("one is not a stall", history.stall())
+    }
+
+    @Test
     fun theRunCountsTheNewestOpenStreak_notTheLongestOne() {
         // B303's rule read one level down: the note says "1 of 3" or "2 of 3" for the streak still open,
         // never the longest streak the window happens to hold.
