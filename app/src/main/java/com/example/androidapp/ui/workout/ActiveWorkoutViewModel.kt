@@ -807,8 +807,7 @@ class ActiveWorkoutViewModel @Inject constructor(
             prompt = row.progression,
         ).chooseEveryOffer()
         if (question.chosen.isEmpty()) {
-            showStallNoteIfAny(sessionExerciseId, row)
-            finishExercise(sessionExerciseId, row.progression)
+            finishWithStallNote(sessionExerciseId, row)
             return
         }
         // The gate is read only when there is a step to hold: a session that earned nothing must finish
@@ -821,8 +820,7 @@ class ActiveWorkoutViewModel @Inject constructor(
             _recoveryHold.value = RecoveryHoldMoment(row.name, hold)
             // The hold is the reason no step was written, but the lift's stall run still grew (N392); the
             // exercise's own row says so while the hold banner above names why.
-            showStallNoteIfAny(sessionExerciseId, row)
-            finishExercise(sessionExerciseId, row.progression)
+            finishWithStallNote(sessionExerciseId, row)
             return
         }
         val steps = mutableListOf<AutoProgressionStep>()
@@ -844,18 +842,30 @@ class ActiveWorkoutViewModel @Inject constructor(
                     steps = steps,
                 ),
             )
-        } else if (failure == null) {
-            // A chosen step the repository accepted nothing for is still a Done that wrote nothing.
-            showStallNoteIfAny(sessionExerciseId, row)
         }
         if (failure != null) {
             lastError.value = failure
             return
         }
+        // A chosen step the repository accepted nothing for is still a Done that wrote nothing.
+        val stallError = if (steps.isEmpty()) showStallNoteIfAny(sessionExerciseId, row) else null
         finishExercise(sessionExerciseId, row.progression)
         // A step was taken, so an earlier *Not now* no longer describes this exercise (B310).
         val cleared = workoutRepository.declineProgression(sessionExerciseId, emptySet())
         if (cleared is DataResult.Failure && lastError.value == null) lastError.value = cleared.error
+        if (stallError != null && lastError.value == null) lastError.value = stallError
+    }
+
+    /**
+     * Finishes a *Done* that wrote no step, and says a failed stall read after the finish (N392, B309).
+     *
+     * `finishExercise` clears the error channel on success, so a read that could not answer is said once
+     * the finish has landed — saying it before is saying it to nobody.
+     */
+    private suspend fun finishWithStallNote(sessionExerciseId: String, row: SessionExerciseRow) {
+        val readError = showStallNoteIfAny(sessionExerciseId, row)
+        finishExercise(sessionExerciseId, row.progression)
+        if (readError != null && lastError.value == null) lastError.value = readError
     }
 
     /**
@@ -863,12 +873,18 @@ class ActiveWorkoutViewModel @Inject constructor(
      *
      * A written step is progress and resets the run, so this is only asked on the no-write paths. The read
      * appends the running session to the stored sessions; without it the mark would describe the session
-     * before the one that just justified it. A hand-added lift, a session without a template, or a failed
-     * read has no mark — silence, not an invented zero or a guessed run.
+     * before the one that just justified it. A hand-added lift or a session without a template has no mark;
+     * a failed read has no mark either, and returns its error so the caller can say it after the finish.
      */
-    private suspend fun showStallNoteIfAny(sessionExerciseId: String, row: SessionExerciseRow) {
-        val run = autoStallRun(row)
-        if (run <= 0) return
+    private suspend fun showStallNoteIfAny(
+        sessionExerciseId: String,
+        row: SessionExerciseRow,
+    ): DataError? {
+        val run = when (val read = autoStallRun(row)) {
+            is DataResult.Failure -> return read.error
+            is DataResult.Success -> read.data
+        }
+        if (run <= 0) return null
         showAutoStep(
             AutoProgressionMoment(
                 sessionExerciseId = sessionExerciseId,
@@ -877,18 +893,21 @@ class ActiveWorkoutViewModel @Inject constructor(
                 stallRun = run,
             ),
         )
+        return null
     }
 
-    /** The open no-progress run this *Done* leaves, including the exercise just finished (N392). */
+    /** The open no-progress run this *Done* leaves, or the read's failure (N392). */
     // One guard for the four facts the read needs; splitting it would not make the absence clearer.
     @Suppress("ComplexCondition")
-    private suspend fun autoStallRun(row: SessionExerciseRow): Int {
+    private suspend fun autoStallRun(row: SessionExerciseRow): DataResult<Int> {
         val state = uiState.value
         val templateId = state.sessionTemplateId
         val planEntryId = row.planEntryId
         val sessionId = state.sessionId
         val startedAt = state.startedAtInstant
-        if (templateId == null || planEntryId == null || sessionId == null || startedAt == null) return 0
+        if (templateId == null || planEntryId == null || sessionId == null || startedAt == null) {
+            return DataResult.Success(0)
+        }
         val current = TemplateSession(
             sessionId = sessionId,
             startedAt = startedAt,
@@ -901,7 +920,10 @@ class ActiveWorkoutViewModel @Inject constructor(
                 )
             },
         )
-        return stallFinder.stallRunsForTemplate(templateId, current).getOrNull()?.get(planEntryId) ?: 0
+        return when (val read = stallFinder.stallRunsForTemplate(templateId, current)) {
+            is DataResult.Failure -> read
+            is DataResult.Success -> DataResult.Success(read.data[planEntryId] ?: 0)
+        }
     }
 
     /**

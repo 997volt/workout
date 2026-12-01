@@ -1037,6 +1037,40 @@ class ActiveWorkoutViewModelTest {
     }
 
     @Test
+    fun aFailedStallRunRead_isSaidAfterTheFinish_andLeavesNoNote() = runTest(dispatcher) {
+        // N392: a read that cannot answer must not invent a zero, and finishing clears the error channel
+        // on success (B309), so the failure has to be said after the finish, not before it.
+        val repository = FakeWorkoutRepository()
+        val templates = answeredPlan()
+        val trends = FakeTrendsRepository().apply {
+            templateSessions = DataResult.Failure(DataError.Storage(IOException("disk full")))
+        }
+        val progression = FakeProgressionRepository().apply { autoPrograms["t1"] = "p1" }
+        val viewModel = viewModelFor(
+            repository,
+            templateId = "t1",
+            templates = templates,
+            progression = progression,
+            trends = trends,
+        )
+        observe(viewModel)
+        settle()
+        viewModel.onAddExercise("back-squat")
+        settle()
+        val id = viewModel.uiState.value.exercises.single().id
+        logAnsweredSet(viewModel, repository, reps = 4, weightGrams = 100_000L, rpe = 7)
+        settle()
+
+        viewModel.onFinishExercise(id)
+        settle()
+
+        assertTrue("the exercise still finishes", viewModel.uiState.value.exercises.single().isFinished)
+        assertEquals("no step was written", 0, templates.progressionWrites.size)
+        assertNull("no mark is invented from a read that failed", viewModel.autoStep.value)
+        assertTrue("and the read's failure is what the lifter sees", viewModel.uiState.value.error is DataError.Storage)
+    }
+
+    @Test
     fun aMildAche_belowTheGate_stillWritesTheStep() = runTest(dispatcher) {
         // The threshold is a boundary, not a mood: low is a twinge and the step it earned is written.
         val repository = FakeWorkoutRepository()
