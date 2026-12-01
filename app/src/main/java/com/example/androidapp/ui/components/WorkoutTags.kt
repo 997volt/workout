@@ -155,6 +155,14 @@ internal interface WorkoutTags {
      */
     fun exerciseMenu(id: String) = "exercise_menu_$id"
 
+    /**
+     * The exercise's own block (ROADMAP N389).
+     *
+     * A note auto progression draws belongs to this block; naming it is how a test tells "inside the
+     * exercise" from "somewhere on the screen", which is the whole of N389's placement rule.
+     */
+    fun exerciseSection(id: String) = "exercise_section_$id"
+
     /** The substitute-exercise entry on a session row (N291). */
     fun exerciseSubstitute(id: String) = "exercise_substitute_$id"
 

@@ -3,6 +3,7 @@ package com.example.androidapp.ui.workout
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -511,17 +513,21 @@ class ActiveWorkoutScreenTest {
 
     @Test
     fun anAutoProgressionNote_isDrawnInTheExerciseItChanged() {
-        // N389: the read-back belongs to the exercise the batch names, not the top of the screen.
+        // N389: the read-back belongs to the exercise the batch names, not the top of the screen. Two
+        // rows are drawn so "inside" can be told apart from "the only exercise on screen".
         setScreen(
-            state(isFinished = true),
+            stateWithTwoExercises(),
             autoStep = AutoProgressionMoment(
-                sessionExerciseId = "se1",
+                sessionExerciseId = "se2",
                 unit = WeightUnit.KILOGRAMS,
                 steps = emptyList(),
             ),
         )
 
-        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION).assertExists()
+        composeTestRule.onNodeWithTag(TestTags.EXERCISE_LIST)
+            .performScrollToNode(hasTestTag(TestTags.AUTO_PROGRESSION))
+        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION, useUnmergedTree = true)
+            .assert(hasAnyAncestor(hasTestTag(TestTags.exerciseSection("se2"))))
     }
 
     @Test
@@ -1336,6 +1342,26 @@ class ActiveWorkoutScreenTest {
             )
         },
     )
+
+    /**
+     * Two exercise blocks, so "inside the second" is a claim the screen can fail (N389).
+     *
+     * The second has no sets: the note is drawn whether the exercise was trained, and an empty block
+     * keeps the row short enough to scroll to in the test window.
+     */
+    private fun stateWithTwoExercises(): ActiveWorkoutUiState {
+        val base = state(isFinished = false)
+        val first = base.exercises.single()
+        val second = first.copy(
+            id = "se2",
+            exerciseId = "bench-press",
+            name = "Bench Press",
+            subtitle = "Chest · Barbell",
+            techniqueNote = null,
+            sets = emptyList(),
+        )
+        return base.copy(exercises = listOf(first, second))
+    }
 
     /**
      * One exercise whose plan exists but earned no step: the prompt states it and offers nothing, so a
