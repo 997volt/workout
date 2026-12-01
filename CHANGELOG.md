@@ -37,10 +37,12 @@ id a 1.x commit names is still looked up by it. This file carries the current re
 - **The auto-progression note names the lift's stall run** (N392). A Done that wrote nothing can now
   show *Stall 1 of 3*, *Stall 2 of 3* or *Stalled*, counted by the same rule the finish's stall card
   uses and including the exercise just finished. A written step resets the run; a stall-only note has
-  no Undo because it wrote nothing.
+  no Undo because it wrote nothing. A run that cannot be read is said once the exercise is closed,
+  rather than read as a lift that is still moving.
 - **The auto-progression undo asks first** (N393). Tapping *Undo* opens a confirmation naming the
   exercise and the batch; *Keep changes* closes it, *Undo these changes* is the only path to the
-  repository, and cancelling leaves the way back. *Dismiss* still only hides the note.
+  repository, and cancelling leaves the way back. *Dismiss* still only hides the note, and a batch
+  longer than the dialog scrolls instead of losing its last line.
 
 ## [2.36] — 2026-11-29 (versionCode 57)
 
