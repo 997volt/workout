@@ -879,21 +879,21 @@ class ActiveWorkoutViewModel @Inject constructor(
     private suspend fun showStallNoteIfAny(
         sessionExerciseId: String,
         row: SessionExerciseRow,
-    ): DataError? {
-        val run = when (val read = autoStallRun(row)) {
-            is DataResult.Failure -> return read.error
-            is DataResult.Success -> read.data
+    ): DataError? = when (val read = autoStallRun(row)) {
+        is DataResult.Failure -> read.error
+        is DataResult.Success -> {
+            if (read.data > 0) {
+                showAutoStep(
+                    AutoProgressionMoment(
+                        sessionExerciseId = sessionExerciseId,
+                        unit = row.weightUnit,
+                        steps = emptyList(),
+                        stallRun = read.data,
+                    ),
+                )
+            }
+            null
         }
-        if (run <= 0) return null
-        showAutoStep(
-            AutoProgressionMoment(
-                sessionExerciseId = sessionExerciseId,
-                unit = row.weightUnit,
-                steps = emptyList(),
-                stallRun = run,
-            ),
-        )
-        return null
     }
 
     /** The open no-progress run this *Done* leaves, or the read's failure (N392). */
