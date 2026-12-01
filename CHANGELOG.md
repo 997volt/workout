@@ -13,6 +13,33 @@ repeated here.
 **1.0–1.18 live in [CHANGELOG-1.x.md](CHANGELOG-1.x.md)**, kept whole rather than deleted because the
 id a 1.x commit names is still looked up by it. This file carries the current release.
 
+## [Unreleased]
+
+### Changed
+
+- **The three ratings are stepped again, in four levels** (no roadmap id). Muscle feel, joint pain and
+  soreness keep the low/medium/high/very-high vocabulary N381 introduced, but the input is the old −/+
+  control: one level between the buttons, the ends disabled. Muscle feel opens on *high* — the level the
+  old 7 became — so Save without touching it records an answer as before; a freshly picked joint or sore
+  muscle starts on *low*.
+- **The running workout's auto-progression note belongs to its exercise** (N389). A write to the third
+  lift used to be a banner above the first; it now sits inside the exercise it changed, with the rating
+  row's label-and-content shape. The moment carries the session exercise id, so two rows for the same
+  movement cannot claim each other's note.
+- **The running workout's small print is readable mid-set** (N390). The taxonomy (*"Quads · Barbell"*),
+  the sets-left notice, the technique cue and the rest prescription move from `bodySmall` to
+  `bodyMedium`; the name and the logged sets keep their sizes.
+- **Finish asks once, with Save** (N391). The workout comment no longer draws *Skip* beside *Save*:
+  saving an empty field finishes without a comment, and outside/back still dismisses the prompt. The
+  readiness edit keeps its *Cancel*.
+- **The auto-progression note names the lift's stall run** (N392). A Done that wrote nothing can now
+  show *Stall 1 of 3*, *Stall 2 of 3* or *Stalled*, counted by the same rule the finish's stall card
+  uses and including the exercise just finished. A written step resets the run; a stall-only note has
+  no Undo because it wrote nothing.
+- **The auto-progression undo asks first** (N393). Tapping *Undo* opens a confirmation naming the
+  exercise and the batch; *Keep changes* closes it, *Undo these changes* is the only path to the
+  repository, and cancelling leaves the way back. *Dismiss* still only hides the note.
+
 ## [2.36] — 2026-11-29 (versionCode 57)
 
 ### Changed
