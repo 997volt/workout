@@ -1,10 +1,17 @@
 package com.example.androidapp.ui.workout
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.ProgressionDirection
@@ -242,5 +249,43 @@ class AutoProgressionNoteTest {
         composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_DISMISS).performClick()
 
         assertThat(dismissed).isTrue()
+    }
+
+    @Test
+    fun aLongBatch_scrollsInTheConfirmation() {
+        // N393: the confirmation lists the whole batch, so a plan with many sets must scroll the body
+        // rather than clip the last write the lifter is deciding about.
+        val steps = (1..20).map { number ->
+            AutoProgressionStep(
+                writeId = "w$number",
+                direction = ProgressionDirection.REPS,
+                before = ProgressionTargets(weightGrams = 100_000L, repsCurrent = number),
+                after = ProgressionTargets(weightGrams = 100_000L, repsCurrent = number + 1),
+                number = number,
+            )
+        }
+        composeTestRule.setContent {
+            AndroidAppTheme {
+                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                    AutoProgressionNote(
+                        moment = AutoProgressionMoment(
+                            sessionExerciseId = "se1",
+                            unit = WeightUnit.KILOGRAMS,
+                            steps = steps,
+                        ),
+                        exerciseName = "Bench Press",
+                        onUndo = {},
+                        onDismiss = {},
+                    )
+                }
+            }
+        }
+
+        // A batch this long pushes the note's own Undo below the fold; the outer scroll reaches it.
+        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO)
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO_BATCH, useUnmergedTree = true)
+            .assert(hasScrollAction())
     }
 }

@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
@@ -262,7 +264,9 @@ private fun AutoProgressionActions(
  * The guard before an auto-progression batch is taken back (ROADMAP N393).
  *
  * It lists the same before → after lines the note does, so the confirmation is about this batch rather
- * than a generic "are you sure", and names the exercise because the dialog covers the exercise row.
+ * than a generic "are you sure", and names the exercise because the dialog covers the exercise row. A
+ * plan with many sets can outgrow the dialog, so the body scrolls rather than clipping the last line of
+ * the batch the lifter is deciding about.
  */
 @Composable
 private fun AutoProgressionUndoDialog(
@@ -275,7 +279,12 @@ private fun AutoProgressionUndoDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.auto_progression_undo_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(
+                modifier = Modifier
+                    .testTag(TestTags.AUTO_PROGRESSION_UNDO_BATCH)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Text(stringResource(R.string.auto_progression_undo_body, exerciseName))
                 autoProgressionLines(moment).forEach { line ->
                     Text(text = line, style = MaterialTheme.typography.bodyMedium)

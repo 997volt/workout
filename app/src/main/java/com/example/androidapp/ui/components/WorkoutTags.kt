@@ -246,6 +246,9 @@ internal interface WorkoutTags {
 
     val AUTO_PROGRESSION_UNDO_CANCEL: String get() = "auto_progression_undo_cancel"
 
+    /** The batch the confirmation lists; it scrolls when a plan's batch is long (N393). */
+    val AUTO_PROGRESSION_UNDO_BATCH: String get() = "auto_progression_undo_batch"
+
     /** Hides the note without undoing the step (ROADMAP N299). */
     val AUTO_PROGRESSION_DISMISS: String get() = "auto_progression_dismiss"
 
