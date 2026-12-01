@@ -894,7 +894,7 @@ class ActiveWorkoutViewModelTest {
     @Test
     fun aProgramThatSaysAuto_writesTheStepWithoutAQuestion() = runTest(dispatcher) {
         // ROADMAP N299: the program's switch applies the step at *Done*, with no dialog, and keeps a
-        // write the banner can undo.
+        // write the note can undo.
         val repository = FakeWorkoutRepository()
         val templates = answeredPlan()
         val progression = FakeProgressionRepository().apply { autoPrograms["t1"] = "p1" }
@@ -1135,7 +1135,7 @@ class ActiveWorkoutViewModelTest {
 
     @Test
     fun aSecondBatch_waitsBehindTheFirst_soBothCanBeUndone() = runTest(dispatcher) {
-        // B402: the banner is the only way to take a write back, so a second exercise's steps queue
+        // B402: the note is the only way to take a write back, so a second exercise's steps queue
         // behind the first one's instead of replacing them (which lost the first batch's undo).
         val repository = FakeWorkoutRepository()
         val templates = twoAnsweredPlans()
@@ -1239,7 +1239,7 @@ class ActiveWorkoutViewModelTest {
     @Test
     fun aPartialAutoBatch_showsTheStepThatLanded_beforeTheFailureIsSaid() = runTest(dispatcher) {
         // B472: two sets earned a load step, and the second write failed. The first write is already
-        // in the plan, so the offer it earned is gone; the banner is the only reader of its write id,
+        // in the plan, so the offer it earned is gone; the note is the only reader of its write id,
         // and the old code returned before showing it. The exercise stays open for the rest.
         val repository = FakeWorkoutRepository()
         val templates = twoSetAnsweredPlan()
@@ -1273,7 +1273,7 @@ class ActiveWorkoutViewModelTest {
     @Test
     fun aRefusedAutoUndo_attemptsTheRestOfTheBatch_andSaysTheFirstFailure() = runTest(dispatcher) {
         // B473: the reverse walk stopped at the first refusal, so an older step whose plan still
-        // matched was left applied while the banner — its only undo — advanced away.
+        // matched was left applied while the note — its only undo — advanced away.
         val repository = FakeWorkoutRepository()
         val templates = twoSetAnsweredPlan()
         val progression = FakeProgressionRepository().apply { autoPrograms["t1"] = "p1" }
@@ -1299,7 +1299,7 @@ class ActiveWorkoutViewModelTest {
         settle()
 
         assertEquals("newest first, and the older step is still attempted", listOf("w-2", "w-1"), progression.undone)
-        assertNull("the batch is answered, so the banner goes", viewModel.autoStep.value)
+        assertNull("the batch is answered, so the note goes", viewModel.autoStep.value)
         assertTrue("the first refusal is said", viewModel.uiState.value.error is DataError.Storage)
     }
 
@@ -1347,7 +1347,7 @@ class ActiveWorkoutViewModelTest {
 
         assertEquals("one undo of the visible batch", listOf("w-1"), progression.undone)
         assertEquals(
-            "the next batch is still what the banner shows",
+            "the next batch is still what the note shows",
             "w-2",
             viewModel.autoStep.value?.steps?.single()?.writeId,
         )

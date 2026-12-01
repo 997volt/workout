@@ -381,7 +381,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     val pendingProgression: StateFlow<PendingProgression?> = _pendingProgression.asStateFlow()
 
     /**
-     * The steps auto progression just wrote, or null while there is nothing to read back (N299).
+     * The moment auto progression just produced, or null while there is nothing to read back (N299, N392).
      *
      * One moment is on screen at a time; the rest wait in [queuedAutoSteps] until the note is read or
      * undone, because the note is the only place those writes can be taken back (B402). Held until
@@ -1632,9 +1632,9 @@ class ActiveWorkoutViewModel @Inject constructor(
     /**
      * Finishes the workout, with the comment the prompt collected (ROADMAP N11).
      *
-     * A null or blank [note] writes nothing at all, so *Skip* and *Save* on an empty
-     * field are the same thing — there is no second representation of "no comment"
-     * to get out of step.
+     * A null or blank [note] writes nothing at all, so an empty *Save* and the
+     * dialog's own dismissal write the same thing — there is no second
+     * representation of "no comment" to get out of step.
      */
     fun onFinish(note: String? = null) {
         viewModelScope.launch {

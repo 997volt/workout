@@ -265,7 +265,7 @@ fun ActiveWorkoutScreen(
     onDeloadRecovery: (RecoveryNotice) -> Unit = {},
     onReplaceRecovery: (RecoveryNotice) -> Unit = {},
     personalRecord: PersonalRecordMoment? = null,
-    /** The steps auto progression just wrote, or null when there is nothing to read back (N299). */
+    /** The auto-progression moment to read back, or null when there is nothing (N299, N392). */
     autoStep: AutoProgressionMoment? = null,
     onUndoAutoStep: () -> Unit = {},
     onDismissAutoStep: () -> Unit = {},

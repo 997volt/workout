@@ -24,7 +24,7 @@ import com.example.androidapp.domain.model.Level
  * One level, stated between a −/+ pair (ROADMAP N381, N8, N62, N63).
  *
  * The 1–10 stepper's shape over the four levels: one value on screen, stepped one level at a time,
- * with the ends disabled so the scale cannot be left by holding a button down. The four ratings share
+ * with the ends disabled so the scale cannot be left by holding a button down. The three ratings share
  * it for the same reason the chips it replaces were shared — the interaction is one, only the words
  * around it differ.
  *
