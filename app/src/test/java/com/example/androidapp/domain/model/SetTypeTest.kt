@@ -15,16 +15,27 @@ import org.junit.Test
 class SetTypeTest {
 
     @Test
-    fun onlyDropAndCluster_areRungs() {
+    fun dropClusterAndPartial_areRungs() {
         // A rung hangs off the set before it. Everything else is a set of its own, including the
         // warm-up, which has its own rule rather than this one (N79).
         assertTrue(SetType.DROP.isRung)
         assertTrue(SetType.CLUSTER.isRung)
+        assertTrue(SetType.PARTIAL.isRung)
         assertFalse(SetType.NORMAL.isRung)
         assertFalse(SetType.WARMUP.isRung)
         assertFalse(SetType.TOP_SET.isRung)
         assertFalse(SetType.FAILURE.isRung)
         assertFalse(SetType.FAILED_ATTEMPT.isRung)
+    }
+
+    @Test
+    fun onlyTheAnchorRepeaters_carryTheWholeLoad() {
+        // A cluster and a partial-reps set repeat the anchor; a drop takes the run's value off it. The
+        // distinction is read where the load is derived and where the plan asks for a value (N79).
+        assertTrue(SetType.CLUSTER.repeatsTheAnchorLoad)
+        assertTrue(SetType.PARTIAL.repeatsTheAnchorLoad)
+        assertFalse(SetType.DROP.repeatsTheAnchorLoad)
+        assertFalse(SetType.NORMAL.repeatsTheAnchorLoad)
     }
 
     @Test
@@ -34,6 +45,7 @@ class SetTypeTest {
         assertFalse(SetType.WARMUP.recordsEffort)
         assertFalse(SetType.DROP.recordsEffort)
         assertFalse(SetType.CLUSTER.recordsEffort)
+        assertFalse(SetType.PARTIAL.recordsEffort)
     }
 
     @Test
@@ -58,6 +70,7 @@ class SetTypeTest {
         // that produced no rep.
         assertThat(SetType.FAILURE.label).isEqualTo("To failure")
         assertThat(SetType.FAILED_ATTEMPT.label).isEqualTo("Failed attempt")
+        assertThat(SetType.PARTIAL.label).isEqualTo("Partial reps")
     }
 
     @Test

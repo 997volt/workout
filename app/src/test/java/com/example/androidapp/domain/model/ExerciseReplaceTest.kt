@@ -135,6 +135,19 @@ class ExerciseReplaceTest {
     }
 
     @Test
+    fun aKeptPartialRung_keepsItsRole() {
+        val old = listOf(
+            set("s0", 0),
+            set("s1", 1),
+            set("p1", 2, role = SetType.PARTIAL, weight = null, repsMin = null, repsMax = null),
+        )
+
+        val plan = replacementOf(old, listOf(seed(), seed()), empty = false)
+
+        assertThat(plan.sets.last().role).isEqualTo(SetType.PARTIAL)
+    }
+
+    @Test
     fun anUnkeptRung_isDroppedWithItsAnchor() {
         val old = listOf(
             set("s0", 0),

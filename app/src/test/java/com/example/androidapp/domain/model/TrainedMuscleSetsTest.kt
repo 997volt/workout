@@ -187,6 +187,7 @@ class TrainedMuscleSetsTest {
             SetType.TOP_SET.name,
             SetType.DROP.name,
             SetType.CLUSTER.name,
+            SetType.PARTIAL.name,
             SetType.FAILURE.name,
         )
         assertThat(roles).hasSize(SetType.entries.count { it.isWork })

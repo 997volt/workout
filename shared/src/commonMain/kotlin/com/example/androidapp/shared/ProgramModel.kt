@@ -180,7 +180,8 @@ enum class Weekday { MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY, SUN
  * **Every constant the app has, and nothing else** (B276). The list was the five roles a session can
  * log, so a program whose plan prescribed the sixth — a failure set, which the plan editor offers
  * wherever a rung is not the answer — could not be exported at all, and a document naming one was
- * refused as corrupt by both hosts.
+ * refused as corrupt by both hosts. The partial-reps set is the seventh, and the same rule applies: it
+ * is here because a plan can prescribe it.
  */
 @Serializable
 enum class ProgramSetRole {
@@ -189,11 +190,12 @@ enum class ProgramSetRole {
     TOP_SET,
     DROP,
     CLUSTER,
+    PARTIAL,
     FAILURE,
     ;
 
     /** A rung of the group above it, never judged or loaded on its own (N79). */
-    val isRung: Boolean get() = this == DROP || this == CLUSTER
+    val isRung: Boolean get() = this == DROP || this == CLUSTER || this == PARTIAL
 }
 
 const val ROW_KIND_MOVEMENT: String = "MOVEMENT"

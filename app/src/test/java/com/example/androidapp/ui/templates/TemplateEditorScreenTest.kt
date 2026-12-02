@@ -1210,6 +1210,7 @@ class TemplateEditorScreenTest {
 
         composeTestRule.onNodeWithTag(TestTags.templateSetRole(SetType.DROP.name)).assertDoesNotExist()
         composeTestRule.onNodeWithTag(TestTags.templateSetRole(SetType.CLUSTER.name)).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.templateSetRole(SetType.PARTIAL.name)).assertDoesNotExist()
         composeTestRule.onNodeWithTag(TestTags.templateSetRole(SetType.NORMAL.name)).assertExists()
     }
 
@@ -1223,6 +1224,22 @@ class TemplateEditorScreenTest {
         addSet()
         composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_ROLE).performClick()
         composeTestRule.onNodeWithTag(TestTags.templateSetRole(SetType.CLUSTER.name)).performClick()
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_WEIGHT).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MIN).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_DROP_VALUE).assertDoesNotExist()
+    }
+
+    @Test
+    fun aPartialRepsRung_asksForNeitherAWeight_norReps() {
+        // The third rung has the same shape: the working set's load and the session's own partial count,
+        // so the plan names neither (N79).
+        setScreen(state = rampedExercise(stepGrams = null))
+        openBlock("te1")
+
+        addSet()
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_ROLE).performClick()
+        composeTestRule.onNodeWithTag(TestTags.templateSetRole(SetType.PARTIAL.name)).performClick()
 
         composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_WEIGHT).assertDoesNotExist()
         composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MIN).assertDoesNotExist()

@@ -38,11 +38,12 @@ class SetNumberTest {
             SetType.NORMAL,
             SetType.DROP,
             SetType.CLUSTER,
+            SetType.PARTIAL,
             SetType.TOP_SET,
             SetType.FAILURE,
         ).setNumbers { it }
 
-        assertThat(numbers).containsExactly(1, 2, 3, 4, 5, 6, 7).inOrder()
+        assertThat(numbers).containsExactly(1, 2, 3, 4, 5, 6, 7, 8).inOrder()
     }
 
     @Test

@@ -74,6 +74,28 @@ class ProgramDocumentCodecTest {
     }
 
     @Test
+    fun aPartialRepsSet_survivesTheFormat() {
+        // B276's rule: the shared role list carries every role the app can plan. The partial set is the
+        // seventh, and its rung shape is the same one a cluster has.
+        val document = document().copy(
+            templateSets = listOf(
+                templateSet().copy(role = SetType.NORMAL),
+                templateSet().copy(
+                    id = "ts-2",
+                    setIndex = 1,
+                    role = SetType.PARTIAL,
+                    targetWeightGrams = null,
+                    targetRepsMax = null,
+                ),
+            ),
+        )
+
+        val decoded = ProgramDocumentCodec.decode(ProgramDocumentCodec.encode(document))
+
+        assertThat(decoded.templateSets.last().role).isEqualTo(SetType.PARTIAL)
+    }
+
+    @Test
     fun aPlannedFailure_survivesTheFormat() {
         // B276: the shared role enum listed five of the app's six, so exporting a program whose plan
         // held a failure set threw and was reported as a generic storage failure, while a document

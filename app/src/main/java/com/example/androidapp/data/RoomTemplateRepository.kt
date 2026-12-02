@@ -942,7 +942,7 @@ class RoomTemplateRepository @Inject constructor(
             run == null ->
                 "A ${set.role.label.lowercase()} set hangs off the set above it, and there is none."
 
-            set.role == SetType.CLUSTER -> null
+            set.role.repeatsTheAnchorLoad -> null
 
             // The value belongs to the *run*, and the run writes it once: a later rung inherits it, so
             // carrying one of its own would be a number nothing reads (ROADMAP N79).

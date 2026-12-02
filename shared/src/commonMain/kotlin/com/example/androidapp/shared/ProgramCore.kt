@@ -21,5 +21,9 @@ package com.example.androidapp.shared
  * as one repeating week — a wrong schedule rather than a dropped field, which is exactly what this
  * ceiling exists to refuse. A v7 document still means a single week that repeats, so the floor stays
  * at 4.
+ *
+ * **9 is the partial-reps set.** A plan can now name a role a v8 build has no constant for, which is the
+ * ceiling's own case (N185): the set would either be refused as corrupt or read with a meaning it did not
+ * have. A v8 document has no partial set, so the floor stays at 4.
  */
-const val PROGRAM_FORMAT_VERSION: Int = 8
+const val PROGRAM_FORMAT_VERSION: Int = 9

@@ -533,6 +533,22 @@ class ProgressionOfferTest {
     }
 
     @Test
+    fun aPrescribedPartialRung_isNeverJudgedEither() {
+        // A partial-reps set is a rung: the working set above it earns or misses the group's step, and
+        // the partial's reps are volume rather than a target (N79).
+        val rung = progressionPromptFor(
+            planned = listOf(
+                planSet(id = "ts-0", index = 0),
+                planSet(id = "ts-1", index = 1, role = SetType.PARTIAL),
+            ),
+            performed = listOf(done(reps = 5), done(reps = 3, role = SetType.PARTIAL)),
+        ).sets[1]
+
+        assertThat(rung.offer).isNull()
+        assertThat(rung.miss).isEqualTo(ProgressionMiss.RUNG_OF_A_GROUP)
+    }
+
+    @Test
     fun aReasonEverySetShares_isOneStatement() {
         // N226: a plan with no target RPE misses every set for the same reason, and that sentence was printed
         // once per row. The prompt now names the reason once, with the set whose numbers state it.

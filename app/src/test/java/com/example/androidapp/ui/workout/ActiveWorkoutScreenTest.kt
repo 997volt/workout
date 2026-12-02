@@ -1510,6 +1510,8 @@ class ActiveWorkoutScreenTest {
             .assertDoesNotExist()
         composeTestRule.onNodeWithTag(TestTags.exercisePendingRole("se1", SetType.CLUSTER.name))
             .assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.exercisePendingRole("se1", SetType.PARTIAL.name))
+            .assertDoesNotExist()
         composeTestRule.onNodeWithTag(TestTags.exercisePendingRole("se1", SetType.NORMAL.name))
             .assertExists()
     }
@@ -1525,6 +1527,8 @@ class ActiveWorkoutScreenTest {
         composeTestRule.onNodeWithTag(TestTags.exercisePendingRole("se1", SetType.DROP.name))
             .assertExists()
         composeTestRule.onNodeWithTag(TestTags.exercisePendingRole("se1", SetType.CLUSTER.name))
+            .assertExists()
+        composeTestRule.onNodeWithTag(TestTags.exercisePendingRole("se1", SetType.PARTIAL.name))
             .assertExists()
     }
 

@@ -265,19 +265,43 @@ class BackupCodecTest {
     }
 
     @Test
-    fun theCeilingIsEleven_forTheLevels_andAV8FileStillReads() {
+    fun theCeilingIsTwelve_forThePartialSet_andAV8FileStillReads() {
         // B326 moved the ceiling to 8 for a plan's hold; N292 moved it to 9 because a program's day can
         // name a phase week; N329 moved it to 10 because a failed attempt is a role name a v9 build cannot
-        // decode; N381 moves it to 11 because the ratings became four named levels, and a v10 build would
-        // read a current file's ratings as none at all. The gate must refuse it by version instead. The
-        // fixed value makes the next move deliberate; a v8 file has none of those and reads as it did.
-        assertEquals(11, BackupCodec.CURRENT_SCHEMA_VERSION)
+        // decode; N381 moved it to 11 because the ratings became four named levels; the partial-reps set
+        // moves it to 12 for N329's reason. The gate must refuse it by version instead. The fixed value
+        // makes the next move deliberate; a v8 file has none of those and reads as it did.
+        assertEquals(12, BackupCodec.CURRENT_SCHEMA_VERSION)
 
         val fromBeforeThePhaseWeek = sample.copy(schemaVersion = 8)
 
         val decoded = BackupCodec.decode(BackupCodec.encode(fromBeforeThePhaseWeek))
 
         assertEquals(8, decoded.schemaVersion)
+    }
+
+    @Test
+    fun aPartialRepsSet_keepsItsRoleThroughTheFile() {
+        // The new role is a name in the same column, so the codec carries it without a second field;
+        // the ceiling above is what tells an older build the file is newer instead of corrupt.
+        val withPartial = sample.copy(
+            templateSets = sample.templateSets + TemplateSetDto(
+                id = "ts2",
+                templateExerciseId = "te1",
+                setIndex = 1,
+                role = SetType.PARTIAL,
+                createdAt = 30L,
+                updatedAt = 30L,
+                deletedAt = null,
+            ),
+        )
+
+        val decoded = BackupCodec.decode(BackupCodec.encode(withPartial))
+
+        assertEquals(
+            SetType.PARTIAL,
+            decoded.templateSets.single { it.id == "ts2" }.role,
+        )
     }
 
     @Test

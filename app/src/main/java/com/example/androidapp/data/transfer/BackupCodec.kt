@@ -83,8 +83,14 @@ object BackupCodec {
      * lifter's soreness, joint pain and muscle feel. The gate runs before the decoder, so it names the
      * version instead. The floor does not move: a v10 file states a 1–10 score, which this build maps
      * through [com.example.androidapp.domain.model.levelFromTenPointScore].
+     *
+     * **A partial-reps set moves it to 12 and leaves the floor at 5** (no roadmap id). A set can now carry
+     * the role `PARTIAL`, a name a v11 build has never heard. Its decoder would throw on that name and
+     * report a valid file as corrupt, which is N329's case again; the gate runs before the decoder so the
+     * file is refused by version instead. The floor does not move: a v11 file has no partial set, so this
+     * build reads every older backup.
      */
-    const val CURRENT_SCHEMA_VERSION = 11
+    const val CURRENT_SCHEMA_VERSION = 12
 
     /** The oldest file this build reads: a shape whose meaning is still this one (ROADMAP N104, N185). */
     const val MINIMUM_SCHEMA_VERSION = 5

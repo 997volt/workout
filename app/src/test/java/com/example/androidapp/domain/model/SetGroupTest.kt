@@ -71,6 +71,31 @@ class SetGroupTest {
     }
 
     @Test
+    fun aPartialRung_repeatsTheAnchorExactly_too() {
+        // N79's third rung: the partials after the working set are that set's own load, so the
+        // assisted case passes through exactly as a cluster's does.
+        val assisted = Load(0L, 20_000L)
+
+        assertEquals(assisted, rungLoad(assisted, SetType.PARTIAL, RungRun(0, 1, null)))
+        assertEquals(Load(100_000L, 0L), rungLoad(Load(100_000L, 0L), SetType.PARTIAL, RungRun(0, 1, null)))
+    }
+
+    @Test
+    fun aPartialRung_followsTheAnchorWhenItProgresses() {
+        // The point of deriving the load: the working set's step moves the partial with it, with no
+        // second number to keep in step.
+        val before = listOf(
+            set(0, weightGrams = 100_000L),
+            set(1, role = SetType.PARTIAL, weightGrams = null),
+        )
+        assertEquals(100_000L, before.rungWeightAt(1))
+
+        val after = listOf(before[0].copy(targetWeightGrams = 102_500L), before[1])
+
+        assertEquals(102_500L, after.rungWeightAt(1))
+    }
+
+    @Test
     fun aRunWithNoValue_derivesNothing() {
         // A cluster run names no value, and a drop run written before N79 names none either.
         assertNull(rungLoad(Load(100_000L, 0L), SetType.DROP, RungRun(0, 1, null)))

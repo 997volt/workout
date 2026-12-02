@@ -34,10 +34,10 @@ fun SetRoleSelector(
     /**
      * Which roles may be chosen at this place in the plan or the session (ROADMAP N79, B64).
      *
-     * A rung hangs off the set above it, so a control that offers **Drop** or **Cluster** where there is
-     * nothing to hang off invites a tap the write boundary then refuses. The caller knows the position
-     * and answers this; the default offers every role, which is what a picker with no position to speak
-     * of — a preview, a component test — wants.
+     * A rung hangs off the set above it, so a control that offers **Drop**, **Cluster** or **Partial
+     * reps** where there is nothing to hang off invites a tap the write boundary then refuses. The
+     * caller knows the position and answers this; the default offers every role, which is what a
+     * picker with no position to speak of — a preview, a component test — wants.
      *
      * The armed [role] stays listed whether or not it is offered, so the control always shows what the
      * set currently is: a plan's next prescribed set can be a rung this position cannot take, and a menu

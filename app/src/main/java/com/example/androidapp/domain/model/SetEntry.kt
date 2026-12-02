@@ -112,6 +112,17 @@ enum class SetType(val label: String) {
      * touched no row already on disk.
      */
     CLUSTER("Cluster"),
+
+    /**
+     * The reps squeezed out after the working set, at that set's own load (ROADMAP N79).
+     *
+     * A third kind of rung and the same shape as [CLUSTER]: it carries no target of its own, its whole load
+     * is the anchor's, and it moves when the anchor moves. The difference is what the set is for — a cluster
+     * repeats the anchor as written, a partial-reps set is the extra reps after it — and the session is
+     * where its count is stated. It is work that is neither judged nor recorded: volume counts it, the
+     * progression rule never does (N79, N237).
+     */
+    PARTIAL("Partial reps"),
     FAILURE("To failure"),
 
     /**
@@ -130,9 +141,19 @@ enum class SetType(val label: String) {
      * Whether this role is a member of a group rather than a set of its own (ROADMAP N79).
      *
      * A rung hangs off the set before it: it carries no target of its own, the group is judged on its
-     * first set, and (for a drop) its weight is derived rather than written down.
+     * first set, and its weight is derived rather than written down — a value off the anchor for a drop,
+     * the anchor's whole load for a cluster or a partial-reps set.
      */
-    val isRung: Boolean get() = this == DROP || this == CLUSTER
+    val isRung: Boolean get() = this == DROP || this == CLUSTER || this == PARTIAL
+
+    /**
+     * Whether this rung repeats the anchor's whole load rather than taking a value off it (N79).
+     *
+     * A cluster and a partial-reps set are the same load as the working set above; a drop is that load
+     * less the run's value. Read where a rung's load is derived and where the write boundary asks whether
+     * it needs a value, so the two questions cannot drift.
+     */
+    val repeatsTheAnchorLoad: Boolean get() = this == CLUSTER || this == PARTIAL
 
     /**
      * Whether this role stands as a performance of its own: rated, and able to be a record (N67, N79).

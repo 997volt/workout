@@ -5,8 +5,8 @@ import com.example.androidapp.domain.Load
 /**
  * Where a rung sits in its group (ROADMAP N79).
  *
- * A *rung* is a drop or cluster set, and it hangs off the set above it. The plan stores no link
- * between the two, so the run is read from what is already there: it is **contiguous**, its members
+ * A *rung* is a drop, cluster or partial-reps set, and it hangs off the set above it. The plan stores no
+ * link between the two, so the run is read from what is already there: it is **contiguous**, its members
  * share a role, and its anchor is the nearest set above it that stands on its own. That is why this
  * is a lookup rather than a column.
  */
@@ -20,7 +20,8 @@ data class RungRun(
      *
      * Held by the run's **first rung** and inherited by the rest, so a later rung carrying null is
      * still part of the run and takes the same value. Null on the first rung means the run names no
-     * value, which is how a cluster run reads — and how a drop run written before N79 reads.
+     * value, which is how a cluster or partial-reps run reads — and how a drop run written before N79
+     * reads.
      */
     val dropValueGrams: Long?,
 )
@@ -70,18 +71,18 @@ private fun List<TemplateSet>.runStart(index: Int, role: SetType): Int {
 /**
  * The load one rung carries, given what its anchor loaded (ROADMAP N79).
  *
- * A cluster rung repeats the anchor's load **exactly**, assistance included — it is the same load, so
- * there is nothing to guard. A drop rung is the anchor's added weight less the run's value per rung,
- * which means it only exists where the anchor *has* added weight: `null` comes back for an assisted or
- * bodyweight anchor (there is no 20 kg to take off), for a run that names no value, and for a rung
- * whose ladder has run out. Null is the safe answer rather than a guess — the caller falls back to
+ * A cluster or partial-reps rung repeats the anchor's load **exactly**, assistance included — it is the
+ * same load, so there is nothing to guard. A drop rung is the anchor's added weight less the run's value
+ * per rung, which means it only exists where the anchor *has* added weight: `null` comes back for an
+ * assisted or bodyweight anchor (there is no 20 kg to take off), for a run that names no value, and for a
+ * rung whose ladder has run out. Null is the safe answer rather than a guess — the caller falls back to
  * whatever the set itself carries, so a legacy row or an imported file reads rather than becomes an
  * assisted set with a negative weight.
  */
 fun rungLoad(anchor: Load, role: SetType, run: RungRun): Load? = when {
     !role.isRung -> null
 
-    role == SetType.CLUSTER -> anchor
+    role.repeatsTheAnchorLoad -> anchor
 
     else -> {
         val added = anchor.weightGrams.takeIf { it > 0L && anchor.assistanceGrams == 0L } ?: return null

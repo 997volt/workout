@@ -72,6 +72,19 @@ class ExerciseTrendPointTest {
     }
 
     @Test
+    fun aPartialSet_countsAsAWorkingSetToo() {
+        // The partials after a working set are extra reps at its load, so volume and reps count them;
+        // the progression rule is the one that does not (N79, N237).
+        val points = rows(
+            row(weight = 100_000L, reps = 5),
+            row(weight = 100_000L, reps = 3, type = SetType.PARTIAL),
+        ).toExerciseTrendPoints()
+
+        assertEquals(8, points.single().totalReps)
+        assertEquals(800_000L, points.single().volumeGrams)
+    }
+
+    @Test
     fun aBodyweightSet_isTheLoadItWasPerformedAt() {
         // B256: the trend's volume, heaviest set and estimate all read `loadGrams` now (N219). None of them
         // was ever exercised with a bodyweight row, so a regression to the added weight alone was invisible.

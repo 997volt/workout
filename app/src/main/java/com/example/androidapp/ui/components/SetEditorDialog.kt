@@ -66,11 +66,12 @@ fun SetEditorDialog(
     /**
      * Which roles this position can take, answered by the caller that holds the exercise's rows (N145).
      *
-     * The dialog used to offer every role everywhere, so Drop and Cluster were one tap away at the first set
-     * of an exercise or under a warm-up — and the write boundary refused the save *after* the dialog had
-     * closed, leaving the refusal to be read in the workout screen's header. The question is
-     * `refusalForLoggingAs`'s, and the caller is the layer that already asks it before offering a role on the
-     * log path; the default offers everything for the previews and tests that have no position to speak of.
+     * The dialog used to offer every role everywhere, so a rung (Drop, Cluster, Partial reps) was one
+     * tap away at the first set of an exercise or under a warm-up — and the write boundary refused the
+     * save *after* the dialog had closed, leaving the refusal to be read in the workout screen's header.
+     * The question is `refusalForLoggingAs`'s, and the caller is the layer that already asks it before
+     * offering a role on the log path; the default offers everything for the previews and tests that
+     * have no position to speak of.
      */
     offers: (SetType) -> Boolean = { true },
     /** Identifies the set so a rotation restores this dialog's draft, not another opening's (B349). */

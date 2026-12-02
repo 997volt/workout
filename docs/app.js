@@ -95,11 +95,12 @@
     TOP_SET: 'Top set',
     FAILURE: 'To failure',
     DROP: 'Drop (cannot import)',
-    CLUSTER: 'Cluster (cannot import)'
+    CLUSTER: 'Cluster (cannot import)',
+    PARTIAL: 'Partial reps'
   };
   var EXPORTABLE_ROLES = ['NORMAL', 'WARMUP', 'TOP_SET', 'FAILURE'];
-  var REFUSED_ROLES = ['DROP', 'CLUSTER'];
-  var ROLE_NAMES = ['NORMAL', 'WARMUP', 'TOP_SET', 'FAILURE', 'DROP', 'CLUSTER'];
+  var REFUSED_ROLES = ['DROP', 'CLUSTER', 'PARTIAL'];
+  var ROLE_NAMES = ['NORMAL', 'WARMUP', 'TOP_SET', 'FAILURE', 'DROP', 'CLUSTER', 'PARTIAL'];
 
   var MONTH_NAMES = [
     'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -566,7 +567,8 @@
       'top': 'TOP_SET', 'top set': 'TOP_SET', 'topset': 'TOP_SET', '1rm': 'TOP_SET', '1 rm': 'TOP_SET',
       'failure': 'FAILURE', 'f': 'FAILURE', 'amrap': 'FAILURE',
       'drop': 'DROP', 'drop set': 'DROP', 'dropset': 'DROP',
-      'cluster': 'CLUSTER', 'cluster set': 'CLUSTER', 'clusterset': 'CLUSTER'
+      'cluster': 'CLUSTER', 'cluster set': 'CLUSTER', 'clusterset': 'CLUSTER',
+      'partial': 'PARTIAL', 'partial rep': 'PARTIAL', 'partial reps': 'PARTIAL', 'partials': 'PARTIAL'
     };
     if (has(table, key)) {
       var role = table[key];
@@ -5808,7 +5810,8 @@
       : role === 'TOP_SET' ? 'T '
         : role === 'FAILURE' ? 'F '
           : role === 'DROP' ? 'D '
-            : role === 'CLUSTER' ? 'C ' : '';
+            : role === 'CLUSTER' ? 'C '
+              : role === 'PARTIAL' ? 'P ' : '';
     var reps = typeof set.reps === 'number' ? set.reps : '?';
     var weight;
     if (typeof set.weightGrams === 'number' && set.weightGrams === 0 &&
@@ -6737,7 +6740,7 @@
   var EDITOR_WEEKDAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
   /* Every role the app's own plan editor offers (B276). This list was five of six, so the page could
    * not author a failure set — and a document the app exported with one did not validate here. */
-  var EDITOR_ROLES = ['NORMAL', 'WARMUP', 'TOP_SET', 'DROP', 'CLUSTER', 'FAILURE'];
+  var EDITOR_ROLES = ['NORMAL', 'WARMUP', 'TOP_SET', 'DROP', 'CLUSTER', 'PARTIAL', 'FAILURE'];
   var EDITOR_DRAFT_KIND = 'workout-program-draft';
   var editorIdCounter = 0;
 
@@ -6839,7 +6842,7 @@
   }
 
   function editorRung(role) {
-    return role === 'DROP' || role === 'CLUSTER';
+    return role === 'DROP' || role === 'CLUSTER' || role === 'PARTIAL';
   }
 
   function editorNextPosition(rows) {

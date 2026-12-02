@@ -7,6 +7,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+/** The format this build writes after the partial-reps set joined the role list (N185's ceiling). */
+private const val FORMAT_WITH_PARTIAL = 9
+
 /**
  * The program-edit core's own tests (ROADMAP N170).
  *
@@ -140,6 +143,56 @@ class ProgramCoreTest {
         )
 
         assertEquals(listOf(ProblemCode.RUNG_UNDER_WARMUP), validate(document).map { it.code })
+    }
+
+    @Test
+    fun validation_accepts_a_partial_reps_rung() {
+        // The third rung is rung-shaped: no targets of its own, an anchor above it (N79).
+        val document = baseDocument(
+            templateSets = listOf(
+                setRow("set_a", "te_a", 0),
+                setRow("set_partial", "te_a", 1, role = ProgramSetRole.PARTIAL),
+            ),
+        )
+
+        assertEquals(emptyList<ProblemCode>(), validate(document).map { it.code })
+    }
+
+    @Test
+    fun validation_refuses_targets_on_a_partial_reps_rung() {
+        // A rung's load and reps are the anchor's, so a partial set that names its own is refused like
+        // any other rung (N79).
+        val document = baseDocument(
+            templateSets = listOf(
+                setRow("set_a", "te_a", 0),
+                setRow("set_partial", "te_a", 1, role = ProgramSetRole.PARTIAL).copy(targetRepsMin = 2),
+            ),
+        )
+
+        assertEquals(listOf(ProblemCode.RUNG_CARRIES_TARGETS), validate(document).map { it.code })
+    }
+
+    @Test
+    fun a_partial_reps_rung_survives_the_document() {
+        val document = baseDocument(
+            templateSets = listOf(
+                setRow("set_a", "te_a", 0),
+                setRow("set_partial", "te_a", 1, role = ProgramSetRole.PARTIAL),
+            ),
+        )
+
+        val decoded = ProgramDocumentCodec.decode(ProgramDocumentCodec.encode(document))
+
+        assertEquals(
+            ProgramSetRole.PARTIAL,
+            decoded.templateSets.single { it.id == "set_partial" }.role,
+        )
+    }
+
+    @Test
+    fun the_program_format_ceiling_covers_the_partial_role() {
+        // A v8 build has no constant for it, which is exactly what the ceiling refuses (N185).
+        assertEquals(FORMAT_WITH_PARTIAL, PROGRAM_FORMAT_VERSION)
     }
 
     @Test

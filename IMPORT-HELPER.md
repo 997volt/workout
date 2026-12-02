@@ -243,9 +243,9 @@ A row's `type` normalises to the roles the app stores, matched case-insensitivel
 | `N`, `work`, `working`, `normal`, blank | `NORMAL` |
 | `top`, `top set`, `1rm` | `TOP_SET` |
 | `failure`, `F`, `AMRAP` | `FAILURE` |
-| `drop`, `cluster` | **refused** |
+| `drop`, `cluster`, `partial`, `partial reps` | **refused** |
 
-`DROP` and `CLUSTER` are refused because they are rungs: their load is derived from the set above them
+`DROP`, `CLUSTER` and `PARTIAL` are refused because they are rungs: their load is derived from the set above them
 ([`SetType`](app/src/main/java/com/example/androidapp/domain/model/SetEntry.kt)), so a spreadsheet number
 for one would be read as a load the app then ignores or contradicts.
 
@@ -339,7 +339,7 @@ corrected, which is the opposite of what the merge needs.
 date; a set with no `reps` or no `weight`; `reps` below 1; a negative weight; `rpe` outside 1–10; an
 offset that is not whole minutes within ±840; an exercise with no sets; an unmatched exercise name with no mapping and no *create new* choice; a duplicate
 id; a non-null `deletedAt`; a missing `finishedAt`; a reference that does not resolve; a mixed unit inside
-one group; a `drop` or `cluster` role.
+one group; a `drop`, `cluster` or `partial reps` role.
 
 **Warns and exports anyway.** A weight between 1 and 999 grams on an exercise that is not bodyweight — the
 kilogram-versus-gram mistake, and the single most valuable check here; a date in the future or before 1970;

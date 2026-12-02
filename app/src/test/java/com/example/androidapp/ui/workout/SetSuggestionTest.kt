@@ -529,6 +529,29 @@ class SetSuggestionTest {
     }
 
     @Test
+    fun aPartialRepsRung_repeatsTheAnchorsLoad_too() {
+        val sets = TemplateExercise(
+            id = "te1",
+            templateId = "t1",
+            exerciseId = "back-squat",
+            position = 0,
+            exerciseName = "Back Squat",
+            primaryMuscle = MuscleGroup.QUADS,
+            equipment = Equipment.BARBELL,
+            sets = listOf(
+                TemplateSet(id = "ts1", templateExerciseId = "te1", setIndex = 0, targetWeightGrams = 100_000L),
+                TemplateSet(id = "ts2", templateExerciseId = "te1", setIndex = 1, role = SetType.PARTIAL),
+            ),
+        )
+
+        val planned = plannedTargetFor(sets, nextIndex = 1, anchorLoad = Load(100_000L, 0L))
+
+        assertEquals(100_000L, planned?.weightGrams)
+        assertNull("and no reps of its own: the session states the partials", planned?.reps)
+        assertEquals(SetType.PARTIAL, planned?.role)
+    }
+
+    @Test
     fun aPlanNumberedFromOne_isReadByPlace_notByItsStoredIndex() {
         // B257: the import helper numbered a program table's rows from one, and the lookup matched the
         // stored number against the count of logged sets — so the first set found nothing at all and

@@ -118,12 +118,17 @@ the rule; that one argues it.
 - **One role vocabulary for planned and performed sets.** `SetType` gained `TOP_SET`
   rather than a parallel plan enum, so one idea keeps one name; storing enums by name meant
   no row changed.
-- **A drop or a cluster is a group, and its rungs carry no targets of their own** (N79). The two roles
-  are one shape — a contiguous run hanging off a working set, the run's **anchor**, found by adjacency
-  rather than by a column — and they differ in the load: a cluster rung repeats the anchor's, a drop
-  rung is the anchor's less the run's value, once per rung. The plan therefore stores the **value** once,
-  on the run's first rung, so a weight per rung — rejected — cannot drift from the anchor, and a rung
-  names no reps because the group's target is the anchor's. Deleting an anchor takes its rungs with it, and
+- **A drop, a cluster or a partial-reps set is a group, and its rungs carry no targets of their own** (N79).
+  The three roles are one shape — a contiguous run hanging off a working set, the run's **anchor**, found by
+  adjacency rather than by a column — and they differ in the load: a cluster or partial-reps rung repeats
+  the anchor's, a drop rung is the anchor's less the run's value, once per rung. The plan therefore stores
+  the **value** once, on the run's first rung, so a weight per rung — rejected — cannot drift from the
+  anchor, and a rung names no reps because the group's target is the anchor's. A **partial-reps set** is
+  the reps squeezed out after the working set: the same no-target rung as a cluster, so the session logs
+  its count and the plan names none, it counts towards volume and reps, and it is never judged, rated or
+  recorded. Rejected: giving the partial set a rep target of its own — a rung's numbers are the anchor's,
+  and a prescribed partial count would be a target the working set does not carry. Deleting an anchor
+  takes its rungs with it, and
   **the first rung does too** (B152): it is the row the run's value is stored on, so removing it alone
   stranded the survivors with nothing to derive from and no way to put the ladder back — re-typing the value
   made the survivor rung 1 and re-valued the plan. **Only that contiguous run goes** (B339): a plan may hold a
