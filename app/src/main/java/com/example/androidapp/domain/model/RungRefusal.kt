@@ -17,7 +17,7 @@ internal enum class RungRefusal {
     /** The set above is a failed attempt: it is not work, so it cannot anchor a run (N329, N346). */
     FailedAttemptAbove,
 
-    /** The set above is a rung of the other kind, and a run's anchor has to stand on its own. */
+    /** The set above is another kind of rung, and a run's anchor has to stand on its own. */
     ARungAbove,
 
     ;

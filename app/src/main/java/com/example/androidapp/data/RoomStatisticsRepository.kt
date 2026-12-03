@@ -71,8 +71,8 @@ class RoomStatisticsRepository @Inject constructor(
     override suspend fun countRecordsIn(from: Instant, to: Instant): DataResult<Int> = dataResultOf {
         // **The roles come from the rule, not from the query** (B155): `SetType.recordsEffort` is the one place
         // that says what may be a record, and the live announce, `PersonalRecords` and the editors all read it.
-        // The SQL naming `'WARMUP'` alone was a second copy that had drifted, so a drop or cluster rung was
-        // counted as a record the lifter was never told about.
+        // The SQL naming `'WARMUP'` alone was a second copy that had drifted, so a rung — a drop or
+        // cluster then — was counted as a record the lifter was never told about.
         dao.countRecordsIn(
             from = from.toEpochMilli(),
             to = to.toEpochMilli(),

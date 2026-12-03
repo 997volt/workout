@@ -39,8 +39,8 @@ interface StatisticsDao {
      * backup file can produce one, since every write path clamps.
      *
      * **The roles whose effort counts come from the caller, not from a literal here** (B155). This predicate
-     * named `'WARMUP'` alone, so a DROP or CLUSTER rung — which the domain rule refuses
-     * (`SetType.recordsEffort`) and the live announce never mentions — was counted as a record the lifter was
+     * named `'WARMUP'` alone, so a rung (a DROP or CLUSTER then), which the domain rule refuses
+     * (`SetType.recordsEffort`) and the live announce never mentions, was counted as a record the lifter was
      * never told about, and, on the other side of the `NOT EXISTS`, blocked a later honest set from a count
      * that would have been announced. A rung's stored weight really is positive (it is the anchor's load less
      * the run's value), so the query genuinely matched it. Passing

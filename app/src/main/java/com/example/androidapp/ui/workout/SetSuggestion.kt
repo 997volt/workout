@@ -317,7 +317,7 @@ internal fun List<SetRow>.canLogAs(role: SetType): Boolean = refusalForLoggingAs
  * Why this role cannot be logged here, or null when it can (N145).
  *
  * The rule is one sentence, but it is not one *fault*: the set above may be missing entirely, may be a warm-up,
- * may be a failed attempt (N329/N346), or may already be a rung of the other kind — and the boundary used to
+ * may be a failed attempt (N329/N346), or may already be another kind of rung — and the boundary used to
  * answer the first cases with "A drop set follows the set above it", which tells the lifter what a drop set is
  * rather than what is wrong with the place they tapped. They are told apart here so the boundary can say which
  * one it is.

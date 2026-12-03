@@ -168,10 +168,10 @@ enum class ProgressionMiss {
     /**
      * A rung of a group, which is never judged on its own (ROADMAP N79).
      *
-     * A drop or cluster set carries no target of its own: the load is derived from the set above it,
-     * the reps are the same set's own history, and the step the group earned belongs to that first
-     * set. Stated rather than left blank, because a lifter reading a row with nothing beside it would
-     * take it for a bug.
+     * A drop, cluster or partial-reps set carries no target of its own: the load is derived from the
+     * set above it, the reps are the same set's own history, and the step the group earned belongs to
+     * that first set. Stated rather than left blank, because a lifter reading a row with nothing beside
+     * it would take it for a bug.
      */
     RUNG_OF_A_GROUP,
 }

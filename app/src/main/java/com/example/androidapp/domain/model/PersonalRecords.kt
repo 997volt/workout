@@ -93,8 +93,8 @@ data class PersonalRecords(
          * Records from performed sets.
          *
          * Warm-ups are excluded, as they are everywhere else a target is measured (N17, N20,
-         * N22), and so are **rungs** — a drop or cluster set is work the group did, not a
-         * performance of its own (N79) — while a set with no added weight is not a record at any
+         * N22), and so are **rungs** — a drop, cluster or partial-reps set is work the group did, not
+         * a performance of its own (N79) — while a set with no added weight is not a record at any
          * rep count.
          */
         fun from(sets: List<PerformedSetSpec>): PersonalRecords = PersonalRecords(

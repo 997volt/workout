@@ -1376,8 +1376,8 @@ class ActiveWorkoutViewModel @Inject constructor(
                 // it waits until nothing else in the group is behind. Resting here would
                 // defeat the pairing the user just asked for.
                 // And the group's own rest waits for the run to close (N79): a rung has no rest of its
-                // own between it and the next, because the point of a drop or a cluster is that the
-                // sets follow each other.
+                // own between it and the next, because the point of a drop, cluster or partial-reps set
+                // is that the sets follow each other.
                 // A failed attempt is a performed row but not a plan place (N329, N365): counting it
                 // started a rest between an anchor and its drop.
                 val runContinues = row.sets.count { it.setType.occupiesAPlanPlace } in row.runContinuesAfter

@@ -418,9 +418,9 @@ class PlanVolumeFinder @Inject constructor(
     /**
      * Work the plan does not name, which is one thing a plan can be short of.
      *
-     * A rung is not one (B454): it is part of the group above it, so a second drop or cluster rung is
-     * extra work rather than an extra working set, and counting it here made the card promise a set the
-     * plan was not short of — and then append a `NORMAL` set at the rung's load.
+     * A rung is not one (B454): it is part of the group above it, so a second drop, cluster or
+     * partial-reps rung is extra work rather than an extra working set, and counting it here made the
+     * card promise a set the plan was not short of — and then append a `NORMAL` set at the rung's load.
      */
     private fun ProgressionPrompt.extraCount(): Int = sets.count { it.isExtraWorkingSet() }
 
