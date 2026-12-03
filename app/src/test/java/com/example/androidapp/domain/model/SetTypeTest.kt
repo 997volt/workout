@@ -39,6 +39,21 @@ class SetTypeTest {
     }
 
     @Test
+    fun onlyARoleThatCountsReps_canBeHeld() {
+        // N220: a held set states seconds and no reps, so the two roles whose meaning is a rep count
+        // cannot be logged there — a failed attempt records zero completed reps (N329), a partial-reps
+        // set is the extra reps after the working set (N79). A load rung is still a load.
+        assertFalse(SetType.FAILED_ATTEMPT.suitsAHold)
+        assertFalse(SetType.PARTIAL.suitsAHold)
+        assertTrue(SetType.NORMAL.suitsAHold)
+        assertTrue(SetType.WARMUP.suitsAHold)
+        assertTrue(SetType.TOP_SET.suitsAHold)
+        assertTrue(SetType.DROP.suitsAHold)
+        assertTrue(SetType.CLUSTER.suitsAHold)
+        assertTrue(SetType.FAILURE.suitsAHold)
+    }
+
+    @Test
     fun aWarmUpAndARung_recordNoEffort() {
         // The two exclusions have different reasons and the same answer: a warm-up is preparation,
         // a rung is work that is not rated on its own (N67, N79).

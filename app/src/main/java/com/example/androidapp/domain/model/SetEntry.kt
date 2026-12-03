@@ -156,6 +156,17 @@ enum class SetType(val label: String) {
     val repeatsTheAnchorLoad: Boolean get() = this == CLUSTER || this == PARTIAL
 
     /**
+     * Whether this role can be logged on a movement that records a **hold** rather than reps (N220, N329).
+     *
+     * A held set states seconds and no reps, so a role whose meaning is its rep count cannot be stated
+     * there: a failed attempt records zero completed reps by definition, and a partial-reps set is the
+     * extra reps after the working set. Every other role is a load or a place in the plan, which a hold
+     * can still have. The editors ask this before offering a role, and the write boundary asks it again
+     * of a row that states a hold, because a plan or a file can name one the picker would not.
+     */
+    val suitsAHold: Boolean get() = this != FAILED_ATTEMPT && this != PARTIAL
+
+    /**
      * Whether this role stands as a performance of its own: rated, and able to be a record (N67, N79).
      *
      * A warm-up does not, because it is preparation rather than work — an RPE beside it measures

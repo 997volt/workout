@@ -1533,6 +1533,25 @@ class ActiveWorkoutScreenTest {
     }
 
     @Test
+    fun aHeldMovement_cannotBeArmedWithARoleThatCountsReps() {
+        // N220 with N79/N329: a hold states seconds and no reps, so the picker withholds the two roles
+        // whose meaning is a rep count — the failed attempt and the partial-reps set. The load rungs
+        // stay offered: a hold can still carry a load, which is what those roles are about.
+        setScreen(state = state(isFinished = false, isTimed = true))
+
+        composeTestRule.onNodeWithTag(TestTags.exercisePendingRole("se1")).performScrollTo().performClick()
+
+        composeTestRule.onNodeWithTag(TestTags.exercisePendingRole("se1", SetType.FAILED_ATTEMPT.name))
+            .assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.exercisePendingRole("se1", SetType.PARTIAL.name))
+            .assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.exercisePendingRole("se1", SetType.DROP.name))
+            .assertExists()
+        composeTestRule.onNodeWithTag(TestTags.exercisePendingRole("se1", SetType.NORMAL.name))
+            .assertExists()
+    }
+
+    @Test
     fun theRole_isChosenInline_beforeTheWrite() {
         // N19's picker moved out of the dialog rather than away: the role is still one set's
         // decision, still made before the set is written, and still cleared by the write.

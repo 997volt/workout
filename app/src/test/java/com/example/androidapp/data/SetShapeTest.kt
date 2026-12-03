@@ -81,6 +81,19 @@ class SetShapeTest {
     }
 
     @Test
+    fun aPartialRepsSetThatStatesAHold_isRefused() {
+        // N79 with N220: the role is a rep count, and the boundary is the second place the rule is held
+        // because a plan or a file can name one the picker would not offer on a held movement.
+        val refused = runCatching {
+            heldShape(reps = 0, durationSeconds = 30, setType = SetType.PARTIAL)
+        }
+
+        assertThat(refused.exceptionOrNull()).isInstanceOf(InvalidInputException::class.java)
+        assertThat(refused.exceptionOrNull()).hasMessageThat()
+            .isEqualTo("A partial-reps set records reps, not a hold.")
+    }
+
+    @Test
     fun aBodyweightSet_carriesTheLoadTheHistoryAndTheTrendCount() {
         // The rule the review, the detail screen and the SQL share (N219): a bodyweight set's load is the
         // lifter plus what was added, less the machine, floored at zero.

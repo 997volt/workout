@@ -165,7 +165,9 @@ private fun SetEditingFields(
                     ),
                 )
             },
-            offers = { role -> offers(role) && (role != SetType.FAILED_ATTEMPT || !timed) },
+            // A held set states seconds and no reps, so a role stated in reps is not offered for one
+            // (N220, N329), on top of the position's own gate the callers pass in (N145).
+            offers = { role -> offers(role) && (role.suitsAHold || !timed) },
         )
         SetEntryNumbers(
             timed = timed,

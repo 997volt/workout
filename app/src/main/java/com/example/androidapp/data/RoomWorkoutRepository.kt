@@ -913,17 +913,25 @@ internal const val MAX_SET_SECONDS = 86_400
  * mistyped `4500` on a plank is a typo, not a forty-five-minute hold.
  *
  * File-level and internal so the rule can be tested without a database (B256): it is one decision, and the
- * cases that matter are the three refusals and the clamp that keeps a zero-rep set out of history.
+ * cases that matter are its refusals and the clamp that keeps a zero-rep set out of history.
  */
 internal fun heldShape(
     reps: Int,
     durationSeconds: Int?,
     setType: SetType = SetType.NORMAL,
 ): Pair<Int, Int?> = when {
+    // A role whose meaning is its rep count cannot state a hold (N79, N329), and each says why. The picker
+    // does not offer one on a held movement, but a plan or a file can name a role it would not, so the
+    // boundary asks the role's own question too.
+    !setType.suitsAHold && durationSeconds != null -> throw InvalidInputException(
+        if (setType == SetType.PARTIAL) {
+            "A partial-reps set records reps, not a hold."
+        } else {
+            "A failed attempt records a load, not a hold."
+        },
+    )
     // A failed attempt is the one row that records no completed rep (N329). It is a counted attempt,
     // not a hold, and its zero is a fact rather than a mistyped field the clamp below rescues.
-    setType == SetType.FAILED_ATTEMPT && durationSeconds != null ->
-        throw InvalidInputException("A failed attempt records a load, not a hold.")
     setType == SetType.FAILED_ATTEMPT && reps != 0 ->
         throw InvalidInputException("A failed attempt records no completed reps.")
     setType == SetType.FAILED_ATTEMPT -> 0 to null
