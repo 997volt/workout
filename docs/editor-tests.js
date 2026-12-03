@@ -807,6 +807,65 @@
       t.eq(set.dropValueGrams, null);
     });
 
+    check('the helper reads the partial-reps role and refuses it like the other rungs (N79)', function () {
+      ['partial', 'partial rep', 'partial reps', 'partials'].forEach(function (typed) {
+        var parsed = H.normalizeRole(typed);
+        t.eq(parsed.role, 'PARTIAL', '"' + typed + '" is the role');
+        t.ok(parsed.recognised, '"' + typed + '" is recognised rather than read as working');
+        t.ok(parsed.refused, '"' + typed + '" is refused on import');
+      });
+      // The page's own reading of the role matches the app: work, but no effort of its own (N79).
+      t.ok(H.roleIsWork('PARTIAL'), 'a partial-reps set is work');
+      t.ok(!H.roleRecordsEffort('PARTIAL'), 'and is not rated or recorded');
+
+      // The label serves both pickers, so only the review's adds the refusal (B276).
+      t.eq(H.roleLabel('PARTIAL'), 'Partial reps', 'the editor names the role plainly');
+      t.eq(H.roleImportLabel('PARTIAL'), 'Partial reps (cannot import)',
+        'the review says it will be refused before it is chosen');
+      t.eq(H.roleImportLabel('NORMAL'), 'Working', 'an importable role carries no note');
+    });
+
+    check('the editor offers every role the review names, the partial-reps set included (B276)', function () {
+      // One inventory in two orders: the review's picker and the editor's must not drift apart, which
+      // is how the editor once offered five roles to the app's six.
+      t.eq(H.EDITOR_ROLES.slice().sort().join(','), H.ROLE_NAMES.slice().sort().join(','),
+        'both tables offer the same roles');
+
+      var document = baseDocument();
+      document.formatVersion = shared.programFormatVersion();
+      document.templateSets.push(row({
+        id: 'set_partial',
+        templateExerciseId: 'te_a',
+        setIndex: 1,
+        role: 'PARTIAL',
+        targetWeightGrams: null,
+        targetAssistanceGrams: null,
+        targetRepsMin: null,
+        targetRepsMax: null,
+        targetRepsCurrent: null,
+        dropValueGrams: null,
+        note: null
+      }));
+      var problems = JSON.parse(shared.validateJson(JSON.stringify(document))).problems;
+      t.eq(problems.length, 0, 'a partial-reps rung is a legal plan row');
+
+      var rung = row({
+        id: 'set_b',
+        role: 'NORMAL',
+        targetWeightGrams: 80000,
+        targetAssistanceGrams: null,
+        targetRepsMin: 5,
+        targetRepsMax: 5,
+        targetRepsCurrent: null,
+        dropValueGrams: null
+      });
+      rung.role = 'PARTIAL';
+      H.editorApplyRole(rung);
+      t.eq(rung.targetWeightGrams, null, 'the editor clears the load a rung cannot carry');
+      t.eq(rung.targetRepsMin, null, 'and the reps');
+      t.eq(rung.dropValueGrams, null, 'and any value a drop held');
+    });
+
     check('a new program can be authored as a block (B196, N186)', function () {
       var program = H.newProgramDocument('Peak', 'pgm_block', 1000);
       H.editorSetKind(program, 'SEQUENCE');

@@ -89,17 +89,21 @@
     'Output the JSON object now.'
   ].join('\n');
 
+  /* The plain names, because the same table labels the program editor's picker, where a rung can be
+   * authored. The import review adds the refusal where it applies: see roleImportLabel. */
   var ROLE_LABELS = {
     NORMAL: 'Working',
     WARMUP: 'Warm-up',
     TOP_SET: 'Top set',
     FAILURE: 'To failure',
-    DROP: 'Drop (cannot import)',
-    CLUSTER: 'Cluster (cannot import)',
+    DROP: 'Drop',
+    CLUSTER: 'Cluster',
     PARTIAL: 'Partial reps'
   };
   var EXPORTABLE_ROLES = ['NORMAL', 'WARMUP', 'TOP_SET', 'FAILURE'];
   var REFUSED_ROLES = ['DROP', 'CLUSTER', 'PARTIAL'];
+  /* Every role the page can name. It and EDITOR_ROLES are one inventory in two orders: the review's
+   * picker and the editor's must offer the same roles (B276). */
   var ROLE_NAMES = ['NORMAL', 'WARMUP', 'TOP_SET', 'FAILURE', 'DROP', 'CLUSTER', 'PARTIAL'];
 
   var MONTH_NAMES = [
@@ -584,6 +588,12 @@
 
   function roleLabel(role) {
     return ROLE_LABELS[role] || role;
+  }
+
+  /* The label the import review's picker shows: a role it will refuse says so before it is chosen, as
+   * the three rungs do (N79). The editor's picker keeps the plain name. */
+  function roleImportLabel(role) {
+    return roleLabel(role) + (REFUSED_ROLES.indexOf(role) !== -1 ? ' (cannot import)' : '');
   }
 
   function roleRecordsEffort(role) {
@@ -4183,7 +4193,7 @@
           ROLE_NAMES.forEach(function (role) {
             var option = document.createElement('option');
             option.value = role;
-            option.textContent = roleLabel(role);
+            option.textContent = roleImportLabel(role);
             roleSelect.appendChild(option);
           });
           roleSelect.value = set.role;
@@ -8685,6 +8695,9 @@
     waistlineMeasurements: waistlineMeasurements,
     noonOfDate: noonOfDate,
     roleLabel: roleLabel,
+    roleImportLabel: roleImportLabel,
+    ROLE_NAMES: ROLE_NAMES,
+    EDITOR_ROLES: EDITOR_ROLES,
     parseDelimitedCells: parseDelimitedCells,
     parseCsvText: parseCsvText,
     parseInputText: parseInputText,
