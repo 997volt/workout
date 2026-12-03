@@ -17,13 +17,13 @@ id a 1.x commit names is still looked up by it. This file carries the current re
 
 ### Added
 
-- **A partial-reps set is the working set's load, counted as volume only** (no roadmap id). It is a rung
-  under the set above it: the session derives its weight from that working set, so it follows when the
-  working set's plan moves, and its reps are what was logged after it. Volume and reps count it, but it
+- **A partial-reps set is the working set's load, counted as work and never judged** (no roadmap id). It is
+  a rung under the set above it: the session derives its weight from that working set, so it follows when
+  the working set's plan moves, and its reps are what was logged after it. Volume and reps count it, but it
   never earns a progression step, is never rated and can never set a record. The backup schema moves to
   12 and the program document to 9, so a build without the role refuses the file by version instead of
-  reading it as an ordinary set; the import helper reads it and, like Drop and Cluster, refuses to
-  re-export a rung.
+  reporting it as corrupt; the import helper reads it and, like Drop and Cluster, refuses to re-export a
+  rung.
 
 ## [2.37] — 2026-12-02 (versionCode 58)
 
