@@ -552,6 +552,29 @@ class SetSuggestionTest {
     }
 
     @Test
+    fun aPlanThatNamesAPartialOnATimedMovement_opensAsAWorkingSet() {
+        // N79 with N220: a held movement records seconds and no reps, so the session cannot arm the plan's
+        // partial-reps role — the refusal would arrive at Log, the shape N145 fixed. The set opens as the
+        // role it can write, while the same plan on a counted movement keeps its own role.
+        val planned = PlannedTarget(reps = null, weightGrams = 100_000L, role = SetType.PARTIAL)
+
+        val held = suggestionForNextSet(
+            loggedSets = emptyList(),
+            previous = null,
+            planned = planned,
+            timed = true,
+        )
+        val counted = suggestionForNextSet(
+            loggedSets = emptyList(),
+            previous = null,
+            planned = planned,
+        )
+
+        assertEquals(SetType.NORMAL, held.setType)
+        assertEquals(SetType.PARTIAL, counted.setType)
+    }
+
+    @Test
     fun aPlanNumberedFromOne_isReadByPlace_notByItsStoredIndex() {
         // B257: the import helper numbered a program table's rows from one, and the lookup matched the
         // stored number against the count of logged sets — so the first set found nothing at all and

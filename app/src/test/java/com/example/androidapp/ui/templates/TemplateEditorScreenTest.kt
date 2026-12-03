@@ -1247,6 +1247,24 @@ class TemplateEditorScreenTest {
     }
 
     @Test
+    fun aTimedMovementsPlan_cannotBeArmedWithARepStatedRole() {
+        // N79 with N220: the plan editor now knows the movement records a hold, so the rung whose meaning
+        // is a rep count is not offered — the session could not log it, and a control that cannot write is
+        // worse than no control (N145).
+        val timed = rampedExercise(stepGrams = null).let { state ->
+            state.copy(exercises = state.exercises.map { it.copy(isTimed = true) })
+        }
+        setScreen(state = timed)
+        openBlock("te1")
+
+        addSet()
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_ROLE).performClick()
+
+        composeTestRule.onNodeWithTag(TestTags.templateSetRole(SetType.PARTIAL.name)).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.templateSetRole(SetType.NORMAL.name)).assertExists()
+    }
+
+    @Test
     fun aRungWithNoDerivableLoad_saysSo_insteadOfShowingNothing() {
         // ROADMAP B71: where a rung's load cannot be derived — the run names no value yet, or the anchor
         // has nothing to take one off — the row says so rather than standing empty, which reads as a bug

@@ -13,6 +13,15 @@ repeated here.
 **1.0–1.18 live in [CHANGELOG-1.x.md](CHANGELOG-1.x.md)**, kept whole rather than deleted because the
 id a 1.x commit names is still looked up by it. This file carries the current release.
 
+## [Unreleased]
+
+### Fixed
+
+- **A partial-reps set is no longer offered for a held movement's plan** (N79, N220). The plan editor now
+  reads the movement's own shape, so the rung is not one tap away on a plank where the session could never
+  log it. A plan that already names one — authored before this, or imported — opens the set as a working
+  held set instead of arming a role the write boundary refuses at *Log*.
+
 ## [2.38] — 2026-12-03 (versionCode 59)
 
 ### Added

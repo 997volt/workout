@@ -230,6 +230,7 @@ interface TemplateDao {
                -- (ROADMAP B103, N103) — see `WorkoutDao.observeSessionExerciseDetails`.
                COALESCE(e.primaryMuscle, parent.primaryMuscle) AS primaryMuscle,
                e.equipment AS equipment,
+               e.isTimed AS isTimed,
                te.restSeconds AS restSeconds,
                te.techniqueNote AS techniqueNote,
                te.targetRpeHalves AS targetRpeHalves,

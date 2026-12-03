@@ -220,8 +220,12 @@ internal fun TemplateSetEditor(
         stepGrams = exercise.stepGrams,
         // The plan answers whether a rung may be chosen here, by the same rule the write boundary
         // holds: a run is contiguous, so its anchor is the set above the run's first row and that set
-        // has to stand on its own — never a warm-up and never another kind of rung.
-        offers = { role -> exercise.sets.isAnchoredAt(position, role) },
+        // has to stand on its own — never a warm-up and never another kind of rung. A held movement
+        // records seconds and no reps, so a role whose meaning is its rep count is not offered either
+        // (N79, N220): the session could not log it.
+        offers = { role ->
+            exercise.sets.isAnchoredAt(position, role) && (role.suitsAHold || !exercise.isTimed)
+        },
         holdsTheRunValue = opensItsRun,
         // Add set starts from the last planned set rather than from nothing (ROADMAP N46): a set is
         // nearly always the one before it again, and Duplicate — which doubled the whole plan and

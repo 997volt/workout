@@ -28,6 +28,8 @@ data class TemplateExerciseDetail(
     val primaryMuscle: MuscleGroup?,
     /** The equipment, or null when unstated (ROADMAP B103). Never inherited: a family spans equipment. */
     val equipment: Equipment?,
+    /** Whether the movement records a hold rather than reps (ROADMAP N220), read from the library. */
+    val isTimed: Boolean,
     val restSeconds: Int?,
     val techniqueNote: String?,
     /** The effort the plan builds to, in half-points, or null (N59, amended). */
@@ -55,6 +57,7 @@ internal fun TemplateExerciseDetail.toDomain(
     exerciseName = exerciseName,
     primaryMuscle = primaryMuscle,
     equipment = equipment,
+    isTimed = isTimed,
     restSeconds = restSeconds,
     techniqueNote = techniqueNote,
     targetRpeHalves = targetRpeHalves,

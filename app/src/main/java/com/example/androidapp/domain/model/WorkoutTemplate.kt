@@ -64,6 +64,14 @@ data class TemplateExercise(
     val primaryMuscle: MuscleGroup?,
     /** The equipment, or null when unstated (ROADMAP B103). Never inherited: a family spans equipment. */
     val equipment: Equipment?,
+    /**
+     * Whether the movement records a hold rather than reps (ROADMAP N220).
+     *
+     * Read from the library like [weightUnit] and [stepGrams], not prescribed by the plan: the plan editor
+     * needs it to withhold a role whose meaning is a rep count, because a held set states seconds and the
+     * session would otherwise arm a role it refuses at Log (N79, N329).
+     */
+    val isTimed: Boolean = false,
     /** A rest this exercise prescribes, or null to use the library's (N14). */
     val restSeconds: Int? = null,
     /** A cue this exercise prescribes, or null to use the library's (N14). */
