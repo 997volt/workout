@@ -503,7 +503,7 @@ round trip.
 ## Program sheet
 
 A table dropped into **Programs** (or into the Import source) becomes a **program document**
-(`formatVersion` 5) the app imports from Programs → Load program (N167). Columns: `Program` (optional), `Day`, `Weekday` (optional), `Exercise`,
+(`formatVersion` 9, the version this page writes) the app imports from Programs → Load program (N167). Columns: `Program` (optional), `Day`, `Weekday` (optional), `Exercise`,
 `Sets`, `Reps`, `Load`, `Rest`, `RPE` (optional), `Note` (optional), `Kind` (optional) and `Start` (optional). A
 tab-separated paste from a spreadsheet is the intended input.
 
