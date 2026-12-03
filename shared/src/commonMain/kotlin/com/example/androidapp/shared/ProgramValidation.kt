@@ -251,8 +251,8 @@ private fun validateRuns(
         }
         if (!set.role.isRung) return@forEachIndexed
         if (set.carriesTargets()) {
-            // A rung's load and reps are derived from its anchor, so writing either back would put a
-            // number on the row that nothing reads (N79).
+            // A rung's load and reps are the anchor's, and a hold is the timed form of a rep count, so
+            // writing any of them back would put a number on the row that nothing reads (N79, N220).
             refuse(ProblemCode.RUNG_CARRIES_TARGETS, path, null)
         }
         refuseRungShape(set, ordered.getOrNull(index - 1), path, refuse)
@@ -285,8 +285,9 @@ private fun refuseRungShape(
     }
 }
 
-/** True when a rung names a load or a rep target of its own, which it must derive from its anchor. */
-private fun TemplateSetDto.carriesTargets(): Boolean = carriesLoad() || carriesReps()
+/** True when a rung names a load, a rep target or a hold of its own, which it must take from its anchor. */
+private fun TemplateSetDto.carriesTargets(): Boolean =
+    carriesLoad() || carriesReps() || targetDurationSeconds != null
 
 private fun TemplateSetDto.carriesLoad(): Boolean =
     targetWeightGrams != null || targetAssistanceGrams != null

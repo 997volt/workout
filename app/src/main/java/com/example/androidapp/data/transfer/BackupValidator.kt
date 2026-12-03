@@ -153,14 +153,15 @@ internal object BackupValidator {
         out: MutableList<BackupProblem>,
         strict: Boolean,
     ) {
-        row.rpeHalves?.let {
-            if (!Rpe.isValid(it)) out += BackupProblem(where, "RPE must be between 1 and 10 in half steps.")
+        row.rpeHalves?.takeIf { !Rpe.isValid(it) }?.let {
+            out += BackupProblem(where, "RPE must be between 1 and 10 in half steps.")
+        }
+        holdRoleProblem(row.setType, row.durationSeconds)?.let {
+            out += BackupProblem(where, it)
         }
         if (row.setType == SetType.FAILED_ATTEMPT) {
             // N329: a failed attempt is the one counted row with no completed rep.
-            if (row.durationSeconds != null) {
-                out += BackupProblem(where, "A failed attempt records a load, not a hold.")
-            } else if (row.reps != 0) {
+            if (row.durationSeconds == null && row.reps != 0) {
                 out += BackupProblem(where, "A failed attempt records no completed reps.")
             }
             return
@@ -177,6 +178,19 @@ internal object BackupValidator {
                 out += BackupProblem(where, "A hold must be between 1 second and a day.")
             }
         }
+    }
+
+    /**
+     * The role a hold cannot state, or null (N79, N220).
+     *
+     * Mirrors the write boundary's `heldShape`, and repeats its sentences because this import bypasses that
+     * boundary: each role names its own cause, so a file is told which one it got wrong.
+     */
+    private fun holdRoleProblem(setType: SetType, durationSeconds: Int?): String? = when {
+        durationSeconds == null -> null
+        setType == SetType.FAILED_ATTEMPT -> "A failed attempt records a load, not a hold."
+        setType == SetType.PARTIAL -> "A partial-reps set records reps, not a hold."
+        else -> null
     }
 
     /**

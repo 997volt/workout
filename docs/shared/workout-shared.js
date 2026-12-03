@@ -4812,7 +4812,7 @@
     }
   }
   function carriesTargets(_this__u8e3s4) {
-    return carriesLoad(_this__u8e3s4) || carriesReps(_this__u8e3s4);
+    return carriesLoad(_this__u8e3s4) || carriesReps(_this__u8e3s4) || !(_this__u8e3s4.f1g_1 == null);
   }
   function carriesLoad(_this__u8e3s4) {
     return !(_this__u8e3s4.z1f_1 == null) || !(_this__u8e3s4.a1g_1 == null);

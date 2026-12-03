@@ -28,7 +28,7 @@ object ProgramDocumentCodec {
     const val MINIMUM_FORMAT_VERSION: Int = SharedProgramDocumentCodec.MINIMUM_FORMAT_VERSION
 
     fun encode(document: ProgramDocument): String =
-        SharedProgramDocumentCodec.encode(document.toShared())
+        SharedProgramDocumentCodec.encode(document.withoutRungTargets().toShared())
 
     /**
      * The shared validator's problems for a decoded document (B328).
@@ -56,6 +56,31 @@ object ProgramDocumentCodec {
             throw InvalidInputException("That does not look like a program file.", unknownName)
         }
 }
+
+/**
+ * The document the app writes, with a rung's targets taken off (N79, N220).
+ *
+ * A rung's numbers are the anchor's, and a hold is the timed form of a rep count: the plan dialog strips
+ * both on the way in, but a hand-edited backup or a document an older build accepted can leave them on the
+ * row. Exporting them would write a file this app's own validator refuses, so the writer drops what nothing
+ * reads — a drop run's own value is not a target and stays.
+ */
+private fun ProgramDocument.withoutRungTargets(): ProgramDocument = copy(
+    templateSets = templateSets.map { set ->
+        if (!set.role.isRung) {
+            set
+        } else {
+            set.copy(
+                targetWeightGrams = null,
+                targetAssistanceGrams = null,
+                targetRepsMin = null,
+                targetRepsMax = null,
+                targetRepsCurrent = null,
+                targetDurationSeconds = null,
+            )
+        }
+    },
+)
 
 private fun ProgramFormatException.toInvalidInput(): InvalidInputException = when (problem.code) {
     ProblemCode.NEWER_VERSION -> InvalidInputException(

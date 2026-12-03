@@ -114,6 +114,21 @@ class BackupValidatorTest {
     }
 
     @Test
+    fun aPartialRepsSet_statesReps_andNotAHold() {
+        // N79 with N220: the import bypasses the write boundary, whose `heldShape` refuses the pair, so the
+        // file is where the role's own shape has to be refused.
+        val partial = set.copy(
+            setType = com.example.androidapp.domain.model.SetType.PARTIAL,
+            reps = 0,
+            durationSeconds = 30,
+        )
+
+        assertThat(
+            BackupValidator.problems(valid().copy(sets = listOf(partial))).messages(),
+        ).contains("A partial-reps set records reps, not a hold.")
+    }
+
+    @Test
     fun aFailedAttempt_isNotAPlannedSet() {
         // N329: a plan prescribes work; a failed attempt is something that happened. The validator refuses it
         // in both the plan's own rows and the session's snapshot of them.

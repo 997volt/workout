@@ -96,6 +96,30 @@ class ProgramDocumentCodecTest {
     }
 
     @Test
+    fun anExportedRung_carriesNoTargetOfItsOwn() {
+        // N79 with N220: the dialog strips a rung's targets on the way in, but a hand-edited backup or a
+        // document an older build accepted can leave them on the row. The export drops them, so the file it
+        // writes is one this app's own validator accepts.
+        val rung = templateSet().copy(
+            id = "ts-2",
+            setIndex = 1,
+            role = SetType.PARTIAL,
+            targetDurationSeconds = 45,
+        )
+        val document = document().copy(
+            templateSets = listOf(templateSet().copy(role = SetType.NORMAL), rung),
+        )
+
+        val decoded = ProgramDocumentCodec.decode(ProgramDocumentCodec.encode(document))
+        val exported = decoded.templateSets.single { it.id == "ts-2" }
+
+        assertThat(exported.targetWeightGrams).isNull()
+        assertThat(exported.targetRepsMax).isNull()
+        assertThat(exported.targetDurationSeconds).isNull()
+        assertThat(ProgramDocumentCodec.problems(decoded)).isEmpty()
+    }
+
+    @Test
     fun aPlannedFailure_survivesTheFormat() {
         // B276: the shared role enum listed five of the app's six, so exporting a program whose plan
         // held a failure set threw and was reported as a generic storage failure, while a document

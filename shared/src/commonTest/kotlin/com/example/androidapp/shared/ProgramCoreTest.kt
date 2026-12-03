@@ -173,6 +173,22 @@ class ProgramCoreTest {
     }
 
     @Test
+    fun validation_refuses_a_hold_on_a_rung() {
+        // N79 with N220: a hold is the timed form of a rep count, so a rung cannot name one either — the
+        // app's plan dialog strips it for the same reason.
+        val document = baseDocument(
+            templateSets = listOf(
+                setRow("set_a", "te_a", 0),
+                setRow("set_partial", "te_a", 1, role = ProgramSetRole.PARTIAL).copy(
+                    targetDurationSeconds = 45,
+                ),
+            ),
+        )
+
+        assertEquals(listOf(ProblemCode.RUNG_CARRIES_TARGETS), validate(document).map { it.code })
+    }
+
+    @Test
     fun a_partial_reps_rung_survives_the_document() {
         val document = baseDocument(
             templateSets = listOf(
