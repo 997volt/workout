@@ -57,6 +57,17 @@ if (typeof Math.clz32 === 'undefined') {
     };
   }(Math.log, Math.LN2);
 }
+if (typeof String.prototype.endsWith === 'undefined') {
+  Object.defineProperty(String.prototype, 'endsWith', {value: function (searchString, position) {
+    var subjectString = this.toString();
+    if (position === undefined || position > subjectString.length) {
+      position = subjectString.length;
+    }
+    position -= searchString.length;
+    var lastIndex = subjectString.indexOf(searchString, position);
+    return lastIndex !== -1 && lastIndex === position;
+  }});
+}
 if (typeof String.prototype.startsWith === 'undefined') {
   Object.defineProperty(String.prototype, 'startsWith', {value: function (searchString, position) {
     position = position || 0;
@@ -5538,6 +5549,15 @@ if (typeof String.prototype.startsWith === 'undefined') {
        while (inductionVariable < last);
     return true;
   }
+  function endsWith(_this__u8e3s4, suffix, ignoreCase) {
+    ignoreCase = ignoreCase === VOID ? false : ignoreCase;
+    if (!ignoreCase) {
+      // Inline function 'kotlin.text.nativeEndsWith' call
+      // Inline function 'kotlin.js.asDynamic' call
+      return _this__u8e3s4.endsWith(suffix);
+    } else
+      return regionMatches(_this__u8e3s4, _this__u8e3s4.length - suffix.length | 0, suffix, 0, suffix.length, ignoreCase);
+  }
   var REPLACEMENT_BYTE_SEQUENCE;
   function decodeUtf8(bytes, startIndex, endIndex, throwOnMalformed) {
     _init_properties_utf8Encoding_kt__9thjs4();
@@ -7550,6 +7570,22 @@ if (typeof String.prototype.startsWith === 'undefined') {
     }
     return tmp;
   }
+  function removeSuffix(_this__u8e3s4, suffix) {
+    if (endsWith_0(_this__u8e3s4, suffix)) {
+      return substring(_this__u8e3s4, 0, _this__u8e3s4.length - charSequenceLength(suffix) | 0);
+    }
+    return _this__u8e3s4;
+  }
+  function substringBefore(_this__u8e3s4, delimiter, missingDelimiterValue) {
+    missingDelimiterValue = missingDelimiterValue === VOID ? _this__u8e3s4 : missingDelimiterValue;
+    var index = indexOf_0(_this__u8e3s4, delimiter);
+    return index === -1 ? missingDelimiterValue : substring(_this__u8e3s4, 0, index);
+  }
+  function substringAfter(_this__u8e3s4, delimiter, missingDelimiterValue) {
+    missingDelimiterValue = missingDelimiterValue === VOID ? _this__u8e3s4 : missingDelimiterValue;
+    var index = indexOf_0(_this__u8e3s4, delimiter);
+    return index === -1 ? missingDelimiterValue : substring(_this__u8e3s4, index + 1 | 0, _this__u8e3s4.length);
+  }
   function contains_1(_this__u8e3s4, other, ignoreCase) {
     ignoreCase = ignoreCase === VOID ? false : ignoreCase;
     var tmp;
@@ -7652,6 +7688,26 @@ if (typeof String.prototype.startsWith === 'undefined') {
       }
        while (!(index === last));
     return -1;
+  }
+  function endsWith_0(_this__u8e3s4, suffix, ignoreCase) {
+    ignoreCase = ignoreCase === VOID ? false : ignoreCase;
+    var tmp;
+    var tmp_0;
+    if (!ignoreCase) {
+      tmp_0 = typeof _this__u8e3s4 === 'string';
+    } else {
+      tmp_0 = false;
+    }
+    if (tmp_0) {
+      tmp = typeof suffix === 'string';
+    } else {
+      tmp = false;
+    }
+    if (tmp)
+      return endsWith(_this__u8e3s4, suffix);
+    else {
+      return regionMatchesImpl(_this__u8e3s4, charSequenceLength(_this__u8e3s4) - charSequenceLength(suffix) | 0, suffix, 0, charSequenceLength(suffix), ignoreCase);
+    }
   }
   function indexOf_2(_this__u8e3s4, other, startIndex, endIndex, ignoreCase, last) {
     last = last === VOID ? false : last;
@@ -11183,58 +11239,61 @@ if (typeof String.prototype.startsWith === 'undefined') {
   _.$_$.t8 = indexOf_0;
   _.$_$.u8 = isBlank;
   _.$_$.v8 = lastIndexOf;
-  _.$_$.w8 = single_0;
-  _.$_$.x8 = startsWith;
-  _.$_$.y8 = substring;
-  _.$_$.z8 = toBooleanStrictOrNull;
-  _.$_$.a9 = toDoubleOrNull;
-  _.$_$.b9 = toDouble;
-  _.$_$.c9 = toIntOrNull;
-  _.$_$.d9 = toInt;
-  _.$_$.e9 = toLongOrNull;
-  _.$_$.f9 = toUByte;
-  _.$_$.g9 = toUInt;
-  _.$_$.h9 = toULongOrNull;
-  _.$_$.i9 = toULong;
-  _.$_$.j9 = toUShort;
-  _.$_$.k9 = trimIndent;
-  _.$_$.l9 = Duration;
-  _.$_$.m9 = Instant;
-  _.$_$.n9 = Uuid;
-  _.$_$.o9 = Char;
-  _.$_$.p9 = Comparator;
-  _.$_$.q9 = DeepRecursiveFunction;
-  _.$_$.r9 = DeepRecursiveScope;
-  _.$_$.s9 = Enum;
-  _.$_$.t9 = Exception;
-  _.$_$.u9 = IllegalArgumentException;
-  _.$_$.v9 = Long;
-  _.$_$.w9 = Pair;
-  _.$_$.x9 = Result;
-  _.$_$.y9 = THROW_CCE;
-  _.$_$.z9 = Triple;
-  _.$_$.aa = UByteArray;
-  _.$_$.ba = UByte;
-  _.$_$.ca = UIntArray;
-  _.$_$.da = UInt;
-  _.$_$.ea = ULongArray;
-  _.$_$.fa = ULong;
-  _.$_$.ga = UShortArray;
-  _.$_$.ha = UShort;
-  _.$_$.ia = Unit;
-  _.$_$.ja = arrayOf;
-  _.$_$.ka = countTrailingZeroBits;
-  _.$_$.la = createFailure;
-  _.$_$.ma = ensureNotNull;
-  _.$_$.na = invoke;
-  _.$_$.oa = isFinite_0;
-  _.$_$.pa = isFinite;
-  _.$_$.qa = lazy;
-  _.$_$.ra = lazy_0;
-  _.$_$.sa = noWhenBranchMatchedException;
-  _.$_$.ta = plus_0;
-  _.$_$.ua = toString_0;
-  _.$_$.va = to;
+  _.$_$.w8 = removeSuffix;
+  _.$_$.x8 = single_0;
+  _.$_$.y8 = startsWith;
+  _.$_$.z8 = substringAfter;
+  _.$_$.a9 = substringBefore;
+  _.$_$.b9 = substring;
+  _.$_$.c9 = toBooleanStrictOrNull;
+  _.$_$.d9 = toDoubleOrNull;
+  _.$_$.e9 = toDouble;
+  _.$_$.f9 = toIntOrNull;
+  _.$_$.g9 = toInt;
+  _.$_$.h9 = toLongOrNull;
+  _.$_$.i9 = toUByte;
+  _.$_$.j9 = toUInt;
+  _.$_$.k9 = toULongOrNull;
+  _.$_$.l9 = toULong;
+  _.$_$.m9 = toUShort;
+  _.$_$.n9 = trimIndent;
+  _.$_$.o9 = Duration;
+  _.$_$.p9 = Instant;
+  _.$_$.q9 = Uuid;
+  _.$_$.r9 = Char;
+  _.$_$.s9 = Comparator;
+  _.$_$.t9 = DeepRecursiveFunction;
+  _.$_$.u9 = DeepRecursiveScope;
+  _.$_$.v9 = Enum;
+  _.$_$.w9 = Exception;
+  _.$_$.x9 = IllegalArgumentException;
+  _.$_$.y9 = Long;
+  _.$_$.z9 = Pair;
+  _.$_$.aa = Result;
+  _.$_$.ba = THROW_CCE;
+  _.$_$.ca = Triple;
+  _.$_$.da = UByteArray;
+  _.$_$.ea = UByte;
+  _.$_$.fa = UIntArray;
+  _.$_$.ga = UInt;
+  _.$_$.ha = ULongArray;
+  _.$_$.ia = ULong;
+  _.$_$.ja = UShortArray;
+  _.$_$.ka = UShort;
+  _.$_$.la = Unit;
+  _.$_$.ma = arrayOf;
+  _.$_$.na = countTrailingZeroBits;
+  _.$_$.oa = createFailure;
+  _.$_$.pa = ensureNotNull;
+  _.$_$.qa = invoke;
+  _.$_$.ra = isFinite_0;
+  _.$_$.sa = isFinite;
+  _.$_$.ta = lazy;
+  _.$_$.ua = lazy_0;
+  _.$_$.va = noWhenBranchMatchedException;
+  _.$_$.wa = plus_0;
+  _.$_$.xa = toString_0;
+  _.$_$.ya = to;
   //endregion
   return _;
 }));
