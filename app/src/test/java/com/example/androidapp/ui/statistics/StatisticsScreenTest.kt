@@ -1172,6 +1172,24 @@ class StatisticsScreenTest {
     }
 
     @Test
+    fun theLiftPicker_hasAName_andAClose() {
+        // A dialog is a window a screen reader must be able to name, and the header says it for a sighted
+        // reader too; the way out sits above the list rather than under it (N206).
+        setScreen(
+            state = stateWithLifts(
+                lifts = listOf(lift("back-squat", "Back Squat")),
+                selection = StatisticsSelection(metric = MetricKey.Exercise(ExerciseTrendMetric.VOLUME)),
+            ),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT).performClick()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT_TITLE).assertTextEquals("Choose a lift")
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT_CLOSE).performClick()
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT_PICKER).assertDoesNotExist()
+    }
+
+    @Test
     fun theLiftIndex_pinsTheCurrentLift_thenListsHistory_andDisclosesTheRest() {
         // N394: the index ranks what is about to be chosen. The lift on screen is first whatever its
         // history, the trained movements follow newest first, and the untrained rest is one tap away.
