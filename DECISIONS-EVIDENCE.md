@@ -2866,14 +2866,21 @@ carried, with the warm-up absent.
 
 The last piece was the typing itself, and it is the one that did not stay. A block is nearly always one shape
 repeated, so P3.18 put the count, the reps and the load in one row and wrote that many sets in one action. The
-row was read on every visit, though, and it was a second way to say what *Add set* already said: the per-set
-dialog opens on the last planned set, so a repeated set is one confirm and a set that differs is edited in the
-same dialog. The batch was the only thing the row bought — a few taps on the same button — and one entry is
-easier to trust than two that must agree about what the plan's next set means. A blank load's rule is
-unchanged; it lives in the dialog, where a target with no weight is still how a plan prescribes reps alone
-(N14).
+row was read on every visit, though, and it was a second way to say what a single *Add set* can: the row it
+writes is the set above it again, because that is what a repeated block is. One entry is easier to trust than
+two that must agree about what the plan's next set means, and the batch it bought was a few taps on the same
+button.
 
-**Covered by** the editor's screen test that *Add set* opens on the last planned set's weight and reps. The
+**Why the tap writes rather than opening the dialog first.** The dialog's starting values were already the last
+set, so a repeated set was two taps for a copy the plan could have written itself — and the row it made is
+editable afterwards through the same door every planned set has. Keeping a dialog in front of a copy would have
+left the one action with two shapes, one of which asked for a confirmation nobody was making a decision in.
+The dialog still owns the two cases that need it: an exercise's first set (nothing to copy) and an existing
+row's targets. A blank load's rule is unchanged; it lives in that dialog, where a target with no weight is
+still how a plan prescribes reps alone (N14).
+
+**Covered by** the editor's screen test that *Add set* writes the last set's weight, reps and note with no
+editor opened, and that a copy of a drop run's first rung leaves the run's value to be inherited (B120). The
 quick entry's own test went with the row.
 
 ## P3.17

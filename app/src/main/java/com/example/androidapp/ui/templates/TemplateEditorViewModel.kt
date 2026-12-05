@@ -181,9 +181,39 @@ class TemplateEditorViewModel @Inject constructor(
         repository.moveExercise(templateExerciseId, delta)
     }
 
-    /** Appends a planned set to an exercise (ROADMAP N14). */
-    fun onAddSet(templateExerciseId: String, edit: TemplateSetEdit) =
-        writeSet(ADDING_SET_ID) { repository.addSet(templateExerciseId, edit) }
+    /**
+     * Appends a planned set an editor authored (ROADMAP N14).
+     *
+     * The exercise's **first** set is the only add that opens an editor, so this is the add whose answer
+     * closes one (B284). A copy written by the *Add set* tap has no editor waiting and takes [onAppendSet].
+     */
+    fun onAddSet(templateExerciseId: String, edit: TemplateSetEdit) = singleAdd {
+        writeSetNow(ADDING_SET_ID) { repository.addSet(templateExerciseId, edit) }
+    }
+
+    /**
+     * Appends the copy the *Add set* tap wrote (N46).
+     *
+     * No editor is open, so there is no set-save answer to report — only a failure, which the screen says
+     * the same way it says a failed edit. **One add in flight at a time** (B461): the tap is the write, so
+     * two taps in one frame would otherwise append the same row twice.
+     */
+    fun onAppendSet(templateExerciseId: String, edit: TemplateSetEdit) = singleAdd {
+        error.value = (repository.addSet(templateExerciseId, edit) as? DataResult.Failure)?.error
+    }
+
+    /** Runs one add once: the flag is taken before the coroutine starts, so a second tap sees the first. */
+    private fun singleAdd(action: suspend () -> Unit) {
+        if (addingSet) return
+        addingSet = true
+        viewModelScope.launch {
+            try {
+                action()
+            } finally {
+                addingSet = false
+            }
+        }
+    }
 
     /**
      * Writes a warm-up ramp in front of what the plan already prescribes (ROADMAP N28).
@@ -440,21 +470,27 @@ class TemplateEditorViewModel @Inject constructor(
     private val setSave = MutableStateFlow<WriteOutcome<String>?>(null)
     val setSaveOutcome: StateFlow<WriteOutcome<String>?> = setSave.asStateFlow()
 
+    /** One add in flight, so two taps cannot write the same new set twice (B461). */
+    private var addingSet = false
+
     /** Takes the outcome once its editor has closed, so the next one does not close itself. */
     fun onDismissSetSave() {
         setSave.value = null
     }
 
     private fun writeSet(setId: String, action: suspend () -> DataResult<*>) {
-        viewModelScope.launch {
-            // Clear first, like the workout's set edit: an equal id must be a new emission (B352).
-            setSave.value = null
-            val result = action()
-            error.value = (result as? DataResult.Failure)?.error
-            setSave.value = when (result) {
-                is DataResult.Success -> WriteOutcome.Written(setId)
-                is DataResult.Failure -> WriteOutcome.Refused(setId, result.error)
-            }
+        viewModelScope.launch { writeSetNow(setId, action) }
+    }
+
+    /** The write one set action makes; a caller with an in-flight guard runs this inside its coroutine. */
+    private suspend fun writeSetNow(setId: String, action: suspend () -> DataResult<*>) {
+        // Clear first, like the workout's set edit: an equal id must be a new emission (B352).
+        setSave.value = null
+        val result = action()
+        error.value = (result as? DataResult.Failure)?.error
+        setSave.value = when (result) {
+            is DataResult.Success -> WriteOutcome.Written(setId)
+            is DataResult.Failure -> WriteOutcome.Refused(setId, result.error)
         }
     }
 

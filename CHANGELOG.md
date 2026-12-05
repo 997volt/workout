@@ -27,13 +27,18 @@ id a 1.x commit names is still looked up by it. This file carries the current re
 
 ### Changed
 
-- **The plan editor has one way to add a set, and it copies the last one** (no roadmap id; restores N46's
-  rule, withdrawing P3.18's quick entry). The count/reps/load row above *Add set* is gone: it was a second way
-  to type what the per-set dialog already does, and a set added either way starts from the last planned set's
-  targets. Nothing about the written rows changes — the field wrote ordinary targets — so a plan authored
-  with it reads exactly as before.
+- **The plan editor has one way to add a set, and the tap writes the last set's copy** (no roadmap id;
+  restores N46's rule, withdrawing P3.18's quick entry). The count/reps/load row is gone, and *Add set* no
+  longer opens a dialog when there is a set to copy: it appends that copy from the last planned set and
+  leaves the row in the list to be edited by tapping it, the way every planned set is. The dialog remains for
+  an exercise's **first** set and for editing a row. Nothing about the written rows changes — the old field
+  wrote ordinary targets — so a plan authored with it reads exactly as before.
 
 ### Fixed
+
+- **Editing a planned hold no longer clears it** (N242). The row-to-dialog conversion left the hold out of the
+  values it opened with, so a held set's field came up empty and the save that followed wrote the hold away —
+  a prescription lost by opening it. The field opens on the number the plan stored.
 
 - **A partial-reps set is no longer offered for a held movement's plan** (N79, N220). The plan editor now
   reads the movement's own shape, so the rung is not one tap away on a plank where the session could never

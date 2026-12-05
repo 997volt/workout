@@ -81,6 +81,8 @@ internal fun TemplateExerciseBlock(
     setSaveOutcome: WriteOutcome<String>?,
     onDismissSetSave: () -> Unit,
     onAddSet: (TemplateSetEdit) -> Unit,
+    /** Writes the copy *Add set* makes, with no editor to answer (N46). */
+    onAppendSet: (TemplateSetEdit) -> Unit,
     onUpdateSet: (String, TemplateSetEdit) -> Unit,
     onRemoveSet: (String) -> Unit,
     onSavePlan: (Int?, String?, Int?, Boolean) -> Unit,
@@ -132,11 +134,16 @@ internal fun TemplateExerciseBlock(
                 onEdit = { open = it.id },
                 onRemove = onRemoveSet,
             )
-            // The plan's one way to extend itself (N46): *Add set* opens the dialog on the last planned
-            // set's targets, so a repeated set is one confirm and a set that differs is edited in the same
-            // dialog before it is written. The count-and-shape quick entry P3.18 put above this button was
-            // a second way to type the first of those, and it is gone.
-            AddSetButton(exerciseId = exercise.id, onClick = { open = ADDING_SET_ID })
+            // *Add set* writes the copy on the tap (N46): the new row is edited by tapping it, which is the
+            // same door every planned set already has. With nothing to copy — an exercise's first set —
+            // there is no number to start it from, so that one is still authored in the dialog.
+            AddSetButton(
+                exerciseId = exercise.id,
+                onClick = {
+                    val last = exercise.sets.lastOrNull()
+                    if (last == null) open = ADDING_SET_ID else onAppendSet(last.appendedCopy())
+                },
+            )
             ExercisePlanFields(exercise, appProgressionMode, onSavePlan)
         }
     }
@@ -161,6 +168,9 @@ internal fun TemplateExerciseBlock(
  * Split out when the second row of fields and the button pushed [TemplateExerciseBlock] past the length
  * this project allows, and it is the piece that reads on its own — the label, the tag, and the shape,
  * which is the workout's *Log set* (N59): full width, and under the values it does not write.
+ *
+ * With a set to copy the tap **is** the write (N46): the block hands it the last row's targets, so a
+ * repeated set is one tap and the copy is edited in the list rather than in a dialog first.
  */
 @Composable
 internal fun AddSetButton(exerciseId: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -176,10 +186,14 @@ internal fun AddSetButton(exerciseId: String, onClick: () -> Unit, modifier: Mod
 }
 
 /**
- * The dialog that adds or edits one planned set (ROADMAP N14, N46).
+ * The dialog that edits one planned set, or authors an exercise's first (ROADMAP N14, N46).
  *
  * Split out of the block when N64's unit pushed it over the length this project allows, and it is
  * the piece that reads on its own: what a new set starts from, and what a save reports.
+ *
+ * A set added to a plan that already has one does not open this: *Add set* writes the last set's copy
+ * directly, and that row is edited here afterwards. This is the door for an existing row, and for the
+ * first row of an exercise, which has no earlier set to copy.
  */
 @Composable
 internal fun TemplateSetEditor(
@@ -222,14 +236,10 @@ internal fun TemplateSetEditor(
             exercise.sets.isAnchoredAt(position, role) && (role.suitsAHold || !exercise.isTimed)
         },
         holdsTheRunValue = opensItsRun,
-        // Add set starts from the last planned set rather than from nothing (ROADMAP N46): a set is
-        // nearly always the one before it again, and Duplicate — which doubled the whole plan and
-        // left the odd counts to manual adds — is gone. Blank only while there is no set to start
-        // from, and the role prefills too, which is safe because Add warm-ups *prepends*: the last
-        // set is the last working set.
-        initial = edited?.let { it.toEdit() }
-            ?: exercise.sets.lastOrNull()?.toEdit()
-            ?: TemplateSetEdit(),
+        // An edited row opens on its own targets. The only add that reaches this dialog is an exercise's
+        // **first** set (the block writes every later one as a copy), so there is nothing to prefill from
+        // and a blank row is the honest starting point.
+        initial = edited?.let { it.toEdit() } ?: TemplateSetEdit(),
         isNew = edited == null,
         saveKey = edited?.id ?: ADDING_SET_ID,
         onDismiss = onDismiss,
@@ -360,5 +370,19 @@ private fun TemplateSet.toEdit() = TemplateSetEdit(
     targetRepsMax = targetRepsMax,
     targetRepsCurrent = targetRepsCurrent,
     dropValueGrams = dropValueGrams,
+    // The hold travels too (N242): leaving it out opened a held row on an empty field, and the save that
+    // followed cleared the number the plan stored.
+    targetDurationSeconds = targetDurationSeconds,
     note = note,
 )
+
+/**
+ * The set *Add set* writes: the last planned set again (N46).
+ *
+ * A write rather than a second dialog, because a set is nearly always the one before it again; the row it
+ * makes is edited the way every planned set is, by tapping it. **The run's value is not copied**: it belongs
+ * to the run's first rung and the rest inherit it (N79), so a copy of the rung that holds it would be refused
+ * by the write boundary as a second value on one run. The role travels with it, which is what lets a copy
+ * continue a drop, cluster or partial-reps run rather than starting an ordinary set under it.
+ */
+private fun TemplateSet.appendedCopy(): TemplateSetEdit = toEdit().copy(dropValueGrams = null)

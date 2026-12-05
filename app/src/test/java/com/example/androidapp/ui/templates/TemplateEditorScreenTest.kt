@@ -84,6 +84,7 @@ class TemplateEditorScreenTest {
         /** The fields the screen cannot work without (B283), passed explicitly by every case. */
         val onDismissMessage: () -> Unit = {},
         val onAddSet: (String, TemplateSetEdit) -> Unit = { _, _ -> },
+        val onAppendSet: (String, TemplateSetEdit) -> Unit = { _, _ -> },
         val onUpdateSet: (String, TemplateSetEdit) -> Unit = { _, _ -> },
         val onDismissUndo: () -> Unit = {},
         val onToggleSuperset: (String) -> Unit = {},
@@ -140,6 +141,7 @@ class TemplateEditorScreenTest {
                 onUndoRemoveSet = actions.onUndoRemoveSet,
                 onDismissMessage = actions.onDismissMessage,
                 onAddSet = actions.onAddSet,
+                onAppendSet = actions.onAppendSet,
                 onUpdateSet = actions.onUpdateSet,
                 onDismissUndo = actions.onDismissUndo,
                 onToggleSuperset = actions.onToggleSuperset,
@@ -406,6 +408,7 @@ class TemplateEditorScreenTest {
             TemplateEditorScreen(
                 onDismissMessage = {},
                 onAddSet = { _, _ -> },
+                onAppendSet = { _, _ -> },
                 onUpdateSet = { _, _ -> },
                 onRemoveSet = { _ -> },
                 onUndoRemoveSet = {},
@@ -450,6 +453,7 @@ class TemplateEditorScreenTest {
             TemplateEditorScreen(
                 onDismissMessage = {},
                 onAddSet = { _, _ -> },
+                onAppendSet = { _, _ -> },
                 onUpdateSet = { _, _ -> },
                 onRemoveSet = { _ -> },
                 onUndoRemoveSet = {},
@@ -1086,9 +1090,11 @@ class TemplateEditorScreenTest {
     }
 
     @Test
-    fun addSet_startsFromTheLastPlannedSet() {
-        // ROADMAP N46: Duplicate is gone and Add set prefills from the set before it, so a plan is
-        // extended by confirming rather than by retyping — and any count, not just a doubling.
+    fun addSet_writesACopyOfTheLastSet_withNoDialog() {
+        // N46, in the one-tap shape: a set is nearly always the one before it again, so the button writes
+        // that copy immediately and the row it makes is edited by tapping it. The dialog is for an existing
+        // row and for an exercise's first set, which has nothing to copy.
+        var added: TemplateSetEdit? = null
         setScreen(
             state = twoExercises.copy(
                 exercises = listOf(
@@ -1099,52 +1105,51 @@ class TemplateEditorScreenTest {
                                 templateExerciseId = "te1",
                                 setIndex = 0,
                                 targetWeightGrams = 100_000L,
-                                targetRepsMax = 3,
+                                targetRepsMin = 5,
+                                targetRepsMax = 8,
+                                targetRepsCurrent = 6,
+                                note = "belt on",
                             ),
                         ),
                     ),
                 ),
             ),
+            actions = Actions(onAppendSet = { _, edit -> added = edit }),
         )
         openBlock("te1")
 
         addSet()
 
-        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_WEIGHT).assertTextContains("100")
-        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MAX).assertTextContains("3")
+        assertThat(added?.targetWeightGrams).isEqualTo(100_000L)
+        assertThat(added?.targetRepsMin).isEqualTo(5)
+        assertThat(added?.targetRepsMax).isEqualTo(8)
+        assertThat(added?.targetRepsCurrent).isEqualTo(6)
+        assertThat(added?.note).isEqualTo("belt on")
+        // The tap is the write: nothing was opened for it.
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_SAVE).assertDoesNotExist()
     }
 
     @Test
-    fun addingADropSet_asksForTheValueItTakesOff_theAnchor() {
-        // ROADMAP N79: a drop rung has no weight of its own to type — its load is the anchor less the
-        // run's value — so the dialog swaps the weight field for the one number a run is authored with.
-        setScreen(state = rampedExercise(stepGrams = null))
+    fun addSet_continuesADropRun_insteadOfNamingItsValueAgain() {
+        // B120, made structural by the one-tap copy: a run names its value on its **first** rung (N79), so
+        // a copy of that rung has to leave the value to be inherited. Writing it again is the shape the
+        // boundary refuses ("A run's drop value is written on its first rung"), and that refusal was what
+        // stopped a drop run growing past one rung.
+        val firstRungLast = droppingExercise().let { state ->
+            state.copy(
+                exercises = listOf(
+                    state.exercises.first().copy(sets = state.exercises.first().sets.take(2)),
+                ),
+            )
+        }
+        var added: TemplateSetEdit? = null
+        setScreen(state = firstRungLast, actions = Actions(onAppendSet = { _, edit -> added = edit }))
         openBlock("te1")
 
         addSet()
-        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_ROLE).performClick()
-        composeTestRule.onNodeWithTag(TestTags.templateSetRole(SetType.DROP.name)).performClick()
 
-        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_DROP_VALUE).assertExists()
-        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_WEIGHT).assertDoesNotExist()
-    }
-
-    @Test
-    fun addingASecondDropSet_doesNotAskForTheValueAgain() {
-        // B120: a run names its value on its **first** rung (N79), so a drop appended to the run continues
-        // it. The dialog used to be told only that a drop was *allowed* at this position — which is true of
-        // every rung of a run — and so treated the new row as an opener: it demanded a value the write
-        // boundary then refused ("A run's drop value is written on its first rung"), and a drop run could
-        // never grow past one rung.
-        setScreen(state = droppingExercise())
-        openBlock("te1")
-
-        addSet()
-        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_ROLE).performClick()
-        composeTestRule.onNodeWithTag(TestTags.templateSetRole(SetType.DROP.name)).performClick()
-
-        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_DROP_VALUE).assertDoesNotExist()
-        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_SAVE).assertIsEnabled()
+        assertThat(added?.role).isEqualTo(SetType.DROP)
+        assertThat(added?.dropValueGrams).isNull()
     }
 
     @Test
@@ -1163,6 +1168,8 @@ class TemplateEditorScreenTest {
         composeTestRule.onNodeWithTag(TestTags.templateSetRole(SetType.DROP.name)).performClick()
 
         composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_DROP_VALUE).assertExists()
+        // A rung's load is derived from the anchor, so the weight field is not the way to write one.
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_WEIGHT).assertDoesNotExist()
         // And the guard an opener is authored under: an empty value is refused, because the run would have
         // no ladder to load — where the continuing rung of B120's test inherits one and saves without it.
         composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_SAVE).assertIsNotEnabled()
@@ -1194,11 +1201,12 @@ class TemplateEditorScreenTest {
     @Test
     fun aClusterRung_asksForNeitherAWeight_norReps() {
         // A cluster repeats the anchor's load and answers to the anchor's reps, so it carries neither
-        // (ROADMAP N79).
-        setScreen(state = rampedExercise(stepGrams = null))
+        // (ROADMAP N79). The second set is edited into the role: the one-tap add writes a copy instead of
+        // opening the dialog, and a rung needs the row above it anyway.
+        setScreen(state = twoOrdinarySets())
         openBlock("te1")
 
-        addSet()
+        composeTestRule.onNodeWithTag(TestTags.templatePlanSet("ts2")).performClick()
         composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_ROLE).performClick()
         composeTestRule.onNodeWithTag(TestTags.templateSetRole(SetType.CLUSTER.name)).performClick()
 
@@ -1211,10 +1219,10 @@ class TemplateEditorScreenTest {
     fun aPartialRepsRung_asksForNeitherAWeight_norReps() {
         // The third rung has the same shape: the working set's load and the session's own partial count,
         // so the plan names neither (N79).
-        setScreen(state = rampedExercise(stepGrams = null))
+        setScreen(state = twoOrdinarySets())
         openBlock("te1")
 
-        addSet()
+        composeTestRule.onNodeWithTag(TestTags.templatePlanSet("ts2")).performClick()
         composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_ROLE).performClick()
         composeTestRule.onNodeWithTag(TestTags.templateSetRole(SetType.PARTIAL.name)).performClick()
 
@@ -1227,14 +1235,14 @@ class TemplateEditorScreenTest {
     fun aTimedMovementsPlan_cannotBeArmedWithARepStatedRole() {
         // N79 with N220: the plan editor now knows the movement records a hold, so the rung whose meaning
         // is a rep count is not offered — the session could not log it, and a control that cannot write is
-        // worse than no control (N145).
-        val timed = rampedExercise(stepGrams = null).let { state ->
+        // worse than no control (N145). The second set is edited, so the anchor rule is not what refuses it.
+        val timed = twoOrdinarySets().let { state ->
             state.copy(exercises = state.exercises.map { it.copy(isTimed = true) })
         }
         setScreen(state = timed)
         openBlock("te1")
 
-        addSet()
+        composeTestRule.onNodeWithTag(TestTags.templatePlanSet("ts2")).performClick()
         composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_ROLE).performClick()
 
         composeTestRule.onNodeWithTag(TestTags.templateSetRole(SetType.PARTIAL.name)).assertDoesNotExist()
@@ -1281,6 +1289,36 @@ class TemplateEditorScreenTest {
 
         composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_DROP_VALUE).assertTextContains("20")
         composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_SAVE).assertIsEnabled()
+    }
+
+    @Test
+    fun editingAHeldSet_opensOnItsHold() {
+        // N242: a plan prescribes a hold in seconds, so reopening the row has to show the number the plan
+        // stored. The row-to-dialog conversion left it out, so an edit opened empty and the save that
+        // followed cleared it — a prescription lost by looking at it.
+        val held = rampedExercise(stepGrams = null).let { state ->
+            state.copy(
+                exercises = listOf(
+                    state.exercises.first().copy(
+                        isTimed = true,
+                        sets = listOf(
+                            TemplateSet(
+                                id = "ts1",
+                                templateExerciseId = "te1",
+                                setIndex = 0,
+                                targetDurationSeconds = 45,
+                            ),
+                        ),
+                    ),
+                ),
+            )
+        }
+        setScreen(state = held)
+        openBlock("te1")
+
+        composeTestRule.onNodeWithTag(TestTags.templatePlanSet("ts1")).performClick()
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_HOLD).assertTextContains("0:45")
     }
 
     @Test

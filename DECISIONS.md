@@ -1986,14 +1986,16 @@ the rule; that one argues it.
   filling them is reported, though** (N168): the append stands and the picker says the targets could not be
   written, because a storage error that vanishes leaves a plan the lifter tops up without knowing why. The
   picker remembers the exercise that landed, so a second tap answers as that add rather than duplicating it.
-- **The plan editor has one way to add a set, and it starts from the last set** (N46, withdrawing P3.18's
-  quick entry). The count/reps/load row was a second way to type what the per-set dialog already does — a new
-  set opens prefilled from the one above it — and two entries can disagree about what "the plan's next set"
-  means. It also cost the block a row of fields on every visit for a count that is usually one, while the
-  batch it bought was a few taps on the same button. *Add set* is now the one action: the dialog opens on the
-  last planned set, so a repeated set is one confirm and a set that differs is edited before it is written.
-  The removed field wrote ordinary targets, so nothing downstream changes and a plan authored with it reads
-  exactly as it did.
+- **The plan editor has one way to add a set, and the tap writes the last set's copy** (N46, withdrawing
+  P3.18's quick entry). The count/reps/load row was a second way to type what one button does, and two entries
+  can disagree about what "the plan's next set" means; it also cost the block a row of fields on every visit
+  for a count that is usually one. *Add set* now appends the copy itself rather than opening a dialog: a set
+  is nearly always the one before it again, the new row lands in the list, and a set that differs is edited by
+  tapping that row — the same door every planned set already has. **The dialog remains for the first set**,
+  which has nothing to copy, and for an existing row, and **the run's value is not copied** (N79): it belongs
+  to the run's first rung and the rest inherit it, so a copy of that rung would be refused as a second value
+  on one run. One add is in flight at a time (B461), because the tap is now the write. The removed field wrote
+  ordinary targets, so nothing downstream changes and a plan authored with it reads exactly as it did.
   ([evidence](DECISIONS-EVIDENCE.md#p318))
 - **A bulk answer takes each set's own step, and the rep wins when a row offers both** (P3.17). The question
   offers one control per direction where two sets share it, and — when the directions are mixed — one that

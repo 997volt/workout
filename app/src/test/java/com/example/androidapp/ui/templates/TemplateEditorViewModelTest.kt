@@ -767,6 +767,28 @@ class TemplateEditorViewModelTest {
     }
 
     @Test
+    fun twoAddSetTaps_writeOneSet() = runTest(dispatcher) {
+        // B461, on the one-tap button: *Add set* now writes on the tap, so two taps in one frame must not
+        // append the same copy twice. The flag is taken before the coroutine starts.
+        val repository = FakeTemplateRepository()
+        val viewModel = viewModelFor(repository)
+        observe(viewModel)
+        advanceUntilIdle()
+        val edit = TemplateSetEdit(
+            role = SetType.NORMAL,
+            targetWeightGrams = 100_000L,
+            targetRepsMin = 5,
+            targetRepsMax = 5,
+        )
+
+        viewModel.onAppendSet("te1", edit)
+        viewModel.onAppendSet("te1", edit)
+        advanceUntilIdle()
+
+        assertEquals("one set, not two", 1, repository.addedSets.size)
+    }
+
+    @Test
     fun addingAPlannedSet_passesItsTargetsToTheRepository() = runTest(dispatcher) {
         // The plan editor's whole job: what the dialog collected is what is stored
         // (ROADMAP N14).
