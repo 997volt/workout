@@ -22,7 +22,6 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.androidapp.domain.Weight
 import com.example.androidapp.domain.model.Equipment
@@ -71,7 +70,6 @@ class TemplateEditorScreenTest {
         val onDeleteTemplate: () -> Unit = {},
         val onAddExercise: () -> Unit = {},
         val onAddWarmUpSets: (String, Long) -> Unit = { _, _ -> },
-        val onAddSets: (String, Int, TemplateSetEdit) -> Unit = { _, _, _ -> },
         val onSaveExercisePlan: (String, Int?, String?, Int?, Boolean) -> Unit = { _, _, _, _, _ -> },
         val onRemoveSet: (String) -> Unit = {},
         val onUndoRemoveSet: () -> Unit = {},
@@ -137,7 +135,6 @@ class TemplateEditorScreenTest {
                 onDeleteTemplate = actions.onDeleteTemplate,
                 onAddExercise = actions.onAddExercise,
                 onAddWarmUpSets = actions.onAddWarmUpSets,
-                onAddSets = actions.onAddSets,
                 onSaveExercisePlan = actions.onSaveExercisePlan,
                 onRemoveSet = actions.onRemoveSet,
                 onUndoRemoveSet = actions.onUndoRemoveSet,
@@ -409,7 +406,6 @@ class TemplateEditorScreenTest {
             TemplateEditorScreen(
                 onDismissMessage = {},
                 onAddSet = { _, _ -> },
-                onAddSets = { _, _, _ -> },
                 onUpdateSet = { _, _ -> },
                 onRemoveSet = { _ -> },
                 onUndoRemoveSet = {},
@@ -454,7 +450,6 @@ class TemplateEditorScreenTest {
             TemplateEditorScreen(
                 onDismissMessage = {},
                 onAddSet = { _, _ -> },
-                onAddSets = { _, _, _ -> },
                 onUpdateSet = { _, _ -> },
                 onRemoveSet = { _ -> },
                 onUndoRemoveSet = {},
@@ -950,24 +945,6 @@ class TemplateEditorScreenTest {
         composeTestRule
             .onNodeWithText("Progresses by +1 rep below the rep ceiling, then by +2.5 kg", substring = true)
             .assertExists()
-    }
-
-    @Test
-    fun theQuickEntry_writesTheCountAndTheShape() {
-        // P3.18: a block that is one shape repeated is one row — four sets of six at 100 kg — and the
-        // button is the only write; the per-set dialog stays for the sets that differ.
-        var added: Pair<Int, TemplateSetEdit>? = null
-        setScreen(actions = Actions(onAddSets = { _, count, edit -> added = count to edit }))
-        openBlock("te1")
-
-        composeTestRule.onNodeWithTag(TestTags.templateQuickSets("te1")).performTextReplacement("4")
-        composeTestRule.onNodeWithTag(TestTags.templateQuickReps("te1")).performTextReplacement("6")
-        composeTestRule.onNodeWithTag(TestTags.templateQuickLoad("te1")).performTextReplacement("100")
-        composeTestRule.onNodeWithTag(TestTags.templateQuickAdd("te1")).performClick()
-
-        assertEquals(4, added?.first)
-        assertEquals(6, added?.second?.targetRepsMin)
-        assertEquals(100_000L, added?.second?.targetWeightGrams)
     }
 
     @Test

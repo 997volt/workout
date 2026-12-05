@@ -2864,17 +2864,17 @@ history read leaves an empty plan, which is valid, rather than a plan missing th
 **Covered by** the picker's test that appends to a template and asserts the two working sets and the values
 carried, with the warm-up absent.
 
-The last piece was the typing itself. A block is nearly always one shape repeated, and the screen forced the
-lifter to open a dialog per set even when all five were "5 at 100". The quick entry puts the count, the reps
-and the load in one row and writes that many sets in one action — the same repository write the single add
-uses, repeated, so a failure part-way leaves the rows it managed rather than pretending a block was written.
-It starts from the last planned set, because *three more like that one* is the common intent, and the
-per-set dialog is untouched for the top set and the back-offs that actually differ. A blank load is allowed:
-a plan may prescribe reps with no weight, and a zero would be a claim (N14). The button is disabled while
-the text is unparseable, so a typo cannot become a set.
+The last piece was the typing itself, and it is the one that did not stay. A block is nearly always one shape
+repeated, so P3.18 put the count, the reps and the load in one row and wrote that many sets in one action. The
+row was read on every visit, though, and it was a second way to say what *Add set* already said: the per-set
+dialog opens on the last planned set, so a repeated set is one confirm and a set that differs is edited in the
+same dialog. The batch was the only thing the row bought — a few taps on the same button — and one entry is
+easier to trust than two that must agree about what the plan's next set means. A blank load's rule is
+unchanged; it lives in the dialog, where a target with no weight is still how a plan prescribes reps alone
+(N14).
 
-**Covered by** the editor's screen test: it opens a block, types `4 × 6 @ 100` and asserts the count and the
-targets the write is asked for.
+**Covered by** the editor's screen test that *Add set* opens on the last planned set's weight and reps. The
+quick entry's own test went with the row.
 
 ## P3.17
 

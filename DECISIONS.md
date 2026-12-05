@@ -1986,11 +1986,14 @@ the rule; that one argues it.
   filling them is reported, though** (N168): the append stands and the picker says the targets could not be
   written, because a storage error that vanishes leaves a plan the lifter tops up without knowing why. The
   picker remembers the exercise that landed, so a second tap answers as that add rather than duplicating it.
-- **A plan's quick entry writes a block, and the per-set dialog stays for what differs** (P3.18). A count,
-  reps and a load in one row append that many planned sets with the same targets, starting from the last
-  planned set; the single-set dialog remains for a top set and its back-offs, and a half-parsed row writes
-  nothing. The rows it writes are ordinary targets: the quick entry is a way to type a plan, not a second
-  kind of plan, so nothing downstream knows which entry made a set.
+- **The plan editor has one way to add a set, and it starts from the last set** (N46, withdrawing P3.18's
+  quick entry). The count/reps/load row was a second way to type what the per-set dialog already does — a new
+  set opens prefilled from the one above it — and two entries can disagree about what "the plan's next set"
+  means. It also cost the block a row of fields on every visit for a count that is usually one, while the
+  batch it bought was a few taps on the same button. *Add set* is now the one action: the dialog opens on the
+  last planned set, so a repeated set is one confirm and a set that differs is edited before it is written.
+  The removed field wrote ordinary targets, so nothing downstream changes and a plan authored with it reads
+  exactly as it did.
   ([evidence](DECISIONS-EVIDENCE.md#p318))
 - **A bulk answer takes each set's own step, and the rep wins when a row offers both** (P3.17). The question
   offers one control per direction where two sets share it, and — when the directions are mixed — one that

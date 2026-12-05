@@ -84,7 +84,6 @@ internal fun TemplateExerciseBlock(
     onUpdateSet: (String, TemplateSetEdit) -> Unit,
     onRemoveSet: (String) -> Unit,
     onSavePlan: (Int?, String?, Int?, Boolean) -> Unit,
-    onAddSets: (Int, TemplateSetEdit) -> Unit,
     modifier: Modifier = Modifier,
     onToggleSuperset: (() -> Unit)? = null,
     /** Adds a ramp rounded to the unit's step (ROADMAP N64), or null when there is none. */
@@ -133,14 +132,10 @@ internal fun TemplateExerciseBlock(
                 onEdit = { open = it.id },
                 onRemove = onRemoveSet,
             )
-            // The plan's quick entry sits with the sets it extends (P3.18): a block that is one shape
-            // repeated is one row here, and the per-set dialog below stays for the top set and its back-offs.
-            QuickAddSets(
-                exerciseId = exercise.id,
-                lastSet = exercise.sets.lastOrNull(),
-                unit = unit,
-                onAdd = onAddSets,
-            )
+            // The plan's one way to extend itself (N46): *Add set* opens the dialog on the last planned
+            // set's targets, so a repeated set is one confirm and a set that differs is edited in the same
+            // dialog before it is written. The count-and-shape quick entry P3.18 put above this button was
+            // a second way to type the first of those, and it is gone.
             AddSetButton(exerciseId = exercise.id, onClick = { open = ADDING_SET_ID })
             ExercisePlanFields(exercise, appProgressionMode, onSavePlan)
         }

@@ -25,6 +25,14 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   family only where the metric reads one (N97, B98); and a failed history read leaves the list alphabetical
   rather than empty.
 
+### Changed
+
+- **The plan editor has one way to add a set, and it copies the last one** (no roadmap id; restores N46's
+  rule, withdrawing P3.18's quick entry). The count/reps/load row above *Add set* is gone: it was a second way
+  to type what the per-set dialog already does, and a set added either way starts from the last planned set's
+  targets. Nothing about the written rows changes — the field wrote ordinary targets — so a plan authored
+  with it reads exactly as before.
+
 ### Fixed
 
 - **A partial-reps set is no longer offered for a held movement's plan** (N79, N220). The plan editor now
