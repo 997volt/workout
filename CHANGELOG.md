@@ -15,6 +15,16 @@ id a 1.x commit names is still looked up by it. This file carries the current re
 
 ## [Unreleased]
 
+### Added
+
+- **The lift picker is a searchable, trained-first index** (N394). Choosing the lift a per-lift series is
+  about opened a menu over every loggable movement, so a real library was a hundred rows against a chart and
+  this morning's lift sat wherever its name fell. The picker now opens a full-height list: the lift on screen
+  first, then the movements with history newest trained first, then the rest alphabetically behind *All
+  movements*. A search covers names and families and reaches the whole library; a category still reads as a
+  family only where the metric reads one (N97, B98); and a failed history read leaves the list alphabetical
+  rather than empty.
+
 ### Fixed
 
 - **A partial-reps set is no longer offered for a held movement's plan** (N79, N220). The plan editor now

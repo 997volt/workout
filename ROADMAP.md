@@ -1,8 +1,8 @@
 # Workout — Roadmap
 
-> **What is planned, not what happened.** *Next* is the ordered batch while one is open — N394 is the
-> current one, turning Statistics' lift picker into an index — *Parked* is decided against until a named
-> trigger fires, and the non-goals are lines this app does not cross.
+> **What is planned, not what happened.** *Next* is the ordered batch while one is open — there is none at the
+> moment, because N394 has shipped — *Parked* is decided against until a named trigger fires, and the
+> non-goals are lines this app does not cross.
 > Shipped work is [CHANGELOG.md](CHANGELOG.md), how a release is cut is [RELEASING.md](RELEASING.md), and the
 > settled rules are [DECISIONS.md](DECISIONS.md) with their argument in
 > [DECISIONS-EVIDENCE.md](DECISIONS-EVIDENCE.md).
@@ -15,25 +15,6 @@ backlog, `R#.#` releases) are stable and go in commit messages. They were assign
 work was planned, so they do not always run in order — and an id this file does not list has
 shipped, with its entry in [CHANGELOG.md](CHANGELOG.md) for the current line or
 [CHANGELOG-1.x.md](CHANGELOG-1.x.md) for the 1.x releases.
-
-## Next — Statistics' lift picker as an index
-
-One change, asked for because the per-lift list had outgrown its menu. It leaves this file when it ships.
-
-- **N394 — The lift picker is searchable and trained-first.** Choosing which lift a per-lift series is
-  about means picking from a `DropdownMenu` over every loggable movement in the library —
-  `StatisticsViewModel`'s `lifts` filters by row kind, not by history — so a real library is a hundred-row
-  menu against a chart, and this morning's lift sits wherever its name falls. **Fix**: replace the menu
-  with a full-height dialog opened from the same control: a search field over name and category, *Current*
-  first, then the movements with history ordered by last trained (the `observeLastTrained` map the library
-  already reads), then the rest alphabetically behind an *All movements* disclosure. Search covers the
-  whole library whatever the disclosure shows; a family head stays selectable only where the chosen metric
-  reads a family (N97, B98); a failed recency read falls back to alphabetical rather than emptying the
-  picker. **Tests**: the ViewModel's ordering and selection-pinning, the dialog's search, no-match state,
-  family subtitle and selection, and the picker's test tags kept where they still name one control.
-  **Rejected**: moving the per-lift series to the exercise view — its *Trends* action already opens that
-  series with the lift selected (N17), and a second host would fork the metric registry, range, goal,
-  favourites and family rules (N35); the long thing is the index, not the series.
 
 ## Parked — deliberately not planned
 

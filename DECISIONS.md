@@ -904,6 +904,28 @@ the rule; that one argues it.
   be a label that lies. The field lives inside the menu and takes focus, because a search box in a menu that
   cannot be typed into is a decoration.
 
+- **The lift picker ranks what is about to be chosen, and a failed history read only unsorts it** (N394). A
+  per-lift series is chosen from the library's movements, and the list was a `DropdownMenu` in name order — so
+  a real library was a hundred rows against a chart, and the lift just trained sat wherever its name fell. The
+  picker now draws an index the ViewModel builds: the current lift pinned first whatever its history, then the
+  movements the library's last-trained map knows newest first (N230), then the rest alphabetically. The order is
+  derived from state rather than sorted inside the composable, because it is what the picker *is*, and a second
+  derivation is how the rows and the control's label stop agreeing. A **failed last-trained read is an empty
+  map, not an error**: the picker falls back to alphabetical and the screen stays up, because an order the
+  reader did not ask for is a convenience and not a reason to refuse a screen that still works.
+
+- **The lift picker is a full-height index, and its search reaches past the disclosure** (N394). A dialog rather
+  than a route, the argument N201 made for the expanded figure: choosing a lift is a moment inside a series, and
+  leaving the screen for it would lose the range and metric just chosen. It takes the full height because the
+  list is the library — a platform-width menu is what outgrew the dropdown — and the header, the search and the
+  scrolling list each get the room they need. Its **search covers names and families and the whole library
+  whatever the disclosure shows**: a filter that answered "nothing" for a lift under the closed *All movements*
+  would be a search that lies, and a hit found by a family's name says which family it came from, the rule the
+  series menu set (N198, B210). A family head stays selectable only where the metric reads a family (N97, B98),
+  and its row says so. The *All movements* disclosure is drawn only when something is above it: with no current
+  lift and no history the alphabetical library is the list, because a control that only opens the whole list
+  would be a picker that opens on one row — which is also the shape a failed history read leaves.
+
 - **The recently read series are three selections, written when one is chosen** (N212, B226). The row above the
   picker is a shortcut to the series actually read, so it is remembered across launches: each entry is the
   metric's id, then its lift's id after `|` where the metric reads one, and the entries go in the settings file
