@@ -331,12 +331,97 @@ class StatisticsViewModelTest {
         assertWithMessage("and the head it can no longer offer is dropped rather than left hidden")
             .that(viewModel.uiState.value.selection.exerciseId)
             .isNull()
+        assertWithMessage("so the picker pins nothing it no longer offers (N394)")
+            .that(viewModel.uiState.value.liftIndex.current)
+            .isNull()
 
         viewModel.onSelectExercise("barbell-bench-press")
         advanceUntilIdle()
         assertWithMessage("a heaviest set reads the row that was chosen")
             .that(trends.askedFor)
             .containsExactly("barbell-bench-press")
+    }
+
+    @Test
+    fun theLiftIndex_pinsTheChosenLift_thenOrdersHistoryByRecency() = runTest(dispatcher) {
+        // N394: a hundred-row menu against a chart put this morning's lift wherever its name fell. The
+        // chosen lift is pinned first, the movements the history knows come newest first, and the untrained
+        // rest is alphabetical — each lift exactly once.
+        val viewModel = viewModel(
+            range = StatisticsRange(RangeKind.ALL),
+            lifts = listOf(
+                lift("back-squat", "Back Squat"),
+                lift("bench-press", "Barbell Bench Press"),
+                lift("deadlift", "Deadlift"),
+                lift("overhead-press", "Overhead Press"),
+            ),
+            lastTrained = mapOf(
+                "deadlift" to Instant.parse("2026-09-01T10:00:00Z"),
+                "bench-press" to Instant.parse("2026-09-10T10:00:00Z"),
+            ),
+        )
+        observe(viewModel)
+        advanceUntilIdle()
+        viewModel.onSelectMetric(MetricKey.Exercise(ExerciseTrendMetric.VOLUME))
+        viewModel.onSelectExercise("overhead-press")
+        advanceUntilIdle()
+
+        val index = viewModel.uiState.value.liftIndex
+        assertThat(index.current?.exercise?.name).isEqualTo("Overhead Press")
+        assertWithMessage("the lifts with history come newest trained first")
+            .that(index.trained.map { it.exercise.name })
+            .containsExactly("Barbell Bench Press", "Deadlift").inOrder()
+        assertWithMessage("and the lift in no session is in the alphabetical rest, not repeated")
+            .that(index.rest.map { it.exercise.name })
+            .containsExactly("Back Squat")
+    }
+
+    @Test
+    fun aFailedRecencyRead_leavesTheLiftsAlphabetical_ratherThanEmpty() = runTest(dispatcher) {
+        // The order is a convenience; a read that failed must not take the movements with it, and there is no
+        // error state for an order that fell back — the picker still answers, alphabetically (N394).
+        val lifts = listOf(lift("deadlift", "Deadlift"), lift("back-squat", "Back Squat"))
+        val exercises = FakeExerciseRepository(lifts).apply {
+            lastTrainedFailure = DataError.Storage(IllegalStateException("last trained"))
+        }
+        val viewModel = viewModel(
+            range = StatisticsRange(RangeKind.ALL),
+            lifts = lifts,
+            exercises = exercises,
+        )
+        observe(viewModel)
+        advanceUntilIdle()
+        viewModel.onSelectMetric(MetricKey.Exercise(ExerciseTrendMetric.VOLUME))
+        advanceUntilIdle()
+
+        val index = viewModel.uiState.value.liftIndex
+        assertThat(index.trained).isEmpty()
+        assertThat(index.rest.map { it.exercise.name })
+            .containsExactly("Back Squat", "Deadlift").inOrder()
+        assertThat(viewModel.uiState.value.error).isNull()
+    }
+
+    @Test
+    fun theLiftIndex_namesAFamily_whereTheMetricDoesNotOfferTheHead() = runTest(dispatcher) {
+        // A search reaches the category, not just the name (N394): a movement filed under *Bench Press* is
+        // found by "bench" even where its own name does not say it and the metric offers no head at all.
+        val viewModel = viewModel(
+            range = StatisticsRange(RangeKind.ALL),
+            lifts = listOf(
+                lift("cat-bench", "Bench Press", rowKind = RowKind.CATEGORY),
+                lift("close-grip-press", "Close Grip Press", parentId = "cat-bench"),
+            ),
+        )
+        observe(viewModel)
+        advanceUntilIdle()
+
+        val index = viewModel.uiState.value.liftIndex
+        assertWithMessage("the default metric reads one id, so the head is not offered")
+            .that(index.all.map { it.exercise.name })
+            .containsExactly("Close Grip Press")
+        assertThat(index.all.single().family).isEqualTo("Bench Press")
+        assertThat(index.matching("bench").map { it.exercise.name })
+            .containsExactly("Close Grip Press")
     }
 
     @Test
@@ -455,6 +540,8 @@ class StatisticsViewModelTest {
         body: List<BodyMeasurement> = emptyList(),
         records: Int? = null,
         lifts: List<Exercise> = emptyList(),
+        /** When each lift was last trained, for the picker's order (ROADMAP N394). */
+        lastTrained: Map<String, Instant> = emptyMap(),
         goals: Map<String, Double> = emptyMap(),
         goalKinds: Map<String, String> = emptyMap(),
         // Defaults may reference earlier parameters, which is what keeps `points` from being a parameter
@@ -469,7 +556,7 @@ class StatisticsViewModelTest {
             },
         ),
         statistics: FakeStatisticsRepository = FakeStatisticsRepository(sessions, records),
-        exercises: FakeExerciseRepository = FakeExerciseRepository(lifts),
+        exercises: FakeExerciseRepository = FakeExerciseRepository(lifts, lastTrained),
     ) = StatisticsViewModel(
         settings = settings,
         goals = goalRepository,
@@ -1259,9 +1346,15 @@ private class FakeMeasurementRepository(
         DataResult.Success(null)
 }
 
-private class FakeExerciseRepository(private val lifts: List<Exercise>) : ExerciseRepository {
+private class FakeExerciseRepository(
+    private val lifts: List<Exercise>,
+    private val lastTrained: Map<String, Instant> = emptyMap(),
+) : ExerciseRepository {
     /** A failed library read, when a test is about B460. */
     var failureResult: DataError? = null
+
+    /** A failed last-trained read, when a test is about the picker's alphabetical fallback (N394). */
+    var lastTrainedFailure: DataError? = null
 
     override fun observeExercises(): Flow<DataResult<List<Exercise>>> =
         failureResult?.let { flowOf(DataResult.Failure(it)) } ?: flowOf(DataResult.Success(lifts))
@@ -1275,9 +1368,10 @@ private class FakeExerciseRepository(private val lifts: List<Exercise>) : Exerci
     override suspend fun createCategory(name: String): DataResult<Exercise> =
         DataResult.Failure(DataError.Invalid("not used here"))
 
-    // The library's last-trained read is not part of this screen (ROADMAP N230).
+    // The library's last-trained read orders the lift picker rather than being part of the screen (N394).
     override fun observeLastTrained(): Flow<DataResult<Map<String, Instant>>> =
-        flowOf(DataResult.Success(emptyMap()))
+        lastTrainedFailure?.let { flowOf(DataResult.Failure(it)) }
+            ?: flowOf(DataResult.Success(lastTrained))
 
     override suspend fun getAllIncludingDeleted(): DataResult<List<Exercise>> =
         DataResult.Success(lifts)

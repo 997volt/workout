@@ -133,6 +133,14 @@ data class StatisticsUiState(
     val settingsError: DataError? = null,
     /** The library, for choosing the lift an Exercise metric is about. */
     val lifts: List<Exercise> = emptyList(),
+    /**
+     * The same library as an index the picker can rank and search (ROADMAP N394).
+     *
+     * Derived from [lifts] and the last-trained map rather than a second read: the current lift first, then
+     * the movements with history newest first, then the rest alphabetically. Kept beside [lifts] because the
+     * rest of the screen asks "is this lift still in the library" and that question wants the flat list.
+     */
+    val liftIndex: LiftIndex = LiftIndex(),
     /** The target set for the chosen metric, in its own units, or null when there is none (ROADMAP N39). */
     val goal: Double? = null,
     /**
@@ -280,6 +288,13 @@ class StatisticsViewModel @Inject constructor(
         val summaries: List<WorkoutSummary>,
         val exercises: List<Exercise>,
         val error: DataError?,
+        /**
+         * When each movement was last trained (N230), for the picker's order (N394).
+         *
+         * A failed read arrives as an **empty map**, not as an error: the picker still answers, falling back
+         * to alphabetical order, and a convenience the reader did not ask for must not take the screen.
+         */
+        val trained: Map<String, Instant> = emptyMap(),
     )
 
     /** The sources, gathered before they are combined: the typed combine has a five-flow limit. */
@@ -293,6 +308,8 @@ class StatisticsViewModel @Inject constructor(
         val workoutPoints: DataResult<List<TrendPoint>>,
         val measurements: List<BodyMeasurement>,
         val lifts: List<Exercise>,
+        /** The ordered, searchable index over [lifts] the picker draws (ROADMAP N394). */
+        val liftIndex: LiftIndex,
         /** A failed library read, so an empty picker cannot read as "no lifts" (B460). */
         val libraryError: DataError?,
         /** Whether the chosen metric reads a head as a family (ROADMAP N97, B98). */
@@ -303,15 +320,21 @@ class StatisticsViewModel @Inject constructor(
      * The two reads that are not a series: the workouts the overview totals, and the library the lift picker
      * offers. Combined first because the typed `combine` stops at five flows and this is the pair that has
      * nothing to do with the selected metric.
+     *
+     * The last-trained map joins them because the picker's order is a fact about the same library (N394). Its
+     * failure is flattened here rather than carried: an order falling back to alphabetical is still an order,
+     * and the screen has no way to ask the reader to fix a database read anyway.
      */
     private val library = combine(
         repositories.statistics.observeWorkoutSummaries(),
         repositories.exercises.observeExercises(),
-    ) { summaries, result ->
+        repositories.exercises.observeLastTrained(),
+    ) { summaries, result, trained ->
         Library(
             summaries = summaries,
             exercises = (result as? DataResult.Success)?.data.orEmpty(),
             error = (result as? DataResult.Failure)?.error,
+            trained = (trained as? DataResult.Success)?.data.orEmpty(),
         )
     }
 
@@ -354,8 +377,20 @@ class StatisticsViewModel @Inject constructor(
         repositories.measurements.observeAll(),
     ) { range, chosen, library, points, body ->
         val selection = chosen.selection
-        val acceptsHead = MetricRegistry.entryFor(selection.metric).acceptsHead
+        val entry = MetricRegistry.entryFor(selection.metric)
+        val acceptsHead = entry.acceptsHead
         val rows = library.exercises
+        // A head is offered only where the chosen metric **reads** one (ROADMAP N97, B98), and only where
+        // it actually heads something: a category a lifter has made and not yet filed anything under is
+        // not a family, and choosing it would draw an empty chart under a label promising one. For the
+        // rest — heaviest set, estimated 1RM, assistance — the rule N95 set still stands, because a
+        // category is never named by a set. This is the one list where a head may be chosen at all, a
+        // read-view exception rather than a repeal: the pickers that log keep their filter.
+        val lifts = if (acceptsHead) {
+            rows.filter { row -> row.rowKind.isLoggable || rows.any { child -> child.parentId == row.id } }
+        } else {
+            rows.filter { it.rowKind.isLoggable }
+        }
         Sources(
             range = range,
             selection = selection,
@@ -363,17 +398,15 @@ class StatisticsViewModel @Inject constructor(
             favouriteSeries = chosen.favourites,
             settingsError = chosen.error,
             summaries = library.summaries,
-            // A head is offered only where the chosen metric **reads** one (ROADMAP N97, B98), and only where
-            // it actually heads something: a category a lifter has made and not yet filed anything under is
-            // not a family, and choosing it would draw an empty chart under a label promising one. For the
-            // rest — heaviest set, estimated 1RM, assistance — the rule N95 set still stands, because a
-            // category is never named by a set. This is the one list where a head may be chosen at all, a
-            // read-view exception rather than a repeal: the pickers that log keep their filter.
-            lifts = if (acceptsHead) {
-                rows.filter { row -> row.rowKind.isLoggable || rows.any { child -> child.parentId == row.id } }
-            } else {
-                rows.filter { it.rowKind.isLoggable }
-            },
+            lifts = lifts,
+            // Pinned only where the metric reads a lift at all: a body series keeps no exercise id on
+            // screen, so there is no current lift to put first (N394).
+            liftIndex = liftIndex(
+                lifts = lifts,
+                library = rows,
+                lastTrained = library.trained,
+                selectedId = selection.exerciseId.takeIf { entry.needsExercise },
+            ),
             acceptsHead = acceptsHead,
             libraryError = library.error,
             workoutPoints = points,
@@ -512,6 +545,7 @@ class StatisticsViewModel @Inject constructor(
                     error = readFailure,
                     settingsError = sources.settingsError,
                     lifts = sources.lifts,
+                    liftIndex = sources.liftIndex,
                     goal = levelGoal,
                     weightGoal = weightGoal,
                     goalPeriods = periods,
@@ -555,6 +589,7 @@ class StatisticsViewModel @Inject constructor(
                     ),
                     series = MetricSeries(key = sources.selection.metric, readings = body),
                     lifts = sources.lifts,
+                    liftIndex = sources.liftIndex,
                     goal = levelGoal,
                     weightGoal = weightGoal,
                     // The period the live verdict reads, beside the goal it reads it for: the energy section
