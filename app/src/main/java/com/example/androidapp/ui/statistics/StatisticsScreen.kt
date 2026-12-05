@@ -46,8 +46,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.androidapp.R
 import com.example.androidapp.domain.Weight
-import com.example.androidapp.domain.headsOthers
-import com.example.androidapp.domain.model.Exercise
 import com.example.androidapp.domain.model.RangeKind
 import com.example.androidapp.domain.model.StatisticsRange
 import com.example.androidapp.ui.components.AppCard
@@ -280,8 +278,7 @@ private fun StatisticsBody(
                 )
             }
             LiftPicker(
-                lifts = state.lifts,
-                selectedId = state.selection.exerciseId,
+                index = state.liftIndex,
                 acceptsHead = state.acceptsHead,
                 onSelectExercise = onSelectExercise,
             )
@@ -706,71 +703,6 @@ private fun StatisticsCustomRange(
             onSelectRange(StatisticsRange(RangeKind.CUSTOM, from = from, to = to))
         },
     )
-}
-
-/**
- * Which lift an Exercise metric is about (ROADMAP N35).
- *
- * Only shown when the metric needs one, and only the library's names: the same list the library screen
- * offers, because a second way to name a lift would be a second thing to keep in step.
- *
- * [acceptsHead] is the chosen metric's own answer (ROADMAP N97, B98), and it is what the family label is
- * gated on: a movement is offered under every metric and reads as the one lift it is, while a **category** —
- * the only row that heads others (N110) — is offered under the metrics that read a family, so under the rest
- * the same name must promise the one lift it actually draws. The list itself is already filtered by the
- * ViewModel.
- */
-@Composable
-private fun LiftPicker(
-    lifts: List<Exercise>,
-    selectedId: String?,
-    acceptsHead: Boolean,
-    onSelectExercise: (String) -> Unit,
-) {
-    var open by remember { mutableStateOf(false) }
-    val selected = lifts.firstOrNull { it.id == selectedId }
-
-    Column {
-        AppTextButton(
-            onClick = { open = true },
-            modifier = Modifier.testTag(TestTags.Statistics.LIFT),
-        ) {
-            // A category reads as a family rather than as another lift (ROADMAP N97, N110): choosing it is
-            // choosing every movement filed under it, and a name alone would promise one lift's numbers.
-            val chosenFamily = acceptsHead && selected?.headsOthers == true
-            Text(
-                text = when {
-                    selected == null -> stringResource(R.string.statistics_choose_lift)
-                    chosenFamily -> stringResource(R.string.statistics_lift_family, selected.name)
-                    else -> selected.name
-                },
-            )
-        }
-
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            lifts.forEach { lift ->
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(lift.name)
-                            if (acceptsHead && lift.headsOthers) {
-                                Text(
-                                    text = stringResource(R.string.statistics_lift_all_in_family),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    },
-                    onClick = {
-                        open = false
-                        onSelectExercise(lift.id)
-                    },
-                    modifier = Modifier.testTag(TestTags.Statistics.lift(lift.id)),
-                )
-            }
-        }
-    }
 }
 
 /** The screen's bar: a title, and the way to the two screens it pushes. */

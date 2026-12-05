@@ -14,6 +14,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -23,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -1150,37 +1152,159 @@ class StatisticsScreenTest {
     fun theLiftPicker_offersTheLibrary_andReportsTheChoice() {
         var chosen: String? = null
         setScreen(
-            state = StatisticsUiState(
-                isLoading = false,
-                selection = StatisticsSelection(metric = MetricKey.Exercise(ExerciseTrendMetric.VOLUME)),
+            state = stateWithLifts(
                 lifts = listOf(
                     lift("back-squat", "Back Squat"),
                     lift("bench-press", "Barbell Bench Press"),
                 ),
+                selection = StatisticsSelection(metric = MetricKey.Exercise(ExerciseTrendMetric.VOLUME)),
             ),
             onSelectExercise = { chosen = it },
         )
 
         composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT).performClick()
+        // Nothing is above the rest — no current lift and no history — so the library is the list rather
+        // than a disclosure over it (N394).
         composeTestRule.onNodeWithTag(TestTags.Statistics.lift("bench-press")).performClick()
 
         assertThat(chosen).isEqualTo("bench-press")
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT_PICKER).assertDoesNotExist()
+    }
+
+    @Test
+    fun theLiftIndex_pinsTheCurrentLift_thenListsHistory_andDisclosesTheRest() {
+        // N394: the index ranks what is about to be chosen. The lift on screen is first whatever its
+        // history, the trained movements follow newest first, and the untrained rest is one tap away.
+        val lifts = listOf(
+            lift("back-squat", "Back Squat"),
+            lift("bench-press", "Barbell Bench Press"),
+            lift("deadlift", "Deadlift"),
+        )
+        setScreen(
+            state = stateWithLifts(
+                lifts = lifts,
+                selection = StatisticsSelection(
+                    metric = MetricKey.Exercise(ExerciseTrendMetric.VOLUME),
+                    exerciseId = "bench-press",
+                ),
+                lastTrained = mapOf(
+                    "deadlift" to Instant.parse("2026-09-01T10:00:00Z"),
+                    "bench-press" to Instant.parse("2026-09-10T10:00:00Z"),
+                ),
+            ),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT).performClick()
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT_PICKER).assertExists()
+        composeTestRule.onNodeWithText("Current").assertExists()
+        composeTestRule.onNodeWithText("Trained").assertExists()
+        // The untrained lift is the only one left, so it waits behind the disclosure.
+        composeTestRule.onNodeWithTag(TestTags.Statistics.lift("back-squat")).assertDoesNotExist()
+
+        val current = composeTestRule.onNodeWithTag(TestTags.Statistics.lift("bench-press"))
+            .getUnclippedBoundsInRoot()
+        val trained = composeTestRule.onNodeWithTag(TestTags.Statistics.lift("deadlift"))
+            .getUnclippedBoundsInRoot()
+        val disclosure = composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT_ALL)
+            .getUnclippedBoundsInRoot()
+        assertTrue("the current lift is above the trained one", current.top < trained.top)
+        assertTrue("and the rest is below both", trained.bottom < disclosure.top)
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT_ALL).performClick()
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT_LIST)
+            .performScrollToNode(hasTestTag(TestTags.Statistics.lift("back-squat")))
+        composeTestRule.onNodeWithTag(TestTags.Statistics.lift("back-squat")).assertExists()
+    }
+
+    @Test
+    fun theLiftPicker_searchReachesTheWholeLibrary_andSaysWhenNothingMatches() {
+        // A query is not scoped to what the dialog is showing (N394): the collapsed rest is searchable too,
+        // and an answer of nothing is a sentence rather than a blank list.
+        setScreen(
+            state = stateWithLifts(
+                lifts = listOf(
+                    lift("back-squat", "Back Squat"),
+                    lift("bench-press", "Barbell Bench Press"),
+                ),
+                selection = StatisticsSelection(
+                    metric = MetricKey.Exercise(ExerciseTrendMetric.VOLUME),
+                    exerciseId = "bench-press",
+                ),
+            ),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT).performClick()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT_SEARCH).performTextInput("squat")
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.lift("back-squat")).assertExists()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.lift("bench-press")).assertDoesNotExist()
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT_SEARCH).performTextClearance()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT_SEARCH).performTextInput("zzz")
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT_NO_MATCHES).assertExists()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.lift("back-squat")).assertDoesNotExist()
+    }
+
+    @Test
+    fun aSearchHit_saysWhichFamilyItCameFrom() {
+        // The query matches the category as well as the name, so a hit has to say why it is there — the
+        // rule the metric menu set for its groups (N198, B210), applied to a family (N394).
+        val category = lift("cat-bench", "Bench Press", rowKind = RowKind.CATEGORY)
+        val movement = lift("close-grip-press", "Close Grip Press", parentId = category.id)
+        setScreen(
+            state = stateWithLifts(
+                lifts = listOf(movement),
+                library = listOf(category, movement),
+                selection = StatisticsSelection(metric = MetricKey.Exercise(ExerciseTrendMetric.VOLUME)),
+            ),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT).performClick()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT_SEARCH).performTextInput("bench")
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.lift("close-grip-press")).assertExists()
+        composeTestRule.onNodeWithText("Bench Press").assertExists()
+    }
+
+    @Test
+    fun aFamilyHead_isChosenFromTheIndex_whereTheMetricReadsOne() {
+        // ROADMAP N97, B98: a category is still selectable where the metric reads a family, and the row says
+        // what choosing it draws (N394 keeps the label the menu had).
+        val category = lift("cat-bench", "Bench Press", rowKind = RowKind.CATEGORY)
+        val movement = lift("barbell-bench-press", "Barbell Bench Press", parentId = category.id)
+        var chosen: String? = null
+        setScreen(
+            state = stateWithLifts(
+                lifts = listOf(category, movement),
+                selection = StatisticsSelection(metric = MetricKey.Exercise(ExerciseTrendMetric.VOLUME)),
+                acceptsHead = true,
+            ),
+            onSelectExercise = { chosen = it },
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.LIFT).performClick()
+        composeTestRule.onNodeWithText("All in this family").assertExists()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.lift("cat-bench")).performClick()
+
+        assertThat(chosen).isEqualTo("cat-bench")
     }
 
     @Test
     fun aCategory_readsAsAFamily_whereTheMetricTakesOne() {
         // ROADMAP N97, B98, N110: a **category** heads a family — the movements filed under it — so it reads
-        // as the whole family under a metric that takes a head, and the dropdown says so before it is chosen.
+        // as the whole family under a metric that takes a head, and the picker says so before it is chosen.
         val category = lift("cat-bench", "Bench Press", rowKind = RowKind.CATEGORY)
         val movement = lift("barbell-bench-press", "Barbell Bench Press", parentId = category.id)
         setScreen(
-            state = StatisticsUiState(
-                isLoading = false,
+            state = stateWithLifts(
+                lifts = listOf(category, movement),
                 selection = StatisticsSelection(
                     metric = MetricKey.Exercise(ExerciseTrendMetric.VOLUME),
                     exerciseId = category.id,
                 ),
-                lifts = listOf(category, movement),
                 acceptsHead = true,
             ),
         )
@@ -1199,13 +1323,13 @@ class StatisticsScreenTest {
         val category = lift("cat-bench", "Bench Press", rowKind = RowKind.CATEGORY)
         val movement = lift("barbell-bench-press", "Barbell Bench Press", parentId = category.id)
         setScreen(
-            state = StatisticsUiState(
-                isLoading = false,
+            state = stateWithLifts(
+                lifts = listOf(movement),
+                library = listOf(category, movement),
                 selection = StatisticsSelection(
                     metric = MetricKey.Exercise(ExerciseTrendMetric.HEAVIEST_SET),
                     exerciseId = movement.id,
                 ),
-                lifts = listOf(category, movement),
                 acceptsHead = false,
             ),
         )
@@ -1230,6 +1354,34 @@ class StatisticsScreenTest {
         movementPattern = MovementPattern.SQUAT,
         parentId = parentId,
         rowKind = rowKind,
+    )
+
+    /**
+     * The state with the picker's index derived, as the ViewModel derives it (N394).
+     *
+     * The screen reads the index rather than sorting the library itself, so a test that gives it a library
+     * gives it the order too — the same dependency the real state has.
+     */
+    private fun stateWithLifts(
+        lifts: List<Exercise>,
+        selection: StatisticsSelection,
+        library: List<Exercise> = lifts,
+        acceptsHead: Boolean = false,
+        lastTrained: Map<String, Instant> = emptyMap(),
+    ) = StatisticsUiState(
+        isLoading = false,
+        selection = selection,
+        lifts = lifts,
+        liftIndex = liftIndex(
+            lifts = lifts,
+            library = library,
+            lastTrained = lastTrained,
+            selectedId = selection.exerciseId.takeIf {
+                MetricRegistry.entryFor(selection.metric).needsExercise
+            },
+        ),
+        acceptsHead = acceptsHead,
+        series = series,
     )
 
     @Test
@@ -1258,14 +1410,12 @@ class StatisticsScreenTest {
         // point selects a lift, so arriving from the library or from a lift just performed left no way to
         // change it. The prompt is for the empty case; the control is for either.
         setScreen(
-            state = StatisticsUiState(
-                isLoading = false,
+            state = stateWithLifts(
+                lifts = listOf(lift("back-squat", "Back Squat"), lift("bench-press", "Barbell Bench Press")),
                 selection = StatisticsSelection(
                     metric = MetricKey.Exercise(ExerciseTrendMetric.VOLUME),
                     exerciseId = "back-squat",
                 ),
-                lifts = listOf(lift("back-squat", "Back Squat"), lift("bench-press", "Barbell Bench Press")),
-                series = series,
             ),
         )
 
@@ -1278,14 +1428,12 @@ class StatisticsScreenTest {
     @Test
     fun theChosenLift_isTheOneTheControlNames() {
         setScreen(
-            state = StatisticsUiState(
-                isLoading = false,
+            state = stateWithLifts(
+                lifts = listOf(lift("back-squat", "Back Squat"), lift("bench-press", "Barbell Bench Press")),
                 selection = StatisticsSelection(
                     metric = MetricKey.Exercise(ExerciseTrendMetric.VOLUME),
                     exerciseId = "bench-press",
                 ),
-                lifts = listOf(lift("back-squat", "Back Squat"), lift("bench-press", "Barbell Bench Press")),
-                series = series,
             ),
         )
 

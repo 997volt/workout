@@ -537,6 +537,17 @@
     <!-- A category reads as one number (ROADMAP N97), so the picker says which rows are a family. -->
     <string name="statistics_lift_all_in_family">All in this family</string>
     <string name="statistics_lift_family">%1$s · all exercises</string>
+    <!-- N394: the picker is a full-height index over the library rather than a menu of every movement. The
+         chosen lift is pinned, the movements with history come newest trained first, and the rest waits
+         behind this disclosure. -->
+    <string name="statistics_lift_title">Choose a lift</string>
+    <string name="statistics_lift_search">Search lifts</string>
+    <string name="statistics_lift_no_matches">No lift matches.</string>
+    <string name="statistics_lift_current">Current</string>
+    <string name="statistics_lift_trained">Trained</string>
+    <string name="statistics_lift_all">All movements</string>
+    <!-- What a row's tap does, for a screen reader: the name is the lift, not the action. -->
+    <string name="statistics_lift_choose">Choose %1$s</string>
     <string name="statistics_metric">Metric</string>
     <string name="statistics_custom_from">From</string>
     <string name="statistics_custom_to">To</string>

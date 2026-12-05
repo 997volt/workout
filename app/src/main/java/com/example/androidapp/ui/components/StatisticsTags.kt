@@ -42,6 +42,20 @@ internal object StatisticsTags {
     const val CHART_MAX = "statistics_chart_max"
     const val CHOOSE_LIFT = "statistics_choose_lift"
     const val LIFT = "statistics_lift"
+
+    /**
+     * The full-height index the lift control opens (ROADMAP N394): the window, its name, the way out, the
+     * search, the empty answer and the disclosure the untrained rest waits behind.
+     */
+    const val LIFT_PICKER = "statistics_lift_picker"
+    const val LIFT_TITLE = "statistics_lift_title"
+    const val LIFT_CLOSE = "statistics_lift_close"
+    const val LIFT_SEARCH = "statistics_lift_search"
+    const val LIFT_NO_MATCHES = "statistics_lift_no_matches"
+    const val LIFT_ALL = "statistics_lift_all"
+
+    /** The index's scrolling list, so a row past the window can be brought to it. */
+    const val LIFT_LIST = "statistics_lift_list"
     const val MEASUREMENTS = "statistics_measurements"
 
     /** The other screen this tab pushes: adherence over a month (ROADMAP P3.5). */
