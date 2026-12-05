@@ -109,6 +109,15 @@ the rule; that one argues it.
   average, chart and threshold still reading a number nobody chose; and a `NONE` level, which would have to
   be drawn as the zero this app has always refused to invent.
 
+- **Muscle feel is chosen, never assumed, and *None* is a chip rather than a level** (N381, amending 2.37's
+  opening level). The dialog opens on *None* — the absence N381 stores as null — so a rating nobody gave
+  saves no feel, and choosing *None* takes a recorded one away. The four levels sit beside it as one chip
+  each: a level is one tap rather than a stepper's walk to it, and the whole vocabulary is visible at once.
+  A picked joint or sore muscle keeps its −/+ row, because a picked site always states a level and taking
+  the site off the list is what removes it; the muscle row has no site to remove, which is why the absence
+  needs a control of its own. *None* is not a fifth level and writes no row: N381's rule that absence is
+  absent survives, and a stored "none" was rejected there for the zero it would have to draw.
+
 ## Templates and plans
 
 - **A plan's sets are targets, and nothing verifies them** (N14). The logged set is a

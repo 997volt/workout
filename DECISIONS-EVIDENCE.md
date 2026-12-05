@@ -3101,6 +3101,16 @@ because names sort lexically (`'LOW'` beats `'HIGH'`; `AVG` of text is 0.0), the
 four-level editor, and 2501 unit tests to keep green — 20 of which failed on the first run for reasons the
 change *is*: thresholds now sit on different boundaries, and text assertions named "6/10".
 
+**The input came back, and then only half of it.** 2.37 replaced the chips with the old −/+ stepper and opened
+muscle feel on *high*, so *Save* without a tap wrote a level — the level the old 1–10 form's 7 became. That
+last part contradicted what N381 had just settled: a rating nobody gave is absent, and a saved feel the
+lifter never chose is the invented reading the *NONE* level was rejected for. The row is chips again — *None*
+beside the four — because the absence has to be a visible choice when it is the opening state, and there is
+no site to remove that could stand in for it the way a picked joint's X does. The chosen level is one tap
+instead of a walk from the default, and the four words are readable before anything is picked. The picked
+lists keep the stepper: a joint or a sore muscle is only on the list because the lifter put it there, its
+level is never absent, and a five-chip row per site would turn a short list into a page.
+
 ## N378
 
 The template editor's row opens the replace sheet N308 already had, rather than growing a second flow.

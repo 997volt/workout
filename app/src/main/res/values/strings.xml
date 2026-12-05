@@ -859,13 +859,11 @@
     <!-- N12: what the ends mean, said where the level is chosen. The words live once per scale so a
          later reader reuses them instead of inventing a second vocabulary for the same thing. -->
     <string name="rating_muscle_anchors">Low = barely worked, very high = fully worked</string>
-    <!-- The muscle-feel stepper: its two directions, and the level it states as a sentence
-         (ROADMAP N381). Clear is the absence the old 1–10 form could not state; Add is the way back. -->
-    <string name="rating_muscle_decrease">Lower muscle feel</string>
-    <string name="rating_muscle_increase">Raise muscle feel</string>
+    <!-- The muscle-feel choices: the absence and each level's sentence (ROADMAP N381). None is no feel,
+         not a fifth level, and it is what a rating opens on. -->
+    <string name="rating_muscle_none">None</string>
+    <string name="rating_muscle_none_description">No muscle feel recorded</string>
     <string name="rating_muscle_level">Muscle feel, %1$s</string>
-    <string name="rating_muscle_clear">Clear muscle feel</string>
-    <string name="rating_muscle_add">Add muscle feel</string>
     <string name="rating_row_title">How it felt</string>
     <string name="rating_row_add">Tap to rate</string>
     <string name="rating_muscle_value">Muscle feel %1$s</string>

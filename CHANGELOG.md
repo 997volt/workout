@@ -27,6 +27,12 @@ id a 1.x commit names is still looked up by it. This file carries the current re
 
 ### Changed
 
+- **Muscle feel is chosen, not assumed, and the row is five choices** (N8, N381; amending 2.37). The rating
+  dialog no longer opens muscle feel on *high*: *None* is selected until a level is tapped, so *Save* without
+  an answer writes no feel, and *None* is how a recorded feel is taken away. The −/+ value is gone from that
+  row for *None* and the four levels. Joint pain and soreness keep their steppers: a picked site always
+  states a level, and taking it off the list is its none.
+
 - **The plan editor has one way to add a set, and the tap writes the last set's copy** (no roadmap id;
   restores N46's rule, withdrawing P3.18's quick entry). The count/reps/load row is gone, and *Add set* no
   longer opens a dialog when there is a set to copy: it appends that copy from the last planned set and

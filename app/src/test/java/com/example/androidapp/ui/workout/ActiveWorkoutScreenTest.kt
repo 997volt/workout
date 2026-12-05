@@ -464,7 +464,7 @@ class ActiveWorkoutScreenTest {
         clickExerciseAction(TestTags.EXERCISE_DONE)
 
         composeTestRule.onNodeWithTag(TestTags.Progression.CONFIRM).assertDoesNotExist()
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).assertDoesNotExist()
         assertEquals("Done writes nothing", null, rated)
         assertEquals("se1", finished)
     }
@@ -520,7 +520,7 @@ class ActiveWorkoutScreenTest {
         )
 
         composeTestRule.onNodeWithTag(TestTags.Progression.set("ts-0")).assertExists()
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).assertDoesNotExist()
         assertEquals("nothing in the prompt rates the exercise", null, rated)
     }
 
@@ -575,8 +575,9 @@ class ActiveWorkoutScreenTest {
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_RATING_ROW, useUnmergedTree = true)
             .performScrollTo()
             .performClick()
-        // Muscle feel opens on high, so saving without touching it records high (N381) and the inline
-        // rating is what this test is about.
+        // The inline rating is what this test is about: it opens on None (N381), so the feel is chosen
+        // here explicitly and the joint is picked beside it.
+        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.HIGH.name)).performClick()
         composeTestRule.onNodeWithTag(TestTags.Rating.JOINT_ADD).performScrollTo().performClick()
         composeTestRule.onNodeWithTag(TestTags.Rating.jointOption(jointSiteKey(Joint.ELBOW, Side.RIGHT)))
             .performClick()
@@ -608,7 +609,7 @@ class ActiveWorkoutScreenTest {
 
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_RATING_ROW, useUnmergedTree = true)
             .performClick()
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_DECREASE).performClick()
+        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.MEDIUM.name)).performClick()
         composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).performClick()
 
         assertEquals(Rounding("se1", Level.MEDIUM, emptyList()), rated)

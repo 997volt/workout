@@ -24,9 +24,10 @@ import com.example.androidapp.domain.model.Level
  * One level, stated between a −/+ pair (ROADMAP N381, N8, N62, N63).
  *
  * The 1–10 stepper's shape over the four levels: one value on screen, stepped one level at a time,
- * with the ends disabled so the scale cannot be left by holding a button down. The three ratings share
- * it for the same reason the chips it replaces were shared — the interaction is one, only the words
- * around it differ.
+ * with the ends disabled so the scale cannot be left by holding a button down. The two **picked-site
+ * lists** share it — a sore muscle's row and a painful joint's — because a picked site always states a
+ * level and its row has no fifth choice to make. Muscle feel is not one of them: its absence is a real
+ * answer, so it is chosen from chips instead (N381's *None*).
  *
  * The value is a word rather than a number, so the field is wider than a point on the old scale and
  * gives the label beside it less room; [textAlign] keeps the buttons from moving as "Low" becomes

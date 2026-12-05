@@ -1,8 +1,9 @@
 package com.example.androidapp.ui.components
 
 import android.content.Context
-import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -27,10 +28,9 @@ import org.junit.runner.RunWith
 /**
  * How an exercise felt — muscle feel and the picked joints (ROADMAP N8, N63).
  *
- * Both halves are four levels stepped with the old −/+ control (N381): muscle feel opens on *high*, so
- * saving without touching it still records an answer, *Clear* states the absence the old form could not,
- * the buttons stop at the ends of the scale, and the joint half is picked from the body's joints with left
- * and right apart and a level of its own.
+ * Muscle feel is five chips, *None* and the four levels (N381): a rating that was never given opens on
+ * *None*, so *Save* without a tap writes no feel, and choosing *None* takes a recorded one away. The joint
+ * half is picked from the body's joints with left and right apart, each with its own stepper.
  */
 @RunWith(AndroidJUnit4::class)
 class ExerciseRatingDialogTest {
@@ -66,28 +66,30 @@ class ExerciseRatingDialogTest {
     }
 
     @Test
-    fun savingWithoutTouchingTheStepper_recordsItsStartingPoint() {
-        // The old stepper always showed a number, 7, so Save carried it (N8). A level always shows one
-        // too, and the one it opens on is the level 7 became: high (N381).
+    fun savingWithoutChoosingAFeel_recordsNoFeel() {
+        // N381: absence is a real answer, and the old high default wrote one nobody gave. The dialog opens
+        // on None, so Save without a tap stores no feel.
         show()
 
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_NONE).assertIsSelected()
         composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).performClick()
 
         assertTrue(saveCalled)
-        assertEquals(Level.HIGH to emptyList<JointPain>(), saved)
+        assertEquals(null to emptyList<JointPain>(), saved)
     }
 
     @Test
-    fun clearingTheFeel_recordsNoFeelWithTheJoints() {
-        // N381: absence is a real answer, not a level. A joint can be recorded without claiming how the
-        // whole exercise felt, which is what the chip that could be switched off used to allow.
+    fun choosingNone_recordsNoFeelWithTheJoints() {
+        // A joint can be recorded without claiming how the whole exercise felt; None states that, and it
+        // takes a recorded level away in one tap.
         show(
             initialFeel = Level.MEDIUM,
             initialJoints = listOf(JointPain(Joint.KNEE, Side.LEFT, Level.MEDIUM)),
         )
 
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_CLEAR).performClick()
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_NONE).performClick()
+        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.MEDIUM.name))
+            .assertIsNotSelected()
         composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).performClick()
 
         assertTrue(saveCalled)
@@ -95,68 +97,55 @@ class ExerciseRatingDialogTest {
     }
 
     @Test
-    fun aClearedFeel_canBeOpenedAgain() {
+    fun aNoneFeel_canBeChosenAgain() {
         show(initialFeel = Level.MEDIUM)
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_CLEAR).performClick()
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_NONE).performClick()
 
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_ADD).performClick()
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertTextEquals(Level.HIGH.label)
+        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.HIGH.name)).performClick()
         composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).performClick()
 
         assertEquals(Level.HIGH to emptyList<JointPain>(), saved)
     }
 
     @Test
-    fun anExistingJointsOnlyRating_opensWithoutAFeel() {
-        // The absence a 2.36 rating could hold is not turned into a level by opening it: a joint with no
-        // feel is a complete answer, and Save must write it back unchanged.
+    fun anExistingJointsOnlyRating_opensOnNone() {
+        // The absence a rating can hold is not turned into a level by opening it: a joint with no feel is
+        // a complete answer, and Save writes it back unchanged.
         show(
             initialFeel = null,
             initialJoints = listOf(JointPain(Joint.KNEE, Side.LEFT, Level.MEDIUM)),
         )
 
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_NONE).assertIsSelected()
+        Level.entries.forEach { level ->
+            composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(level.name))
+                .assertIsNotSelected()
+        }
         composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).performClick()
 
         assertEquals(null to listOf(JointPain(Joint.KNEE, Side.LEFT, Level.MEDIUM)), saved)
     }
 
     @Test
-    fun steppingTheMuscleFeel_isReportedOnSave() {
+    fun choosingALevel_isReportedOnSave() {
         show()
 
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_INCREASE).performClick()
+        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.HIGH.name)).performClick()
         composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).performClick()
 
-        assertEquals(Level.VERY_HIGH to emptyList<JointPain>(), saved)
+        assertEquals(Level.HIGH to emptyList<JointPain>(), saved)
     }
 
     @Test
-    fun everyLevel_isOnTheMuscleScale() {
-        show(initialFeel = Level.LOW)
+    fun everyLevel_isOffered_once() {
+        show()
 
-        Level.entries.drop(1).forEach { level ->
-            composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_INCREASE).performClick()
-            composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertTextEquals(level.label)
+        Level.entries.forEach { level ->
+            val chip = composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(level.name))
+            chip.assertIsNotSelected()
+            chip.performClick()
+            chip.assertIsSelected()
         }
-    }
-
-    @Test
-    fun theMuscleStepper_stopsAtTheTopOfTheScale() {
-        // A stepper cannot leave the scale, so there is no value to refuse: the end's button is the one
-        // that is disabled, the shape the scored picks already use.
-        show(initialFeel = Level.VERY_HIGH)
-
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_INCREASE).assertIsNotEnabled()
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_DECREASE).assertIsEnabled()
-    }
-
-    @Test
-    fun theMuscleStepper_stopsAtTheBottomOfTheScale() {
-        show(initialFeel = Level.LOW)
-
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_DECREASE).assertIsNotEnabled()
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_INCREASE).assertIsEnabled()
     }
 
     @Test
@@ -166,7 +155,9 @@ class ExerciseRatingDialogTest {
             initialJoints = listOf(JointPain(Joint.KNEE, Side.LEFT, Level.MEDIUM)),
         )
 
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertTextEquals(Level.VERY_HIGH.label)
+        composeTestRule.onNodeWithTag(TestTags.ratingMuscleLevel(Level.VERY_HIGH.name))
+            .assertIsSelected()
+        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_NONE).assertIsNotSelected()
         val site = jointSiteKey(Joint.KNEE, Side.LEFT)
         composeTestRule.onNodeWithTag(TestTags.Rating.jointRow(site)).assertExists()
         composeTestRule.onNodeWithTag(TestTags.Rating.jointLevel(site))

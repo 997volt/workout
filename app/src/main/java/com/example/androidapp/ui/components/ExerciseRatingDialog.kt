@@ -2,8 +2,10 @@ package com.example.androidapp.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -13,10 +15,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.androidapp.R
 import com.example.androidapp.domain.model.JOINT_SITES
@@ -37,16 +40,15 @@ import com.example.androidapp.domain.model.sentenceLabel
  * prompt wording left to vary — the title and the secondary button read the same wherever it is
  * reached from.
  *
- * Both halves are four levels (N381), the same words the readiness note's sore list uses, and both are
- * stepped with the −/+ control the old 1–10 form used. Muscle feel is one level about the whole exercise
- * (N8), and the joint half is a picked list — a joint and, for the paired ones, which side, each with its
- * own level (N63).
+ * Both halves are four levels (N381), the same words the readiness note's sore list uses. Muscle feel is
+ * one level about the whole exercise (N8); the joint half is a picked list — a joint and, for the paired
+ * ones, which side, each with its own level (N63).
  *
- * **Muscle feel opens on a level, and can be cleared.** The old stepper opened on 7, a set worked hard
- * without being taken to failure, so this one opens on [DEFAULT_MUSCLE_FEEL] — *high*, the level 7 became
- * (N381) — and *Save* without touching it records that, the old behaviour. *Clear* states the absence the
- * old form could not, and *Add muscle feel* opens the level again, so a lifter can record joints alone.
- * A joint picked for the first time starts at [DEFAULT_PICK_LEVEL], the least it can claim.
+ * **Muscle feel is chosen, never assumed.** The row offers *None* beside the four levels, and a rating
+ * that was never given opens on *None*, so *Save* without a tap writes no feel — the absence N381 keeps
+ * out of the store rather than a level the app made up. *None* is also how a recorded feel is taken away.
+ * The joint steppers keep their level because a picked site always states one, and taking the site off
+ * the list is what removes it; a joint picked for the first time starts at [DEFAULT_PICK_LEVEL].
  */
 @Composable
 fun ExerciseRatingDialog(
@@ -56,13 +58,9 @@ fun ExerciseRatingDialog(
     onSave: (muscleFeel: Level?, joints: List<JointPain>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var muscleFeel by rememberSaveable {
-        // A rating that records joints but no feel is a joints-only answer (N381 allowed it), so opening
-        // it must not invent a level nobody gave. A fresh rating still opens on the old default.
-        mutableStateOf<Level?>(
-            initialMuscleFeel ?: DEFAULT_MUSCLE_FEEL.takeIf { initialJoints.isEmpty() },
-        )
-    }
+    // What the dialog opened on is what it shows: a rating with a feel opens on that level, and one
+    // without opens on *None*. Opening it must never invent a level nobody gave (N381).
+    var muscleFeel by rememberSaveable { mutableStateOf(initialMuscleFeel) }
     // `rememberSaveable` for the same reason the stepper is: a rotation mid-edit must not throw away
     // the joints already picked.
     var joints by rememberSaveable(stateSaver = JointsSaver) { mutableStateOf(initialJoints) }
@@ -121,7 +119,7 @@ private fun RatingFields(
     onRemoveJoint: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        MuscleFeelRow(feel = muscleFeel, onFeelChange = onMuscleChange)
+        MuscleFeelChoices(feel = muscleFeel, onFeelChange = onMuscleChange)
         // N9's location box became N63's picked list: every joint a lift may name, left and right
         // apart, each with its own level. The shared editor (N62's second caller) owns the
         // interaction, so a level and a removal behave the same here as on the readiness note.
@@ -149,60 +147,50 @@ private fun RatingFields(
 }
 
 /**
- * Muscle feel as a −/+ stepper, with the absence *Clear* leaves (ROADMAP N8, N381).
+ * Muscle feel as five choices: *None* and the four levels (ROADMAP N8, N381).
+ *
+ * *None* is the absence N381 keeps out of the store — a chip rather than a level, so no zero or fifth
+ * word is ever written. It is the row's opening state, which is what makes a feel something the lifter
+ * states: *Save* without a tap writes none of it. Choosing a level replaces it, and choosing *None* again
+ * is how a recorded feel is taken away.
  *
  * The ends carry their meaning underneath (N12): the level is chosen here, so "low = barely worked,
- * very high = fully worked" is what keeps a *high* this month comparable to a *high* next month. The
- * value states a level, opening on [DEFAULT_MUSCLE_FEEL] when nothing was recorded, and the buttons
- * stop at the ends rather than wrapping. **The feel is optional**: *Clear* takes the level away and
- * stores no feel, the way the chip that was on used to, and *Add muscle feel* opens it again on the
- * default. What is on screen is what *Save* writes.
+ * very high = fully worked" is what keeps a *high* this month comparable to a *high* next month.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MuscleFeelRow(
+private fun MuscleFeelChoices(
     feel: Level?,
     onFeelChange: (Level?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val noneDescription = stringResource(R.string.rating_muscle_none_description)
     Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        Text(
+            text = stringResource(R.string.rating_muscle_label),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        FlowRow(
+            modifier = Modifier.selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Text(
-                text = stringResource(R.string.rating_muscle_label),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f),
+            AppFilterChip(
+                selected = feel == null,
+                onClick = { onFeelChange(null) },
+                label = stringResource(R.string.rating_muscle_none),
+                modifier = Modifier.semantics { contentDescription = noneDescription },
+                testTag = TestTags.RATING_MUSCLE_NONE,
             )
-            if (feel != null) {
-                AppTextButton(
-                    onClick = { onFeelChange(null) },
-                    modifier = Modifier.testTag(TestTags.RATING_MUSCLE_CLEAR),
-                ) {
-                    Text(stringResource(R.string.rating_muscle_clear))
-                }
+            Level.entries.forEach { level ->
+                val description = stringResource(R.string.rating_muscle_level, level.sentenceLabel)
+                AppFilterChip(
+                    selected = feel == level,
+                    onClick = { onFeelChange(level) },
+                    label = level.label,
+                    modifier = Modifier.semantics { contentDescription = description },
+                    testTag = TestTags.ratingMuscleLevel(level.name),
+                )
             }
-        }
-        if (feel == null) {
-            AppTextButton(
-                onClick = { onFeelChange(DEFAULT_MUSCLE_FEEL) },
-                modifier = Modifier.testTag(TestTags.RATING_MUSCLE_ADD),
-            ) {
-                Text(stringResource(R.string.rating_muscle_add))
-            }
-        } else {
-            LevelStepper(
-                selected = feel,
-                onSelect = { level -> onFeelChange(level) },
-                tags = LevelStepperTags(
-                    decrease = TestTags.RATING_MUSCLE_DECREASE,
-                    value = TestTags.RATING_MUSCLE_FIELD,
-                    increase = TestTags.RATING_MUSCLE_INCREASE,
-                ),
-                decreaseDescription = stringResource(R.string.rating_muscle_decrease),
-                increaseDescription = stringResource(R.string.rating_muscle_increase),
-                valueDescription = stringResource(R.string.rating_muscle_level, feel.sentenceLabel),
-            )
         }
         Text(
             text = stringResource(R.string.rating_muscle_anchors),
@@ -246,11 +234,3 @@ private val JointsSaver = listSaver<List<JointPain>, String>(
         }
     },
 )
-
-/**
- * The muscle feel a rating starts on when nothing was recorded (ROADMAP N8, N381).
- *
- * The old 1–10 stepper opened on 7 — a set worked hard without being taken to failure — and 7 maps to
- * *high*, so a level always has a value to show and *Save* without touching the stepper records it.
- */
-internal val DEFAULT_MUSCLE_FEEL = Level.HIGH

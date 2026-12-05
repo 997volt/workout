@@ -903,7 +903,7 @@ class WorkoutDetailScreenTest {
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_RATING_ROW, useUnmergedTree = true)
             .performClick()
 
-        composeTestRule.onNodeWithTag(TestTags.RATING_MUSCLE_FIELD).assertExists()
+        composeTestRule.onNodeWithTag(TestTags.RATING_SAVE).assertExists()
     }
 
     @Test
