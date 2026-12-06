@@ -1075,7 +1075,7 @@
         <item quantity="one">%1$d → %2$d rep</item>
         <item quantity="other">%1$d → %2$d reps</item>
     </plurals>
-    <string name="auto_progression_edit">Edit</string>
+    <string name="auto_progression_edit">Edit plan</string>
     <string name="auto_progression_dismiss">Dismiss</string>
 
     <!-- The hold a recovery signal puts on an auto step (ROADMAP N377). The reason is the lifter's own

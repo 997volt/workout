@@ -214,6 +214,7 @@ class AutoProgressionNoteTest {
             onEdit = { edited = true },
         )
 
+        composeTestRule.onNodeWithText("Edit plan").assertExists()
         composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_EDIT).assertExists()
         composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_EDIT).performClick()
 
