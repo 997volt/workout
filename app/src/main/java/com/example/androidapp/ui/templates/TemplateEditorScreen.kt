@@ -418,6 +418,21 @@ private fun OpenFocusedBlock(
 }
 
 /**
+ * What an empty plan says instead of a list (ROADMAP N3).
+ *
+ * Split from the body so the body stays under the method-length ceiling after the focus scroll joined it;
+ * the test tag is the same one the empty-plan test reads.
+ */
+@Composable
+private fun TemplateEditorEmpty(modifier: Modifier = Modifier) {
+    CenteredMessage(
+        text = stringResource(R.string.template_no_exercises),
+        hint = stringResource(R.string.template_no_exercises_hint),
+        modifier = modifier.testTag(TestTags.TEMPLATE_NO_EXERCISES),
+    )
+}
+
+/**
  * The plan's own list of blocks (ROADMAP N3).
  *
  * The caller applies `imePadding()` for the reason B119 gave the workout's: the window is edge-to-edge,
@@ -467,11 +482,7 @@ private fun TemplateEditorBody(
         HorizontalDivider()
 
         if (state.exercises.isEmpty()) {
-            CenteredMessage(
-                text = stringResource(R.string.template_no_exercises),
-                hint = stringResource(R.string.template_no_exercises_hint),
-                modifier = Modifier.testTag(TestTags.TEMPLATE_NO_EXERCISES),
-            )
+            TemplateEditorEmpty()
         } else {
             LazyColumn(
                 state = listState,
