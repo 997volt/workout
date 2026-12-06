@@ -167,6 +167,16 @@ enum class SetType(val label: String) {
     val suitsAHold: Boolean get() = this != FAILED_ATTEMPT && this != PARTIAL
 
     /**
+     * The role a movement can record, or the working set it falls back to (N79, N220, N329).
+     *
+     * A held movement records seconds and no reps, so a rep-stated role cannot be stated there. The
+     * session's prefill, the plan editor's role picker and the plan editor's *Add set* copy all read this,
+     * so a picker, a plan or a copy cannot arm a shape the write boundary refuses. A counted movement
+     * keeps the role it was given.
+     */
+    fun armedFor(timed: Boolean): SetType = if (timed && !suitsAHold) NORMAL else this
+
+    /**
      * Whether this role stands as a performance of its own: rated, and able to be a record (N67, N79).
      *
      * A warm-up does not, because it is preparation rather than work — an RPE beside it measures

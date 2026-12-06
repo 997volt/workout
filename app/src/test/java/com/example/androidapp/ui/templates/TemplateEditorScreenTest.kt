@@ -1278,6 +1278,32 @@ class TemplateEditorScreenTest {
     }
 
     @Test
+    fun anAddSetCopy_onATimedMovement_dropsARepStatedRole() {
+        // N79/N220 with N46: a held movement records seconds and no reps, and the editor no longer offers a
+        // rep-stated role there. A plan authored before that rule, or imported from a document, can still
+        // carry one; the copy takes the same working-set fallback the session does instead of writing a
+        // second shape the boundary would refuse.
+        val timed = rampedExercise(stepGrams = null).let { state ->
+            state.copy(
+                exercises = state.exercises.map { exercise ->
+                    exercise.copy(
+                        isTimed = true,
+                        sets = exercise.sets.map { it.copy(role = SetType.PARTIAL) },
+                    )
+                },
+            )
+        }
+        var added: TemplateSetEdit? = null
+        setScreen(state = timed, actions = Actions(onAppendSet = { _, edit -> added = edit }))
+        openBlock("te1")
+
+        addSet()
+
+        assertEquals(SetType.NORMAL, added?.role)
+        assertEquals("the rest of the row still travels", 100_000L, added?.targetWeightGrams)
+    }
+
+    @Test
     fun aRungWithNoDerivableLoad_saysSo_insteadOfShowingNothing() {
         // ROADMAP B71: where a rung's load cannot be derived — the run names no value yet, or the anchor
         // has nothing to take one off — the row says so rather than standing empty, which reads as a bug

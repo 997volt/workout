@@ -2877,7 +2877,10 @@ editable afterwards through the same door every planned set has. Keeping a dialo
 left the one action with two shapes, one of which asked for a confirmation nobody was making a decision in.
 The dialog still owns the two cases that need it: an exercise's first set (nothing to copy) and an existing
 row's targets. A blank load's rule is unchanged; it lives in that dialog, where a target with no weight is
-still how a plan prescribes reps alone (N14).
+still how a plan prescribes reps alone (N14). **The copy takes the session's role fallback** (N79, N220): a
+held movement records seconds and no reps, and a plan or document can still carry a rep-stated role there, so
+copying it verbatim would add a shape the write boundary refuses. The editor withholds the role for a new set
+and the copy normalises an existing one through the same `armedFor` rule.
 
 **Covered by** the editor's screen test that *Add set* writes the last set's weight, reps and note with no
 editor opened, and that a copy of a drop run's first rung leaves the run's value to be inherited (B120). The

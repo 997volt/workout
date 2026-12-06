@@ -141,7 +141,7 @@ internal fun TemplateExerciseBlock(
                 exerciseId = exercise.id,
                 onClick = {
                     val last = exercise.sets.lastOrNull()
-                    if (last == null) open = ADDING_SET_ID else onAppendSet(last.appendedCopy())
+                    if (last == null) open = ADDING_SET_ID else onAppendSet(last.appendedCopy(exercise.isTimed))
                 },
             )
             ExercisePlanFields(exercise, appProgressionMode, onSavePlan)
@@ -232,8 +232,10 @@ internal fun TemplateSetEditor(
         // has to stand on its own — never a warm-up and never another kind of rung. A held movement
         // records seconds and no reps, so a role whose meaning is its rep count is not offered either
         // (N79, N220): the session could not log it.
+        // The same role fallback the session and the Add-set copy read (N79, N220, N329): a held movement
+        // records seconds and no reps, so a rep-stated role is not offered there.
         offers = { role ->
-            exercise.sets.isAnchoredAt(position, role) && (role.suitsAHold || !exercise.isTimed)
+            exercise.sets.isAnchoredAt(position, role) && role.armedFor(exercise.isTimed) == role
         },
         holdsTheRunValue = opensItsRun,
         // An edited row opens on its own targets. The only add that reaches this dialog is an exercise's
@@ -385,4 +387,10 @@ private fun TemplateSet.toEdit() = TemplateSetEdit(
  * by the write boundary as a second value on one run. The role travels with it, which is what lets a copy
  * continue a drop, cluster or partial-reps run rather than starting an ordinary set under it.
  */
-private fun TemplateSet.appendedCopy(): TemplateSetEdit = toEdit().copy(dropValueGrams = null)
+private fun TemplateSet.appendedCopy(timed: Boolean): TemplateSetEdit = toEdit().copy(
+    // A held movement cannot record a rep-stated role (N79, N220). A plan written before the picker knew
+    // the movement's shape, or one that came from a document, can still carry one; the copy takes the same
+    // fallback the session does rather than adding a second shape the write boundary would refuse.
+    role = role.armedFor(timed),
+    dropValueGrams = null,
+)

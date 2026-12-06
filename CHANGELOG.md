@@ -54,6 +54,11 @@ id a 1.x commit names is still looked up by it. This file carries the current re
 
 ### Fixed
 
+- **An Add set copy on a held movement no longer carries a rep-stated role** (N79, N220; N46). The plan
+  editor stops offering a rep-stated role on a movement that records seconds, but a plan authored before it
+  knew the shape, or one from a document, can still carry one. The tap copied it, adding another set the
+  write boundary would refuse at *Log*; the copy now takes the same working-set fallback the session uses.
+
 - **Editing a planned hold no longer clears it** (N242). The row-to-dialog conversion left the hold out of the
   values it opened with, so a held set's field came up empty and the save that followed wrote the hold away —
   a prescription lost by opening it. The field opens on the number the plan stored.

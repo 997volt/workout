@@ -2032,8 +2032,11 @@ the rule; that one argues it.
   tapping that row — the same door every planned set already has. **The dialog remains for the first set**,
   which has nothing to copy, and for an existing row, and **the run's value is not copied** (N79): it belongs
   to the run's first rung and the rest inherit it, so a copy of that rung would be refused as a second value
-  on one run. One add is in flight at a time (B461), because the tap is now the write. The removed field wrote
-  ordinary targets, so nothing downstream changes and a plan authored with it reads exactly as it did.
+  on one run. One add is in flight at a time (B461), because the tap is now the write. **A copy takes the same
+  role fallback the session does** (N79, N220): a held movement cannot record a rep-stated role, so a plan that
+  already carries one — imported, or authored before the picker knew the movement's shape — does not gain
+  another from the tap. The removed field wrote ordinary targets, so nothing downstream changes and a plan
+  authored with it reads exactly as it did.
   ([evidence](DECISIONS-EVIDENCE.md#p318))
 - **A bulk answer takes each set's own step, and the rep wins when a row offers both** (P3.17). The question
   offers one control per direction where two sets share it, and — when the directions are mixed — one that

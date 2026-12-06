@@ -238,24 +238,13 @@ fun suggestionForNextSet(
         // tap per set (B48); with no plan the pending set stays a working set. A held movement records
         // seconds and no reps, so a plan's rep-stated role cannot be armed there (N79, N329): the set opens
         // as the role the session can write rather than arming a refusal.
-        setType = armedRoleFor(planned?.role ?: prefill.setType, timed),
+        setType = (planned?.role ?: prefill.setType).armedFor(timed),
         targetRpeHalves = planned?.rpeHalves,
         // The plan's hold wins over what the movement did last time, the way its reps do: a 45-second
         // carry prescribed for this set opens on 45 (ROADMAP N242).
         durationSeconds = planned?.durationSeconds ?: prefill.durationSeconds,
     )
 }
-
-/**
- * The role a movement can arm (N79, N220, N329).
- *
- * A held movement records seconds and no reps, so a rep-stated role cannot be logged on one. The plan
- * editor no longer offers one there, but a plan written before it knew the movement's shape — or a
- * document that named one — can still carry it: arming it would put a control on screen that only *Log
- * set* would refuse, which is the shape N145 fixed. The set opens as a working set instead.
- */
-private fun armedRoleFor(role: SetType, timed: Boolean): SetType =
-    if (timed && !role.suitsAHold) SetType.NORMAL else role
 
 /**
  * "What you just did" beats "what you did last time": within a session the set before is the best
