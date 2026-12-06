@@ -944,6 +944,7 @@ class ActiveWorkoutViewModelTest {
         viewModel.onAddExercise("back-squat")
         settle()
         val row = viewModel.uiState.value.exercises.single()
+        assertNotNull("the row follows a plan entry, so there is a block to open", row.planEntryId)
         logAnsweredSet(viewModel, repository, reps = 5, weightGrams = 100_000L, rpe = 7)
 
         viewModel.onFinishExercise(row.id)
