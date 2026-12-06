@@ -147,7 +147,7 @@ class ActiveWorkoutScreenTest {
         onDismissCalibrationReadError: () -> Unit = {},
         /** The auto-progression note to draw, or null (N389). */
         autoStep: AutoProgressionMoment? = null,
-        onUndoAutoStep: () -> Unit = {},
+        onEditAutoStep: () -> Unit = {},
         onDismissAutoStep: () -> Unit = {},
         /** The font scale the screen is laid out at (N390); the default is the test device's. */
         fontScale: Float = 1f,
@@ -218,7 +218,7 @@ class ActiveWorkoutScreenTest {
                     onDismissBodyweight = actions.onDismissBodyweight,
                     onSelectEveryProgression = actions.onSelectEveryProgression,
                     autoStep = autoStep,
-                    onUndoAutoStep = onUndoAutoStep,
+                    onEditAutoStep = onEditAutoStep,
                     onDismissAutoStep = onDismissAutoStep,
                 )
             }

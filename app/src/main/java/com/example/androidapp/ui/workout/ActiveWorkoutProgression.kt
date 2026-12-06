@@ -10,7 +10,6 @@ import com.example.androidapp.domain.model.ProgressionPlanSet
 import com.example.androidapp.domain.model.ProgressionTargets
 import com.example.androidapp.domain.model.SessionExercise
 import com.example.androidapp.domain.model.progressionSets
-import com.example.androidapp.domain.repository.ProgressionSetWrite
 import com.example.androidapp.domain.repository.TemplateRepository
 import com.example.androidapp.domain.repository.TemplateSetEdit
 
@@ -62,41 +61,29 @@ internal suspend fun writeProgressionSteps(
 }
 
 /**
- * Writes every step auto progression took, and records each one as it lands (ROADMAP N299).
+ * Writes every step auto progression took, and records each one as it lands (ROADMAP N299, N396).
  *
- * The manual path above writes only the plan. This one writes the plan **and** its log row through
- * [TemplateRepository.applyProgression], so the two are one transaction; [onWritten] receives the id
- * the undo will address, alongside what moved, so the workout can say what happened without reading
- * the row back.
+ * The manual path above writes only the plan, and so does this one: with the undo gone there is no log row
+ * to keep, so an auto step is the same validated plan update as a manual one. [onWritten] receives what
+ * moved, so the workout can say what happened without reading the plan back.
  */
 internal suspend fun writeAutoProgressionSteps(
     chosen: List<ProgressionChoice>,
-    sessionExerciseId: String,
-    programId: String?,
     repository: TemplateRepository,
     onWritten: (AutoProgressionStep) -> Unit,
 ): DataError? {
     for (choice in chosen) {
         val accepted = choice.offer.accepted(choice.direction) ?: continue
-        val write = ProgressionSetWrite(
-            programId = programId,
-            sessionExerciseId = sessionExerciseId,
-            direction = choice.direction,
-            before = choice.offer.set.targets(),
-            after = accepted.targets(),
+        val written = repository.updateSet(accepted.setId, accepted.toTemplateEdit())
+        if (written is DataResult.Failure) return written.error
+        onWritten(
+            AutoProgressionStep(
+                direction = choice.direction,
+                before = choice.offer.set.targets(),
+                after = accepted.targets(),
+                number = choice.number,
+            ),
         )
-        when (val written = repository.applyProgression(accepted.setId, accepted.toTemplateEdit(), write)) {
-            is DataResult.Failure -> return written.error
-            is DataResult.Success -> onWritten(
-                AutoProgressionStep(
-                    writeId = written.data,
-                    direction = choice.direction,
-                    before = write.before,
-                    after = write.after,
-                    number = choice.number,
-                ),
-            )
-        }
     }
     return null
 }

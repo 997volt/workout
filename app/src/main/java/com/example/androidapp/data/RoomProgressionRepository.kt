@@ -3,7 +3,6 @@ package com.example.androidapp.data
 import androidx.room.withTransaction
 import com.example.androidapp.data.local.ProgressionBaselineEntity
 import com.example.androidapp.data.local.ProgressionDao
-import com.example.androidapp.data.local.ProgressionWriteEntity
 import com.example.androidapp.data.local.TemplateSetDao
 import com.example.androidapp.data.local.TemplateSetEntity
 import com.example.androidapp.data.local.WorkoutDatabase
@@ -21,10 +20,9 @@ import javax.inject.Singleton
 /**
  * Room-backed [ProgressionRepository] (ROADMAP N299).
  *
- * The plan's write path is [RoomTemplateRepository.applyProgression], because it owns the
- * validation and the transaction that puts a step and its record together. This class is the other
- * half: the baseline a reset reads, and the undo that has to check the plan still holds what the step
- * wrote before it overwrites anything.
+ * The plan's write path is [RoomTemplateRepository.updateSet], the same validated update a manual edit
+ * makes. This class is the other half: the switch, and the baseline a reset reads (N396 removed the undo
+ * and the write log that only it read).
  */
 @Singleton
 class RoomProgressionRepository @Inject constructor(
@@ -32,7 +30,7 @@ class RoomProgressionRepository @Inject constructor(
     private val timeSource: TimeSource,
 ) : ProgressionRepository {
 
-    private val writes: ProgressionDao = database.progressionDao()
+    private val progression: ProgressionDao = database.progressionDao()
     private val sets: TemplateSetDao = database.templateSetDao()
     private val programs = database.programDao()
 
@@ -55,9 +53,9 @@ class RoomProgressionRepository @Inject constructor(
                 val updated = programs.setAutoProgression(programId, enabled, now)
                 if (updated == 0) throw NotFoundException("program $programId")
                 // Both directions start from an empty snapshot; only enabling fills it.
-                writes.clearBaselines(programId)
+                progression.clearBaselines(programId)
                 if (enabled) {
-                    writes.insertBaselines(
+                    progression.insertBaselines(
                         programs.findProgramSets(programId).map { it.toBaseline(programId, now) },
                     )
                 }
@@ -68,7 +66,7 @@ class RoomProgressionRepository @Inject constructor(
         dataResultOf { programs.findAutoProgramForTemplate(templateId) }
 
     override suspend fun baselineCapturedAt(programId: String): DataResult<Long?> =
-        dataResultOf { writes.baselineCapturedAt(programId) }
+        dataResultOf { progression.baselineCapturedAt(programId) }
 
     /**
      * Restores the baseline of every planned set the program **currently schedules**, skipping the rest.
@@ -79,7 +77,7 @@ class RoomProgressionRepository @Inject constructor(
      * another program, and a reset that rewound it would make the confirmation's promise false.
      */
     override suspend fun resetToBaseline(programId: String): DataResult<Int> = dataResultOf {
-        val baselines = writes.findBaselines(programId)
+        val baselines = progression.findBaselines(programId)
         val now = timeSource.nowEpochMillis()
         database.withTransaction {
             val scheduled = programs.findProgramSets(programId).mapTo(mutableSetOf()) { it.id }
@@ -98,46 +96,7 @@ class RoomProgressionRepository @Inject constructor(
             restored
         }
     }
-
-    /**
-     * Takes one step back, and only while the plan still holds what the step wrote (ROADMAP N299).
-     *
-     * The equality check is the whole safety property: a later step or the lifter's own edit has moved
-     * the set since, and restoring the old target would silently overwrite that work. A step that was
-     * already undone is refused for the same reason — there is nothing left of it to undo.
-     */
-    override suspend fun undo(writeId: String): DataResult<Unit> = dataResultOf {
-        val write = writes.findWrite(writeId)
-            ?: throw NotFoundException("progression write $writeId")
-        if (write.revertedAt != null) throw InvalidInputException("this step has already been undone")
-        val set = sets.findTemplateSet(write.templateSetId)
-            ?: throw NotFoundException("template set ${write.templateSetId}")
-        if (!set.holds(write)) {
-            throw InvalidInputException("the plan has changed since this step, so it cannot be undone")
-        }
-        val now = timeSource.nowEpochMillis()
-        database.withTransaction {
-            val restored = set.copy(
-                targetWeightGrams = write.beforeWeightGrams,
-                targetRepsCurrent = write.beforeRepsCurrent,
-                targetDurationSeconds = write.beforeDurationSeconds,
-                updatedAt = now,
-            )
-            if (sets.updateTemplateSet(restored) == 0) {
-                throw NotFoundException("template set ${write.templateSetId}")
-            }
-            if (writes.markReverted(writeId, now) == 0) {
-                throw InvalidInputException("this step has already been undone")
-            }
-        }
-    }
 }
-
-/** True when this set still carries the whole target the write left it with. */
-private fun TemplateSetEntity.holds(write: ProgressionWriteEntity): Boolean =
-    targetWeightGrams == write.afterWeightGrams &&
-        targetRepsCurrent == write.afterRepsCurrent &&
-        targetDurationSeconds == write.afterDurationSeconds
 
 /** What the switch snapshots for one planned set (ROADMAP N299). */
 private fun TemplateSetEntity.toBaseline(programId: String, now: Long) = ProgressionBaselineEntity(

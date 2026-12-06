@@ -387,6 +387,18 @@ class BackupCodecTest {
     }
 
     @Test
+    fun aFileWrittenBeforeTheWriteLogWasRemoved_stillDecodes() {
+        // N396 deleted the auto-progression write log, and with it the backup field that carried it. The field
+        // had a default and the encoder ignores unknown keys, so an older file still reads: its log had no
+        // reader left, and the plan's own targets, which the file also carries, are the truth.
+        val oldWrite = "\"progressionWrites\": [{\"id\": \"w1\", \"templateSetId\": \"ts1\", " +
+            "\"sessionExerciseId\": \"se1\", \"afterRepsCurrent\": 5, \"appliedAt\": 1}],"
+        val text = BackupCodec.encode(sample).replaceFirst("{", "{$oldWrite")
+
+        assertEquals(sample, BackupCodec.decode(text))
+    }
+
+    @Test
     fun unknownFieldsAreTolerated() {
         // Within the same schema version a newer build may add fields; refusing
         // them would make the format brittle for no gain.

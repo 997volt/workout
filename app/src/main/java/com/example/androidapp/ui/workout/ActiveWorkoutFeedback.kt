@@ -5,9 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -17,9 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -162,26 +157,25 @@ private fun ShowFinishSnackbar(
  * A row rather than a snackbar, because the same *Done* also raises the finish snackbar and the two
  * would queue; and a row inside the exercise rather than a banner above the list, because a write to
  * the third lift used to read above the first. It uses the rating row's label-and-content shape so the
- * workout's own notes read as one kind of thing, and stays until dismissed or undone so a lifter who
+ * workout's own notes read as one kind of thing, and stays until dismissed or edited so a lifter who
  * looked away for a moment can still read what the app did.
  *
  * **Every prescribed set has a row** (N395): the batch wrote some, left others alone for a measured
  * reason, and a failure part-way is not the same as a judged set. The lift's stall run stays the one line
  * above them, because it is a fact about the lift across sessions rather than a verdict on one set.
  *
- * **Undo asks first (N393).** It rewrites the plan for every set in the batch and there is no redo, so the
- * first tap only opens a confirmation naming the exercise and the batch. *Keep changes* closes it without a
- * write; *Dismiss* on the note itself still only hides the note.
+ * **Edit, not undo (N396).** The way to correct a step the app wrote is the plan's own editor, which owns
+ * the targets, their validation and its own write boundary; the note consumes itself and opens it at the
+ * lift. Taking the batch back was a second write path through a log only it read, and it could refuse once
+ * a later edit had moved the plan — so the button that helps is the editor, not an undo.
  */
 @Composable
 internal fun AutoProgressionNote(
     moment: AutoProgressionMoment,
-    exerciseName: String,
-    onUndo: () -> Unit,
+    onEdit: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var confirmingUndo by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -226,28 +220,17 @@ internal fun AutoProgressionNote(
         }
         AutoProgressionActions(
             hasSteps = moment.steps.isNotEmpty(),
-            onUndo = { confirmingUndo = true },
+            onEdit = onEdit,
             onDismiss = onDismiss,
-        )
-    }
-    if (confirmingUndo) {
-        AutoProgressionUndoDialog(
-            exerciseName = exerciseName,
-            moment = moment,
-            onConfirm = {
-                confirmingUndo = false
-                onUndo()
-            },
-            onDismiss = { confirmingUndo = false },
         )
     }
 }
 
-/** The note's two actions; a stall-only note wrote nothing, so it has no undo to offer (N392, N393). */
+/** The note's two actions; a stall-only note wrote nothing, so it has no plan edit to offer (N392, N396). */
 @Composable
 private fun AutoProgressionActions(
     hasSteps: Boolean,
-    onUndo: () -> Unit,
+    onEdit: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     Row(
@@ -263,63 +246,13 @@ private fun AutoProgressionActions(
         }
         if (hasSteps) {
             AppTextButton(
-                onClick = onUndo,
-                modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_UNDO),
+                onClick = onEdit,
+                modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_EDIT),
             ) {
-                Text(stringResource(R.string.auto_progression_undo))
+                Text(stringResource(R.string.auto_progression_edit))
             }
         }
     }
-}
-
-/**
- * The guard before an auto-progression batch is taken back (ROADMAP N393).
- *
- * It lists the same before → after lines the note does, so the confirmation is about this batch rather
- * than a generic "are you sure", and names the exercise because the dialog covers the exercise row. A
- * plan with many sets can outgrow the dialog, so the body scrolls rather than clipping the last line of
- * the batch the lifter is deciding about.
- */
-@Composable
-private fun AutoProgressionUndoDialog(
-    exerciseName: String,
-    moment: AutoProgressionMoment,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.auto_progression_undo_title)) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .testTag(TestTags.AUTO_PROGRESSION_UNDO_BATCH)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(stringResource(R.string.auto_progression_undo_body, exerciseName))
-                autoProgressionLines(moment).forEach { line ->
-                    Text(text = line, style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        },
-        confirmButton = {
-            AppTextButton(
-                onClick = onConfirm,
-                modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_UNDO_CONFIRM),
-            ) {
-                Text(stringResource(R.string.auto_progression_undo_confirm))
-            }
-        },
-        dismissButton = {
-            AppTextButton(
-                onClick = onDismiss,
-                modifier = Modifier.testTag(TestTags.AUTO_PROGRESSION_UNDO_CANCEL),
-            ) {
-                Text(stringResource(R.string.auto_progression_undo_keep))
-            }
-        },
-    )
 }
 
 /** One prescribed set's line in the note: moved, unchanged with its reason, or not written (N395). */
@@ -344,13 +277,6 @@ private fun autoProgressionRow(set: AutoProgressionSet, moment: AutoProgressionM
         }
 
         AutoProgressionOutcome.NotWritten -> stringResource(R.string.auto_progression_not_written, set.number)
-    }
-
-/** One line per moved set: its place in the plan, then the move itself (ROADMAP N373). */
-@Composable
-private fun autoProgressionLines(moment: AutoProgressionMoment): List<String> =
-    moment.steps.map { step ->
-        stringResource(R.string.auto_progression_set_line, step.number, stepMove(step, moment.unit))
     }
 
 /**

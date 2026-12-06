@@ -488,28 +488,17 @@ internal object BackupValidator {
     }
 
     /**
-     * The two tables auto progression keeps beside the plan (ROADMAP B409).
+     * The baseline auto progression keeps beside the plan (ROADMAP B409, N396).
      *
-     * A baseline is what a reset writes into a planned set, and a write's *before* is what an undo
-     * writes there, so both have to pass the rules a planned set passes. This gate is their only
-     * chance: [RoomProgressionRepository] writes the stored triple straight through, and the plan's
-     * own validation is a repository write's, not this one's.
+     * A baseline is what a reset writes into a planned set, so it has to pass the rules a planned set
+     * passes. This gate is its only chance: [RoomProgressionRepository] writes the stored triple straight
+     * through, and the plan's own validation is a repository write's, not this one's.
      */
     private fun validateProgression(
         file: BackupFile,
         out: MutableList<BackupProblem>,
         strict: Boolean,
     ) {
-        file.progressionWrites.forEachIndexed { index, row ->
-            val where = "Progression write ${index + 1}"
-            row.id.required(out, where)
-            row.templateSetId.required(out, where)
-            row.sessionExerciseId.required(out, where)
-            row.beforeWeightGrams?.load(out, where, strict)
-            row.afterWeightGrams?.load(out, where, strict)
-            validateStoredTarget(row.beforeRepsCurrent, row.beforeDurationSeconds, where, out, strict)
-            validateStoredTarget(row.afterRepsCurrent, row.afterDurationSeconds, where, out, strict)
-        }
         file.progressionBaselines.forEachIndexed { index, row ->
             val where = "Progression baseline ${index + 1}"
             row.programId.required(out, where)

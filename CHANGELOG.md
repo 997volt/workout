@@ -27,6 +27,12 @@ id a 1.x commit names is still looked up by it. This file carries the current re
 
 ### Changed
 
+- **The auto-progression note offers Edit instead of Undo** (N396). The one way to correct a step the app
+  wrote was to take the whole batch back and retype the plan, and the undo refused once a later edit had moved
+  the plan. Edit opens the session's plan at the lift the note names, with the workout kept behind it and one
+  back returning to it; the plan editor owns the target from there. The note's write log and its undo
+  transaction are gone with the button, and the note itself is consumed when the editor opens.
+
 - **The auto-progression note states every set of the plan** (N395). It used to list only the sets the batch
   moved, and a *Done* that wrote nothing said one sentence, so the sets that stayed put were invisible. Each
   prescribed set now has a row: its before → after when it moved, *no change* with the reason the *Done*

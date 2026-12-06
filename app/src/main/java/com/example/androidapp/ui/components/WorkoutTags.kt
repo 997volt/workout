@@ -229,18 +229,10 @@ internal interface WorkoutTags {
     /** The note auto progression shows inside the exercise it adjusted (ROADMAP N299, N389). */
     val AUTO_PROGRESSION: String get() = "auto_progression"
 
-    /** Opens the confirmation that takes back the auto steps the note names (ROADMAP N299, N393). */
-    val AUTO_PROGRESSION_UNDO: String get() = "auto_progression_undo"
+    /** Opens the plan the batch changed, at the lift the note names (ROADMAP N396). */
+    val AUTO_PROGRESSION_EDIT: String get() = "auto_progression_edit"
 
-    /** The confirmation's own two answers (ROADMAP N393). */
-    val AUTO_PROGRESSION_UNDO_CONFIRM: String get() = "auto_progression_undo_confirm"
-
-    val AUTO_PROGRESSION_UNDO_CANCEL: String get() = "auto_progression_undo_cancel"
-
-    /** The batch the confirmation lists; it scrolls when a plan's batch is long (N393). */
-    val AUTO_PROGRESSION_UNDO_BATCH: String get() = "auto_progression_undo_batch"
-
-    /** Hides the note without undoing the step (ROADMAP N299). */
+    /** Hides the note without changing the plan (ROADMAP N299). */
     val AUTO_PROGRESSION_DISMISS: String get() = "auto_progression_dismiss"
 
     /** The banner a held *Done* shows, naming the reason (ROADMAP N377). */

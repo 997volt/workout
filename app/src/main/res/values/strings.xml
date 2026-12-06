@@ -1075,13 +1075,7 @@
         <item quantity="one">%1$d → %2$d rep</item>
         <item quantity="other">%1$d → %2$d reps</item>
     </plurals>
-    <string name="auto_progression_undo">Undo</string>
-    <!-- The guard before an auto-progression undo (ROADMAP N393). The body names the exercise and the
-         batch's own lines sit under it, so the confirmation is about this batch. -->
-    <string name="auto_progression_undo_title">Take back these changes?</string>
-    <string name="auto_progression_undo_body">Restore the plan for %1$s to what it was before this batch?</string>
-    <string name="auto_progression_undo_keep">Keep changes</string>
-    <string name="auto_progression_undo_confirm">Undo these changes</string>
+    <string name="auto_progression_edit">Edit</string>
     <string name="auto_progression_dismiss">Dismiss</string>
 
     <!-- The hold a recovery signal puts on an auto step (ROADMAP N377). The reason is the lifter's own

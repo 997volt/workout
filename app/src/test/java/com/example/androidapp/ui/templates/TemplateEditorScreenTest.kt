@@ -122,12 +122,14 @@ class TemplateEditorScreenTest {
         openVersion: TemplateVersionPlan? = null,
         versionKept: Boolean = false,
         hiddenChange: Boolean? = null,
+        focusExerciseId: String? = null,
     ) {
         composeTestRule.setContent {
             TemplateEditorScreen(
                 setSaveOutcome = setSaveOutcome.value,
                 onDismissSetSave = onDismissSetSave,
                 state = state,
+                focusExerciseId = focusExerciseId,
                 onRename = actions.onRename,
                 onRemoveExercise = actions.onRemoveExercise,
                 onOpenExercise = actions.onOpenExercise,
@@ -377,6 +379,16 @@ class TemplateEditorScreenTest {
         // And tapping the name again folds it back.
         openBlock("te1")
 
+        composeTestRule.onNodeWithTag(TestTags.templatePlanAdd("te1")).assertDoesNotExist()
+    }
+
+    @Test
+    fun aFocusedBlock_isOpenOnArrival() {
+        // N396: the auto note's Edit names the lift its batch changed, so the plan editor opens that block
+        // rather than making a long plan's lift a scroll away. Everything else keeps N91's fold.
+        setScreen(focusExerciseId = "te2")
+
+        composeTestRule.onNodeWithTag(TestTags.templatePlanAdd("te2")).assertExists()
         composeTestRule.onNodeWithTag(TestTags.templatePlanAdd("te1")).assertDoesNotExist()
     }
 

@@ -12,12 +12,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Auto progression's three new objects (ROADMAP N299, schema 24).
+ * Auto progression's column and baseline (ROADMAP N299, schema 24).
  *
- * One column and two tables. Every program already on disk must come back **manual**, because the
- * app never wrote a target on its own before this column, and a migration that switched one on
- * would start writing to a plan nobody asked it to adjust. The tables start empty for the same
- * reason; there is no history to invent.
+ * Every program already on disk must come back **manual**, because the app never wrote a target on its
+ * own before this column, and a migration that switched one on would start writing to a plan nobody asked
+ * it to adjust. The baseline starts empty for the same reason. The write log N299 added here was dropped in
+ * schema 28 (N396), so this test plants only the baseline.
  */
 @RunWith(AndroidJUnit4::class)
 class ProgressionMigrationTest {
@@ -41,7 +41,6 @@ class ProgressionMigrationTest {
     fun aProgramThatExistedBeforeTheColumn_isManual_andItsRowsAreGone() = runTest {
         val db = database.openHelper.writableDatabase
         db.execSQL("ALTER TABLE programs DROP COLUMN autoProgression")
-        db.execSQL("DROP TABLE progression_writes")
         db.execSQL("DROP TABLE progression_baselines")
         db.execSQL(
             "INSERT INTO programs (id, name, isActive, position, kind, startDate, createdAt, updatedAt, deletedAt) " +
@@ -57,34 +56,19 @@ class ProgressionMigrationTest {
     }
 
     @Test
-    fun aWriteAndABaseline_canBeStoredAfterTheMigration() = runTest {
+    fun aBaseline_canBeStoredAfterTheMigration() = runTest {
         val db = database.openHelper.writableDatabase
         db.execSQL("ALTER TABLE programs DROP COLUMN autoProgression")
-        db.execSQL("DROP TABLE progression_writes")
         db.execSQL("DROP TABLE progression_baselines")
 
         MIGRATION_23_24.migrate(db)
 
-        db.execSQL(
-            "INSERT INTO progression_writes " +
-                "(id, programId, templateSetId, sessionExerciseId, direction, beforeWeightGrams, " +
-                "beforeRepsCurrent, beforeDurationSeconds, afterWeightGrams, afterRepsCurrent, " +
-                "afterDurationSeconds, appliedAt, revertedAt) " +
-                "VALUES ('w1', 'p1', 'ts1', 'se1', 'LOAD', 100000, 8, NULL, 102500, 5, NULL, 5, NULL)",
-        )
         db.execSQL(
             "INSERT INTO progression_baselines " +
                 "(programId, templateSetId, weightGrams, repsCurrent, durationSeconds, capturedAt) " +
                 "VALUES ('p1', 'ts1', 100000, 8, NULL, 5)",
         )
 
-        db.query(
-            "SELECT afterWeightGrams, afterRepsCurrent FROM progression_writes WHERE id = 'w1'",
-        ).use { cursor ->
-            cursor.moveToFirst()
-            assertEquals(102_500L, cursor.getLong(0))
-            assertEquals(5, cursor.getInt(1))
-        }
         db.query(
             "SELECT weightGrams, repsCurrent FROM progression_baselines WHERE programId = 'p1'",
         ).use { cursor ->

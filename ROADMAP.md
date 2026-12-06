@@ -1,8 +1,8 @@
 # Workout — Roadmap
 
-> **What is planned, not what happened.** *Next* is the ordered batch while one is open — N396 is the
-> current one, the auto-progression note's edit entry — *Parked* is decided against until a named trigger
-> fires, and the non-goals are lines this app does not cross.
+> **What is planned, not what happened.** *Next* is the ordered batch while one is open — there is none at
+> the moment, because N395–N396 have shipped — *Parked* is decided against until a named trigger fires, and
+> the non-goals are lines this app does not cross.
 > Shipped work is [CHANGELOG.md](CHANGELOG.md), how a release is cut is [RELEASING.md](RELEASING.md), and the
 > settled rules are [DECISIONS.md](DECISIONS.md) with their argument in
 > [DECISIONS-EVIDENCE.md](DECISIONS-EVIDENCE.md).
@@ -15,34 +15,6 @@ backlog, `R#.#` releases) are stable and go in commit messages. They were assign
 work was planned, so they do not always run in order — and an id this file does not list has
 shipped, with its entry in [CHANGELOG.md](CHANGELOG.md) for the current line or
 [CHANGELOG-1.x.md](CHANGELOG-1.x.md) for the 1.x releases.
-
-## Next — The auto-progression note, read back and editable
-
-One change is left in the note a program's auto progression leaves in the exercise after *Done*: its action
-becomes Edit. The read-back it edits shipped as N395 and is in the changelog.
-
-- **N396 — The note's Undo becomes Edit, and the undo machinery goes with it.** The only way to correct a
-  step the app wrote is to take the whole batch back and retype the plan; the note offers *Undo*, a guard
-  dialog, and a write log whose only reader is that undo, and the undo refuses once a later edit has moved
-  the plan. **Fix**: the note's action is *Edit* where the batch wrote (a no-step note keeps *Dismiss* only,
-  its plan actions being the finish's deload/replace): it consumes the note and opens the session's plan in
-  the template editor, pushed so the workout stays behind and one back returns (N234's shape); the route
-  gains an optional exercise id, and the editor opens the lift's block with the fold's own `open` (N228), so
-  the note's lift is not a scroll away. The plan editor owns the targets and the write boundary. **The undo
-  path and its log are deleted, not left with no caller**: `onUndoAutoStep`, the confirm and its
-  tags/strings, `ProgressionRepository.undo`, the `progression_writes` table/entity/DAO reads and its
-  `ProgressionSetWrite`/`applyProgression` transaction; auto progression writes through the same `updateSet`
-  the manual path uses. A migration drops the table, and the backup's `progressionWrites` DTO/field and its
-  validator go: the field was defaulted and unknown keys are ignored, so old files still read and the backup
-  version does not move — the field's own comment already said it was optional. **Tests**: the note offers
-  Edit and no Undo; Edit reports the plan hand-off with the template and the plan entry and dismisses the
-  note; the route opens the editor with the lift expanded; auto progression writes no log row and the backup
-  round trip still holds; the migration drops the table and a file carrying the old field imports.
-  **Rejected**: keeping the log for a button that no longer exists — the app deletes an API the moment
-  nothing calls it, and a table plus a backup field only an absent undo can read is dead weight; editing
-  inline in the note — a second plan editor duplicating `TemplateSetDialog` and the write boundary; the
-  program-editor hand-off — it opens the deload/replace decision, not a neutral target edit, and would need
-  the program id for an act this note is not making.
 
 ## Parked — deliberately not planned
 

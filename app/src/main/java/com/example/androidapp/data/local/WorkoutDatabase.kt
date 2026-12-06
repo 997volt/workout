@@ -102,6 +102,10 @@ import androidx.room.TypeConverters
  * mapping N381 states (1–2 low, 3–4 medium, 5–7 high, 8–10 very high). No row is dropped and no
  * "none" is invented: absence stays a null feel and an empty list. See [MIGRATION_26_27].
  *
+ * **28 removes the auto-progression write log** (N396): the note's Undo is gone, and the log's only
+ * reader went with it. The table is dropped; the plan's own targets are the truth, so no training row is
+ * lost with it. See [MIGRATION_27_28].
+ *
  * There is deliberately **no** `fallbackToDestructiveMigration()`: it would turn
  * a forgotten migration into silent, total data loss for a user's training
  * history. A missing migration must fail loudly in development instead — which is exactly why 2.0
@@ -123,7 +127,6 @@ import androidx.room.TypeConverters
         ProgramDeloadEntity::class,
         ProgramDeloadDayEntity::class,
         ProgramSubstitutionEntity::class,
-        ProgressionWriteEntity::class,
         ProgressionBaselineEntity::class,
         SessionPlanSetEntity::class,
         SessionSoreMuscleEntity::class,
@@ -132,7 +135,7 @@ import androidx.room.TypeConverters
         MetricGoalEntity::class,
         RetiredMovementEntity::class,
     ],
-    version = 27,
+    version = 28,
     exportSchema = true,
 )
 @TypeConverters(Converters::class)
@@ -163,7 +166,7 @@ abstract class WorkoutDatabase : RoomDatabase() {
     /** Programs and their slots (ROADMAP P3.3). */
     abstract fun programDao(): ProgramDao
 
-    /** The write log and baselines auto progression keeps (ROADMAP N299). */
+    /** The baseline the auto switch's reset reads (ROADMAP N299; the write log left in N396). */
     abstract fun progressionDao(): ProgressionDao
 
     /** The plan each session exercise started under (ROADMAP B471). */

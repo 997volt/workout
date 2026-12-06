@@ -40,11 +40,4 @@ interface ProgressionRepository {
      */
     suspend fun resetToBaseline(programId: String): DataResult<Int>
 
-    /**
-     * Takes one applied step back, or refuses when the plan no longer holds what the step wrote.
-     *
-     * The check is the point: a later step, or the lifter's own edit, has moved the set since, and
-     * restoring the old target would silently overwrite that work.
-     */
-    suspend fun undo(writeId: String): DataResult<Unit>
 }

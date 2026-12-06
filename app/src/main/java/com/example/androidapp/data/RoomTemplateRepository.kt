@@ -1,7 +1,6 @@
 package com.example.androidapp.data
 
 import androidx.room.withTransaction
-import com.example.androidapp.data.local.ProgressionWriteEntity
 import com.example.androidapp.data.local.SessionExerciseEntity
 import com.example.androidapp.data.local.SetEntryEntity
 import com.example.androidapp.data.local.TemplateDao
@@ -34,7 +33,6 @@ import com.example.androidapp.domain.model.replacementOf
 import com.example.androidapp.domain.model.runAt
 import com.example.androidapp.domain.model.rungLoad
 import com.example.androidapp.domain.nowEpochMillis
-import com.example.androidapp.domain.repository.ProgressionSetWrite
 import com.example.androidapp.domain.repository.TemplateRepository
 import com.example.androidapp.domain.repository.TemplateSetEdit
 import kotlinx.coroutines.flow.Flow
@@ -59,7 +57,6 @@ class RoomTemplateRepository @Inject constructor(
 
     private val dao = database.templateDao()
     private val setDao = database.templateSetDao()
-    private val progressionDao = database.progressionDao()
 
     /**
      * Every live template, or only the ones a picker may offer (ROADMAP N214).
@@ -368,47 +365,6 @@ class RoomTemplateRepository @Inject constructor(
 
     override suspend fun updateSet(templateSetId: String, edit: TemplateSetEdit): DataResult<Unit> =
         dataResultOf { updateSetRow(templateSetId, edit) }
-
-    /**
-     * Writes an auto step and its log row together (ROADMAP N299).
-     *
-     * The update is [updateSetRow], so the plan's own rules validate it exactly as an editor write.
-     * The log is inserted in the same transaction: a crash cannot leave a moved target with no row
-     * to undo it, and a rejected update cannot leave a log of a write that never landed.
-     */
-    override suspend fun applyProgression(
-        templateSetId: String,
-        edit: TemplateSetEdit,
-        write: ProgressionSetWrite,
-    ): DataResult<String> = dataResultOf {
-        requireWriteMatches(write, edit)
-        val now = timeSource.nowEpochMillis()
-        database.withTransaction {
-            val stored = setDao.findTemplateSet(templateSetId)
-                ?: throw NotFoundException("template set $templateSetId")
-            requireBeforeMatches(write, stored)
-            updateSetRow(templateSetId, edit)
-            val id = UUID.randomUUID().toString()
-            progressionDao.insertWrite(
-                ProgressionWriteEntity(
-                    id = id,
-                    programId = write.programId,
-                    templateSetId = templateSetId,
-                    sessionExerciseId = write.sessionExerciseId,
-                    direction = write.direction.name,
-                    beforeWeightGrams = write.before.weightGrams,
-                    beforeRepsCurrent = write.before.repsCurrent,
-                    beforeDurationSeconds = write.before.durationSeconds,
-                    afterWeightGrams = write.after.weightGrams,
-                    afterRepsCurrent = write.after.repsCurrent,
-                    afterDurationSeconds = write.after.durationSeconds,
-                    appliedAt = now,
-                    revertedAt = null,
-                ),
-            )
-            id
-        }
-    }
 
     /** The one update both a manual edit and an auto step make. Throws, so its caller owns the result. */
     // Three refusals are the contract: the set is gone, its exercise is gone, or the update wrote
@@ -1122,37 +1078,6 @@ private suspend fun copyExerciseInto(
             ),
         )
     }
-}
-
-/**
- * Refuses a log whose *before* is not the plan's own target (ROADMAP B419).
- *
- * The `after` is checked against the edit; this is the other half, and it is the half an undo trusts:
- * restoring a `before` the plan never held would write a target nobody authored. The comparison runs
- * inside the transaction against the row just read, so a step computed from a stale prompt is refused
- * rather than logged.
- */
-private fun requireBeforeMatches(write: ProgressionSetWrite, stored: TemplateSetEntity) {
-    val before = write.before
-    val matches = before.weightGrams == stored.targetWeightGrams &&
-        before.repsCurrent == stored.targetRepsCurrent &&
-        before.durationSeconds == stored.targetDurationSeconds
-    if (!matches) throw InvalidInputException("the recorded step does not start from the plan")
-}
-
-/**
- * Refuses a log that does not describe the write it accompanies (ROADMAP N299).
- *
- * The record is what an undo trusts, so a call site that swapped the two targets would make undo
- * write a plan nobody authored. This is a caller bug, not a user error, and it fails before the
- * transaction opens.
- */
-private fun requireWriteMatches(write: ProgressionSetWrite, edit: TemplateSetEdit) {
-    val after = write.after
-    val matches = after.weightGrams == edit.targetWeightGrams &&
-        after.repsCurrent == edit.targetRepsCurrent &&
-        after.durationSeconds == edit.targetDurationSeconds
-    if (!matches) throw InvalidInputException("the recorded step does not match the plan write")
 }
 
 /**

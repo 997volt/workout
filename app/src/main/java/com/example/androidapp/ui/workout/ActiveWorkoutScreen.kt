@@ -62,6 +62,8 @@ fun ActiveWorkoutRoute(
     onOpenExercise: (String) -> Unit,
     /** Where a stall decision goes (N310): the plan editor with the target it must open. */
     onOpenPlan: (PlanHandOff) -> Unit,
+    /** Where the auto-progression note's Edit goes (N396): the session's plan at the lift it changed. */
+    onEditPlan: (templateId: String, exerciseId: String?) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ActiveWorkoutViewModel = hiltViewModel(),
 ) {
@@ -97,6 +99,15 @@ fun ActiveWorkoutRoute(
     val calibrationReadError by viewModel.calibrationReadError.collectAsStateWithLifecycle()
     val personalRecord by viewModel.personalRecord.collectAsStateWithLifecycle()
     val autoStep by viewModel.autoStep.collectAsStateWithLifecycle()
+    // The note's Edit is a navigation, not a write: the plan editor owns the target from there (N396).
+    val autoEdit by viewModel.autoEdit.collectAsStateWithLifecycle()
+    val currentOnEditPlan by rememberUpdatedState(onEditPlan)
+    LaunchedEffect(autoEdit) {
+        autoEdit?.let {
+            viewModel.onAutoEditHandled()
+            currentOnEditPlan(it.templateId, it.exerciseId)
+        }
+    }
     val recoveryHold by viewModel.recoveryHold.collectAsStateWithLifecycle()
     val setWriteOutcome by viewModel.setWriteOutcome.collectAsStateWithLifecycle()
 
@@ -132,7 +143,7 @@ fun ActiveWorkoutRoute(
         onDismissCalibrationReadError = viewModel::onDismissCalibrationReadError,
         personalRecord = personalRecord,
         autoStep = autoStep,
-        onUndoAutoStep = viewModel::onUndoAutoStep,
+        onEditAutoStep = viewModel::onEditAutoStep,
         onDismissAutoStep = viewModel::onDismissAutoStep,
         recoveryHold = recoveryHold,
         onDismissRecoveryHold = viewModel::onDismissRecoveryHold,
@@ -267,7 +278,7 @@ fun ActiveWorkoutScreen(
     personalRecord: PersonalRecordMoment? = null,
     /** The auto-progression moment to read back, or null when there is nothing (N299, N392). */
     autoStep: AutoProgressionMoment? = null,
-    onUndoAutoStep: () -> Unit = {},
+    onEditAutoStep: () -> Unit = {},
     onDismissAutoStep: () -> Unit = {},
     /** The reason a *Done* wrote nothing instead, or null (ROADMAP N377). */
     recoveryHold: RecoveryHoldMoment? = null,
@@ -405,7 +416,7 @@ fun ActiveWorkoutScreen(
             onAddActivity = { choosingActivity = true },
             personalRecord = personalRecord,
             autoStep = autoStep,
-            onUndoAutoStep = onUndoAutoStep,
+            onEditAutoStep = onEditAutoStep,
             onDismissAutoStep = onDismissAutoStep,
             recoveryHold = recoveryHold,
             onDismissRecoveryHold = onDismissRecoveryHold,
@@ -541,7 +552,7 @@ private fun WorkoutBody(
     modifier: Modifier = Modifier,
     personalRecord: PersonalRecordMoment? = null,
     autoStep: AutoProgressionMoment? = null,
-    onUndoAutoStep: () -> Unit = {},
+    onEditAutoStep: () -> Unit = {},
     onDismissAutoStep: () -> Unit = {},
     recoveryHold: RecoveryHoldMoment? = null,
     onDismissRecoveryHold: () -> Unit = {},
@@ -610,7 +621,7 @@ private fun WorkoutBody(
                     onOpenExercise = onOpenExercise,
                     onSubstituteExercise = onSubstituteExercise,
                     autoStep = autoStep,
-                    onUndoAutoStep = onUndoAutoStep,
+                    onEditAutoStep = onEditAutoStep,
                     onDismissAutoStep = onDismissAutoStep,
                     onToggleSuperset = onToggleSuperset,
                     restTimerEnabled = restTimerEnabled,

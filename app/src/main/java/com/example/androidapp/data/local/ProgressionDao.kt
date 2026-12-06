@@ -6,26 +6,13 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 
 /**
- * The tables auto progression keeps beside the plan (ROADMAP N299).
+ * The baseline auto progression keeps beside the plan (ROADMAP N299).
  *
- * Runs and baselines are written only through their own repositories; this interface is the
- * storage shape — the write log, the baseline, and the two reads a reset needs.
+ * Written only through its own repository; this interface is the storage shape and the two reads a
+ * reset needs. N396 removed the write log that only the undo read, so the table here is the baseline.
  */
 @Dao
 interface ProgressionDao {
-
-    @Insert
-    suspend fun insertWrite(row: ProgressionWriteEntity)
-
-    @Query("SELECT * FROM progression_writes WHERE id = :id")
-    suspend fun findWrite(id: String): ProgressionWriteEntity?
-
-    /** Marks an undo; 0 means the row is gone or was already undone. */
-    @Query("UPDATE progression_writes SET revertedAt = :at WHERE id = :id AND revertedAt IS NULL")
-    suspend fun markReverted(id: String, at: Long): Int
-
-    @Query("SELECT * FROM progression_writes")
-    suspend fun allWrites(): List<ProgressionWriteEntity>
 
     @Query("DELETE FROM progression_baselines WHERE programId = :programId")
     suspend fun clearBaselines(programId: String)

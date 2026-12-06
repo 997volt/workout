@@ -600,10 +600,11 @@ the rule; that one argues it.
   still resolves its templates, because a start from the library is one of the starts template resolution
   exists to cover. The follow state is home's; the switch is the lifter's. **No down-adjustment is
   deliberate**: a miss holds, and a stall is still N237's card to answer; a back-off would be a separate
-  rule. **The switch, the log and the baseline are device state in the backup, not the program document**, because
+  rule. **The switch and the baseline are device state in the backup, not the program document**, because
   importing a program must not start writing on the recipient's device. Enabling captures every scheduled
-  set's current target as the baseline; reset restores it; each write keeps the whole target before and
-  after, and undo is refused once the plan no longer holds that after. Enabling also shows a preflight from
+  set's current target as the baseline; reset restores it. **N396 removed the write log the note's undo read**:
+  the button is now an edit, the plan editor owns the targets, and a step is the same validated plan update a
+  manual edit makes. Enabling also shows a preflight from
   [ProgressionRule.kt](app/src/main/java/com/example/androidapp/domain/model/ProgressionRule.kt): what will
   move, what needs a target effort or reps, and which movements answer for themselves. **A built deload
   week is outside the program** — separate templates, and a workout a live deload week names earns no
@@ -623,6 +624,21 @@ the rule; that one argues it.
   the lift's state as if it were the set's. The moment carries the frozen prompt, not a re-read of the plan:
   the plan has moved by the time the note is drawn, so a re-read would lose the measured reason and could
   disagree with the offers the batch answered.
+
+- **The auto-progression note's way to correct a step is the plan editor, not an undo** (N396). *Undo* was a
+  second write path: an auto step wrote the plan and a log row in one transaction, the note kept the log's ids,
+  and taking a step back had to refuse once the plan had moved again — a guard that made the button fail
+  exactly when a lifter had already tried to fix the target another way. *Edit* opens the session's plan in
+  the template editor at the lift the note names; the editor owns the targets, their validation and its own
+  write boundary, and the note consumes itself because the before → after it states is about to change. The
+  editor is **pushed**, so the session and its rest stay behind it and one back returns (N234). The note's
+  write log, its undo transaction and its `progression_writes` table are deleted with the button — the log's
+  only reader was the undo, and a table, a backup field and two guards kept for a control no screen offers
+  are dead weight. A note whose batch wrote nothing keeps *Dismiss* alone; a stall's plan actions are the
+  finish's deload/replace (N310). Rejected: keeping the log for a future undo (an API the app would carry
+  with no caller); editing inline in the note (a second plan editor duplicating the shared set dialog and
+  the plan's write rules); the program-editor hand-off (it opens a deload/replace decision, not a neutral
+  target edit, and needs the program id for a decision this button is not making).
 
 - **A stall is an exercise, not one of its sets** (N304, amending N237). The prescription that has stopped
   moving is the fact a deload answers; which set missed and how is a detail that changes session to session —

@@ -57,6 +57,7 @@ import com.example.androidapp.domain.repository.TemplateSetEdit
 import com.example.androidapp.ui.components.AppTextButton
 import com.example.androidapp.ui.components.CenteredMessage
 import com.example.androidapp.ui.components.ReplaceUndoNotice
+import com.example.androidapp.ui.components.RowFold
 import com.example.androidapp.ui.components.TestTags
 import com.example.androidapp.ui.components.TopBarTitle
 import com.example.androidapp.ui.components.WriteOutcome
@@ -93,6 +94,8 @@ fun TemplateEditorRoute(
      */
     onReplaceLift: (templateId: String, templateExerciseId: String) -> Unit,
     modifier: Modifier = Modifier,
+    /** The plan entry to open on entry, or null for the ordinary editor (ROADMAP N396). */
+    focusExerciseId: String? = null,
     viewModel: TemplateEditorViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -113,6 +116,7 @@ fun TemplateEditorRoute(
 
     TemplateEditorScreen(
         state = state,
+        focusExerciseId = focusExerciseId,
         onRename = viewModel::onRename,
         onRemoveExercise = viewModel::onRemoveExercise,
         onOpenExercise = onOpenExercise,
@@ -188,6 +192,8 @@ fun TemplateEditorScreen(
     onToggleHide: () -> Unit,
     onDismissHiddenNotice: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The plan entry to open once the plan is loaded, or null (ROADMAP N396). */
+    focusExerciseId: String? = null,
     /** The versions kept of this plan, and what may be done with them (ROADMAP N134). */
     versionUi: TemplateVersionUi = TemplateVersionUi(),
     hiddenChange: Boolean? = null,
@@ -238,6 +244,7 @@ fun TemplateEditorScreen(
     ) { innerPadding ->
         TemplateEditorBody(
             state = state,
+            focusExerciseId = focusExerciseId,
             onRename = onRename,
             onRemoveExercise = onRemoveExercise,
             onOpenExercise = onOpenExercise,
@@ -381,6 +388,25 @@ private fun TemplateEditorTopBar(
 }
 
 /**
+ * Opens the one block a hand-off names, once (ROADMAP N396).
+ *
+ * The auto note's *Edit* names the lift its batch changed, so the plan editor should not make a long plan's
+ * lift a scroll away. It runs **once**: a lifter who folds the block back must not have the next state change
+ * reopen it, which is why the applied flag is saved rather than keyed on the state list.
+ */
+@Composable
+private fun OpenFocusedBlock(focusExerciseId: String?, exerciseIds: List<String>, fold: RowFold) {
+    var applied by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(focusExerciseId, exerciseIds) {
+        val id = focusExerciseId
+        if (!applied && id != null && id in exerciseIds) {
+            fold.open(id)
+            applied = true
+        }
+    }
+}
+
+/**
  * The plan's own list of blocks (ROADMAP N3).
  *
  * The caller applies `imePadding()` for the reason B119 gave the workout's: the window is edge-to-edge,
@@ -408,6 +434,7 @@ private fun TemplateEditorBody(
     onAddWarmUpSets: (String, Long) -> Unit,
     onToggleSuperset: (String) -> Unit,
     modifier: Modifier = Modifier,
+    focusExerciseId: String? = null,
 ) {
     if (state.isLoading) {
         TemplateEditorLoading(modifier)
@@ -415,6 +442,7 @@ private fun TemplateEditorBody(
     }
 
     val fold = rememberRowFold(ids = state.exercises.map { it.id })
+    OpenFocusedBlock(focusExerciseId, state.exercises.map { it.id }, fold)
 
     Column(modifier = modifier.fillMaxSize()) {
         state.template?.let { template ->

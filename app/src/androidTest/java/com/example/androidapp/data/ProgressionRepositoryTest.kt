@@ -14,11 +14,7 @@ import com.example.androidapp.domain.DataResult
 import com.example.androidapp.domain.TimeSource
 import com.example.androidapp.domain.getOrNull
 import com.example.androidapp.domain.model.ProgramKind
-import com.example.androidapp.domain.model.ProgressionDirection
-import com.example.androidapp.domain.model.ProgressionTargets
 import com.example.androidapp.domain.model.SetType
-import com.example.androidapp.domain.repository.ProgressionSetWrite
-import com.example.androidapp.domain.repository.TemplateSetEdit
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -32,11 +28,11 @@ import java.time.DayOfWeek
 import java.time.Instant
 
 /**
- * The auto progression state and its two writes (ROADMAP N299).
+ * The auto progression switch and its baseline (ROADMAP N299).
  *
- * The baseline is captured with the switch and restored by reset; a step writes the plan and its
- * log in one call, and undo only takes it back while the plan still holds what it wrote. Those are
- * the properties the screens rely on, so they are asserted against the real store rather than fakes.
+ * The baseline is captured with the switch and restored by reset; those are the properties the screens
+ * rely on, so they are asserted against the real store rather than fakes. The write log the undo used left
+ * with the button in N396, so the auto step is now the same plan update this suite's editor tests cover.
  */
 @RunWith(AndroidJUnit4::class)
 class ProgressionRepositoryTest {
@@ -196,94 +192,6 @@ class ProgressionRepositoryTest {
 
         assertEquals("p1", progression.autoProgramForTemplate("t1").getOrNull())
     }
-
-    @Test
-    fun aStep_writesThePlanAndItsLog_thenUndoTakesItBack() = runTest {
-        val id = (applyStep() as DataResult.Success).data
-
-        val moved = database.templateSetDao().findTemplateSet(SET_ID)!!
-        assertEquals(102_500L, moved.targetWeightGrams)
-        assertEquals(5, moved.targetRepsCurrent)
-
-        assertTrue(progression.undo(id) is DataResult.Success)
-        val back = database.templateSetDao().findTemplateSet(SET_ID)!!
-        assertEquals(100_000L, back.targetWeightGrams)
-        assertEquals(8, back.targetRepsCurrent)
-        assertTrue(database.progressionDao().findWrite(id)?.revertedAt != null)
-    }
-
-    @Test
-    fun undo_isRefused_afterThePlanMovedAgain() = runTest {
-        val id = (applyStep() as DataResult.Success).data
-        setTarget(weightGrams = 120_000L, repsCurrent = 5)
-
-        val refused = progression.undo(id)
-
-        assertTrue(refused is DataResult.Failure)
-        // The lifter's own edit is left alone: that is the work the check exists to protect.
-        assertEquals(120_000L, database.templateSetDao().findTemplateSet(SET_ID)!!.targetWeightGrams)
-    }
-
-    @Test
-    fun undo_isRefused_twice_andLeavesTheFirstUndoInPlace() = runTest {
-        val id = (applyStep() as DataResult.Success).data
-        assertTrue(progression.undo(id) is DataResult.Success)
-
-        assertTrue(progression.undo(id) is DataResult.Failure)
-        val set = database.templateSetDao().findTemplateSet(SET_ID)!!
-        assertEquals(100_000L, set.targetWeightGrams)
-        assertEquals(8, set.targetRepsCurrent)
-        assertTrue(database.progressionDao().findWrite(id)?.revertedAt != null)
-    }
-
-    @Test
-    fun aStepWhoseRecordDisagreesWithThePlan_isRefused() = runTest {
-        val write = stepWrite(afterWeight = 130_000L)
-
-        assertTrue(templates.applyProgression(SET_ID, stepEdit(), write) is DataResult.Failure)
-        assertEquals(
-            "nothing was written",
-            100_000L,
-            database.templateSetDao().findTemplateSet(SET_ID)!!.targetWeightGrams,
-        )
-        assertTrue(database.progressionDao().allWrites().isEmpty())
-    }
-
-    @Test
-    fun aStepWhoseBeforeIsNotThePlan_isRefused() = runTest {
-        // B419: the after was checked against the edit and the before was not, so a step computed from a
-        // stale prompt could log a record whose undo restores a target the plan never held.
-        val write = stepWrite(afterWeight = 102_500L).copy(
-            before = ProgressionTargets(weightGrams = 90_000L, repsCurrent = 8),
-        )
-
-        assertTrue(templates.applyProgression(SET_ID, stepEdit(), write) is DataResult.Failure)
-        assertEquals(
-            "nothing was written",
-            100_000L,
-            database.templateSetDao().findTemplateSet(SET_ID)!!.targetWeightGrams,
-        )
-        assertTrue(database.progressionDao().allWrites().isEmpty())
-    }
-
-    private suspend fun applyStep(): DataResult<String> =
-        templates.applyProgression(SET_ID, stepEdit(), stepWrite(afterWeight = 102_500L))
-
-    private fun stepEdit() = TemplateSetEdit(
-        role = SetType.NORMAL,
-        targetWeightGrams = 102_500L,
-        targetRepsMin = 5,
-        targetRepsMax = 8,
-        targetRepsCurrent = 5,
-    )
-
-    private fun stepWrite(afterWeight: Long) = ProgressionSetWrite(
-        programId = "p1",
-        sessionExerciseId = "se1",
-        direction = ProgressionDirection.LOAD,
-        before = ProgressionTargets(weightGrams = 100_000L, repsCurrent = 8),
-        after = ProgressionTargets(weightGrams = afterWeight, repsCurrent = 5),
-    )
 
     private suspend fun setTarget(weightGrams: Long, repsCurrent: Int) {
         val set = database.templateSetDao().findTemplateSet(SET_ID)!!

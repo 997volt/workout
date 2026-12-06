@@ -467,12 +467,6 @@ internal class FakeTemplateRepository : TemplateRepository {
         return DataResult.Success(Unit)
     }
 
-    override suspend fun applyProgression(
-        templateSetId: String,
-        edit: TemplateSetEdit,
-        write: com.example.androidapp.domain.repository.ProgressionSetWrite,
-    ): DataResult<String> = unused()
-
     override suspend fun removeSet(templateSetId: String): DataResult<Unit> {
         removedSets += templateSetId
         return DataResult.Success(Unit)
@@ -779,16 +773,8 @@ internal class FakeProgressionRepository : ProgressionRepository {
     var setAutoResult: DataResult<Unit> = DataResult.Success(Unit)
     var baseline: Long? = null
     var resetResult: DataResult<Int> = DataResult.Success(0)
-    var undoResult: DataResult<Unit> = DataResult.Success(Unit)
-
-    /** Write ids whose undo is refused, for the batch's partial path (B473). */
-    var undoFailureFor: Set<String> = emptySet()
-
-    /** Held to make a second Undo tap overlap the first (B473); null completes immediately. */
-    var undoGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
 
     val toggles = mutableListOf<Pair<String, Boolean>>()
-    val undone = mutableListOf<String>()
     var resets = 0
 
     override suspend fun setAutoProgression(programId: String, enabled: Boolean): DataResult<Unit> {
@@ -807,13 +793,4 @@ internal class FakeProgressionRepository : ProgressionRepository {
         return resetResult
     }
 
-    override suspend fun undo(writeId: String): DataResult<Unit> {
-        undone += writeId
-        undoGate?.await()
-        return if (writeId in undoFailureFor) {
-            DataResult.Failure(DataError.Storage(java.io.IOException("locked")))
-        } else {
-            undoResult
-        }
-    }
 }

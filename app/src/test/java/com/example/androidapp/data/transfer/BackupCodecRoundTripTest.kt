@@ -11,7 +11,6 @@ import com.example.androidapp.data.local.ProgramSkipEntity
 import com.example.androidapp.data.local.ProgramSlotEntity
 import com.example.androidapp.data.local.ProgramSubstitutionEntity
 import com.example.androidapp.data.local.ProgressionBaselineEntity
-import com.example.androidapp.data.local.ProgressionWriteEntity
 import com.example.androidapp.data.local.SessionExerciseEntity
 import com.example.androidapp.data.local.SessionExerciseJointEntity
 import com.example.androidapp.data.local.SessionPlanSetEntity
@@ -376,29 +375,6 @@ class BackupCodecRoundTripTest {
         )
 
         assertThat(dto.toEntity().autoProgression).isFalse()
-    }
-
-    @Test
-    fun aProgressionWrite_survivesTheCodec() {
-        // The whole target before and after is the undo, so a dropped field would make the undo
-        // restore a different plan (N299).
-        val entity = ProgressionWriteEntity(
-            id = "w1",
-            programId = "p1",
-            templateSetId = "ts1",
-            sessionExerciseId = "se1",
-            direction = "LOAD",
-            beforeWeightGrams = 100_000L,
-            beforeRepsCurrent = 8,
-            beforeDurationSeconds = null,
-            afterWeightGrams = 102_500L,
-            afterRepsCurrent = 5,
-            afterDurationSeconds = null,
-            appliedAt = 1_700_000_000_000L,
-            revertedAt = 1_700_000_000_001L,
-        )
-
-        assertThat(entity.toDto().toEntity()).isEqualTo(entity)
     }
 
     @Test

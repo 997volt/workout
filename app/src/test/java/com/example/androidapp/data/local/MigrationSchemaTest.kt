@@ -213,7 +213,11 @@ class MigrationSchemaTest {
      * a row at all where it does not.
      */
     private fun missingPlantedRows(name: String, from: Int): List<String> {
-        val entities = entitiesOf(from)
+        // A table a later step deliberately removes cannot keep a row, and that is the step's point rather
+        // than a migration bug (N396 dropped the auto-progression write log). The question is whether a step
+        // emptied a table it kept, so the removed table is not planted for that check.
+        val removed = if (from < SCHEMA_WITHOUT_WRITE_LOG) setOf("progression_writes") else emptySet()
+        val entities = entitiesOf(from).filterNot { it.getString("tableName") in removed }
         return SQLiteDatabase.openDatabase(
             context.getDatabasePath(name).path,
             null,
@@ -357,5 +361,8 @@ class MigrationSchemaTest {
             "app/schemas/com.example.androidapp.data.local.WorkoutDatabase"
         const val TABLE_PLACEHOLDER = "\${TABLE_NAME}"
         const val ROW_ID = "migration-row"
+
+        /** Schema 28 removed the auto-progression write log, so a row planted before it cannot survive (N396). */
+        const val SCHEMA_WITHOUT_WRITE_LOG = 28
     }
 }

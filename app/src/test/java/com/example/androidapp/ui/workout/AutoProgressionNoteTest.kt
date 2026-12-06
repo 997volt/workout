@@ -1,17 +1,9 @@
 package com.example.androidapp.ui.workout
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.ProgressionDirection
@@ -28,10 +20,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The note auto progression reads back, with its undo (ROADMAP N299, N389, N395).
+ * The note auto progression reads back, with its edit entry (ROADMAP N299, N389, N395, N396).
  *
- * The app wrote without being asked, so the note states every prescribed set's outcome and offers the way
- * back. Both actions and the rows are asserted through their controls and text rather than by reading the
+ * The app wrote without being asked, so the note states every prescribed set's outcome and offers the plan
+ * editor. The action and the rows are asserted through their controls and text rather than by reading the
  * moment back.
  */
 @RunWith(AndroidJUnit4::class)
@@ -40,7 +32,7 @@ class AutoProgressionNoteTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    /** One moved set; the id is only what the undo addresses, and the note does not read it (N299). */
+    /** One moved set: the direction and the before → after the note reads (N373). */
     private fun moved(
         number: Int,
         direction: ProgressionDirection,
@@ -50,7 +42,6 @@ class AutoProgressionNoteTest {
         number = number,
         outcome = AutoProgressionOutcome.Moved(
             AutoProgressionStep(
-                writeId = "w$number",
                 direction = direction,
                 before = before,
                 after = after,
@@ -87,7 +78,7 @@ class AutoProgressionNoteTest {
         sets: List<AutoProgressionSet>,
         sharedMiss: ProgressionSetPrompt? = null,
         stallRun: Int = 0,
-        onUndo: () -> Unit = {},
+        onEdit: () -> Unit = {},
         onDismiss: () -> Unit = {},
     ) {
         composeTestRule.setContent {
@@ -100,63 +91,11 @@ class AutoProgressionNoteTest {
                         sharedMiss = sharedMiss,
                         stallRun = stallRun,
                     ),
-                    exerciseName = "Bench Press",
-                    onUndo = onUndo,
+                    onEdit = onEdit,
                     onDismiss = onDismiss,
                 )
             }
         }
-    }
-
-    @Test
-    fun theNoteSaysTheNextTarget_andUndoAsksFirst() {
-        var undone = false
-        note(
-            sets = listOf(
-                moved(
-                    1,
-                    ProgressionDirection.LOAD,
-                    ProgressionTargets(weightGrams = 100_000L, repsCurrent = 8),
-                    ProgressionTargets(weightGrams = 102_500L, repsCurrent = 5),
-                ),
-            ),
-            onUndo = { undone = true },
-        )
-
-        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION).assertIsDisplayed()
-        composeTestRule.onNodeWithText("Set 1 · 100 kg → 102.5 kg").assertExists()
-        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO).performClick()
-
-        assertThat(undone).isFalse()
-        composeTestRule.onNodeWithText("Take back these changes?").assertExists()
-        composeTestRule
-            .onNodeWithText("Restore the plan for Bench Press to what it was before this batch?")
-            .assertExists()
-        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO_CONFIRM).performClick()
-
-        assertThat(undone).isTrue()
-    }
-
-    @Test
-    fun cancellingTheUndo_leavesTheBatchAndTheWayBack() {
-        var undone = false
-        note(
-            sets = listOf(
-                moved(
-                    1,
-                    ProgressionDirection.REPS,
-                    ProgressionTargets(weightGrams = 100_000L, repsCurrent = 5),
-                    ProgressionTargets(weightGrams = 100_000L, repsCurrent = 6),
-                ),
-            ),
-            onUndo = { undone = true },
-        )
-
-        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO).performClick()
-        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO_CANCEL).performClick()
-
-        assertThat(undone).isFalse()
-        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO).assertExists()
     }
 
     @Test
@@ -261,6 +200,27 @@ class AutoProgressionNoteTest {
     }
 
     @Test
+    fun edit_opensThePlan() {
+        var edited = false
+        note(
+            sets = listOf(
+                moved(
+                    1,
+                    ProgressionDirection.REPS,
+                    ProgressionTargets(weightGrams = 100_000L, repsCurrent = 5),
+                    ProgressionTargets(weightGrams = 100_000L, repsCurrent = 6),
+                ),
+            ),
+            onEdit = { edited = true },
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_EDIT).assertExists()
+        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_EDIT).performClick()
+
+        assertThat(edited).isTrue()
+    }
+
+    @Test
     fun aStallRun_isNamedBeforeTheThreshold() {
         // N392: the Done that wrote nothing is the one a run grows on, so the note has to speak for it. Its
         // sets still carry the reasons the rule gave (N395).
@@ -269,7 +229,7 @@ class AutoProgressionNoteTest {
         composeTestRule.onNodeWithText("No step was written").assertExists()
         composeTestRule.onNodeWithText("Stall 2 of 3").assertExists()
         composeTestRule.onNodeWithText("Set 1 · no change · 2 reps short of the plan").assertExists()
-        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_EDIT).assertDoesNotExist()
     }
 
     @Test
@@ -297,42 +257,5 @@ class AutoProgressionNoteTest {
         composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_DISMISS).performClick()
 
         assertThat(dismissed).isTrue()
-    }
-
-    @Test
-    fun aLongBatch_scrollsInTheConfirmation() {
-        // N393: the confirmation lists the whole batch, so a plan with many sets must scroll the body
-        // rather than clip the last write the lifter is deciding about.
-        val sets = (1..20).map { number ->
-            moved(
-                number,
-                ProgressionDirection.REPS,
-                ProgressionTargets(weightGrams = 100_000L, repsCurrent = number),
-                ProgressionTargets(weightGrams = 100_000L, repsCurrent = number + 1),
-            )
-        }
-        composeTestRule.setContent {
-            AndroidAppTheme {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    AutoProgressionNote(
-                        moment = AutoProgressionMoment(
-                            sessionExerciseId = "se1",
-                            unit = WeightUnit.KILOGRAMS,
-                            sets = sets,
-                        ),
-                        exerciseName = "Bench Press",
-                        onUndo = {},
-                        onDismiss = {},
-                    )
-                }
-            }
-        }
-
-        // A batch this long pushes the note's own Undo below the fold; the outer scroll reaches it.
-        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO)
-            .performScrollTo()
-            .performClick()
-        composeTestRule.onNodeWithTag(TestTags.AUTO_PROGRESSION_UNDO_BATCH, useUnmergedTree = true)
-            .assert(hasScrollAction())
     }
 }

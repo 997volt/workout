@@ -54,7 +54,6 @@ import com.example.androidapp.domain.repository.MeasurementRepository
 import com.example.androidapp.domain.repository.ProgramDocumentPreview
 import com.example.androidapp.domain.repository.ProgramImportSummary
 import com.example.androidapp.domain.repository.ProgramRepository
-import com.example.androidapp.domain.repository.ProgressionSetWrite
 import com.example.androidapp.domain.repository.SettingsRepository
 import com.example.androidapp.domain.repository.StartedSession
 import com.example.androidapp.domain.repository.TemplateRepository
@@ -916,7 +915,7 @@ class ActiveWorkoutViewModelTest {
 
         assertNull("no question was opened", viewModel.pendingProgression.value)
         assertTrue("the exercise still finishes", viewModel.uiState.value.exercises.single().isFinished)
-        assertEquals("the earned step was written", 1, templates.progressionWrites.size)
+        assertEquals("the earned step was written", 1, templates.updates.size)
         val moment = viewModel.autoStep.value
         assertNotNull("the write is read back", moment)
         assertEquals("and its id is what undo addresses", 1, moment!!.steps.size)
@@ -925,6 +924,41 @@ class ActiveWorkoutViewModelTest {
             "as a set that moved",
             moment.sets.single().outcome is AutoProgressionOutcome.Moved,
         )
+    }
+
+    @Test
+    fun theNotesEdit_namesThePlanAtTheLift_andConsumesTheNote() = runTest(dispatcher) {
+        // N396: Edit opens the plan the batch wrote to, at the lift the note is about, and the note is
+        // consumed because the editor is about to change the before → after it states.
+        val repository = FakeWorkoutRepository()
+        val templates = answeredPlan()
+        val progression = FakeProgressionRepository().apply { autoPrograms["t1"] = "p1" }
+        val viewModel = viewModelFor(
+            repository,
+            templateId = "t1",
+            templates = templates,
+            progression = progression,
+        )
+        observe(viewModel)
+        settle()
+        viewModel.onAddExercise("back-squat")
+        settle()
+        val row = viewModel.uiState.value.exercises.single()
+        logAnsweredSet(viewModel, repository, reps = 5, weightGrams = 100_000L, rpe = 7)
+
+        viewModel.onFinishExercise(row.id)
+        settle()
+        assertNotNull("the note is drawn first", viewModel.autoStep.value)
+
+        viewModel.onEditAutoStep()
+        settle()
+
+        assertEquals("the session's plan", "t1", viewModel.autoEdit.value?.templateId)
+        assertEquals("at the row's own plan entry", row.planEntryId, viewModel.autoEdit.value?.exerciseId)
+        assertNull("the note goes with the edit", viewModel.autoStep.value)
+
+        viewModel.onAutoEditHandled()
+        assertNull(viewModel.autoEdit.value)
     }
 
     @Test
@@ -957,7 +991,7 @@ class ActiveWorkoutViewModelTest {
         settle()
 
         assertTrue("the exercise still finishes", viewModel.uiState.value.exercises.single().isFinished)
-        assertEquals("no step was written", 0, templates.progressionWrites.size)
+        assertEquals("no step was written", 0, templates.updates.size)
         assertNull("no question was opened", viewModel.pendingProgression.value)
         val hold = viewModel.recoveryHold.value
         assertNotNull("the hold is stated", hold)
@@ -1000,7 +1034,7 @@ class ActiveWorkoutViewModelTest {
         settle()
 
         assertTrue("the exercise finishes", viewModel.uiState.value.exercises.single().isFinished)
-        assertEquals("no step was written", 0, templates.progressionWrites.size)
+        assertEquals("no step was written", 0, templates.updates.size)
         assertNull("no step, no hold to explain", viewModel.recoveryHold.value)
     }
 
@@ -1034,7 +1068,7 @@ class ActiveWorkoutViewModelTest {
         viewModel.onFinishExercise(id)
         settle()
 
-        assertEquals("no step was written", 0, templates.progressionWrites.size)
+        assertEquals("no step was written", 0, templates.updates.size)
         val moment = viewModel.autoStep.value
         assertNotNull("the run is still a note", moment)
         assertTrue("with nothing to read back", moment!!.steps.isEmpty())
@@ -1073,7 +1107,7 @@ class ActiveWorkoutViewModelTest {
         settle()
 
         assertTrue("the exercise still finishes", viewModel.uiState.value.exercises.single().isFinished)
-        assertEquals("no step was written", 0, templates.progressionWrites.size)
+        assertEquals("no step was written", 0, templates.updates.size)
         assertNull("no mark is invented from a read that failed", viewModel.autoStep.value)
         assertTrue("and the read's failure is what the lifter sees", viewModel.uiState.value.error is DataError.Storage)
     }
@@ -1106,7 +1140,7 @@ class ActiveWorkoutViewModelTest {
         viewModel.onFinishExercise(id)
         settle()
 
-        assertEquals("the step was earned and written", 1, templates.progressionWrites.size)
+        assertEquals("the step was earned and written", 1, templates.updates.size)
         assertNull("nothing held", viewModel.recoveryHold.value)
     }
 
@@ -1141,7 +1175,7 @@ class ActiveWorkoutViewModelTest {
         viewModel.onFinishExercise(id)
         settle()
 
-        assertEquals("soreness never stops a step", 1, templates.progressionWrites.size)
+        assertEquals("soreness never stops a step", 1, templates.updates.size)
         assertNull(viewModel.recoveryHold.value)
     }
 
@@ -1171,14 +1205,14 @@ class ActiveWorkoutViewModelTest {
         settle()
 
         assertTrue("the exercise finished", viewModel.uiState.value.exercises.single().isFinished)
-        assertEquals("the earned step was written", 1, templates.progressionWrites.size)
+        assertEquals("the earned step was written", 1, templates.updates.size)
         assertNull(viewModel.recoveryHold.value)
     }
 
     @Test
-    fun aSecondBatch_waitsBehindTheFirst_soBothCanBeUndone() = runTest(dispatcher) {
-        // B402: the note is the only way to take a write back, so a second exercise's steps queue
-        // behind the first one's instead of replacing them (which lost the first batch's undo).
+    fun aSecondBatch_waitsBehindTheFirst_soNeitherIsLost() = runTest(dispatcher) {
+        // B402: a second exercise's steps queue behind the first one's instead of replacing them, so the
+        // first batch's read-back stays on screen until it is read (N396 made its action an edit).
         val repository = FakeWorkoutRepository()
         val templates = twoAnsweredPlans()
         val progression = FakeProgressionRepository().apply { autoPrograms["t1"] = "p1" }
@@ -1208,23 +1242,22 @@ class ActiveWorkoutViewModelTest {
 
         viewModel.onFinishExercise(rows[0].id)
         settle()
-        val first = viewModel.autoStep.value?.steps?.single()?.writeId
-        assertEquals("w-1", first)
+        assertEquals("the first row is read back", rows[0].id, viewModel.autoStep.value?.sessionExerciseId)
 
         viewModel.onFinishExercise(rows[1].id)
         settle()
 
         assertEquals(
             "the first batch is still the one on screen",
-            first,
-            viewModel.autoStep.value?.steps?.single()?.writeId,
+            rows[0].id,
+            viewModel.autoStep.value?.sessionExerciseId,
         )
-        assertEquals("both writes landed", 2, templates.progressionWrites.size)
+        assertEquals("both writes landed", 2, templates.updates.size)
 
         viewModel.onDismissAutoStep()
         settle()
 
-        assertEquals("the second batch is next", "w-2", viewModel.autoStep.value?.steps?.single()?.writeId)
+        assertEquals("the second batch is next", rows[1].id, viewModel.autoStep.value?.sessionExerciseId)
     }
 
     @Test
@@ -1280,13 +1313,13 @@ class ActiveWorkoutViewModelTest {
 
     @Test
     fun aPartialAutoBatch_showsTheStepThatLanded_beforeTheFailureIsSaid() = runTest(dispatcher) {
-        // B472: two sets earned a load step, and the second write failed. The first write is already
-        // in the plan, so the offer it earned is gone; the note is the only reader of its write id,
-        // and the old code returned before showing it. The exercise stays open for the rest.
+        // B472: two sets earned a load step, and the second write failed. The first write is already in
+        // the plan, so the offer it earned is gone, and the old code returned before showing it. The
+        // exercise stays open for the rest.
         val repository = FakeWorkoutRepository()
         val templates = twoSetAnsweredPlan()
         val progression = FakeProgressionRepository().apply { autoPrograms["t1"] = "p1" }
-        templates.failProgressionAfter = 1
+        templates.failUpdateAfter = 1
         val viewModel = viewModelFor(
             repository,
             templateId = "t1",
@@ -1304,95 +1337,16 @@ class ActiveWorkoutViewModelTest {
         viewModel.onFinishExercise(id)
         settle()
 
-        assertEquals("only the first step landed", 1, templates.progressionWrites.size)
+        assertEquals("only the first step landed", 1, templates.updates.size)
         val moment = viewModel.autoStep.value
         assertEquals("the landed step is readable", 1, moment?.steps?.size)
-        assertEquals("and addressable by its write id", "w-1", moment?.steps?.single()?.writeId)
+        assertEquals(
+            "and the set the write missed is stated as not written",
+            AutoProgressionOutcome.NotWritten,
+            moment?.sets?.last()?.outcome,
+        )
         assertFalse("the rest waits for a retry", viewModel.uiState.value.exercises.single().isFinished)
         assertTrue("the failure is still said", viewModel.uiState.value.error is DataError.Storage)
-    }
-
-    @Test
-    fun aRefusedAutoUndo_attemptsTheRestOfTheBatch_andSaysTheFirstFailure() = runTest(dispatcher) {
-        // B473: the reverse walk stopped at the first refusal, so an older step whose plan still
-        // matched was left applied while the note — its only undo — advanced away.
-        val repository = FakeWorkoutRepository()
-        val templates = twoSetAnsweredPlan()
-        val progression = FakeProgressionRepository().apply { autoPrograms["t1"] = "p1" }
-        val viewModel = viewModelFor(
-            repository,
-            templateId = "t1",
-            templates = templates,
-            progression = progression,
-        )
-        observe(viewModel)
-        settle()
-        viewModel.onAddExercise("back-squat")
-        settle()
-        val id = viewModel.uiState.value.exercises.single().id
-        logAnsweredSet(viewModel, repository, reps = 5, weightGrams = 100_000L, rpe = 7)
-        logAnsweredSet(viewModel, repository, reps = 5, weightGrams = 100_000L, rpe = 7)
-        viewModel.onFinishExercise(id)
-        settle()
-        assertEquals("the batch wrote both sets", 2, viewModel.autoStep.value?.steps?.size)
-
-        progression.undoFailureFor = setOf("w-2")
-        viewModel.onUndoAutoStep()
-        settle()
-
-        assertEquals("newest first, and the older step is still attempted", listOf("w-2", "w-1"), progression.undone)
-        assertNull("the batch is answered, so the note goes", viewModel.autoStep.value)
-        assertTrue("the first refusal is said", viewModel.uiState.value.error is DataError.Storage)
-    }
-
-    @Test
-    fun aSecondUndoTap_doesNotRunTheBatchTwice_orSkipTheNextMoment() = runTest(dispatcher) {
-        // B473: two taps over a slow undo ran the batch twice; the second run advanced again and popped
-        // the next queued moment without showing it, making that batch un-undoable (B402's failure).
-        val repository = FakeWorkoutRepository()
-        val templates = twoAnsweredPlans()
-        val progression = FakeProgressionRepository().apply { autoPrograms["t1"] = "p1" }
-        val viewModel = viewModelFor(
-            repository,
-            templateId = "t1",
-            templates = templates,
-            progression = progression,
-        )
-        observe(viewModel)
-        settle()
-        viewModel.onAddExercise("back-squat")
-        viewModel.onAddExercise("back-squat")
-        settle()
-        val rows = viewModel.uiState.value.exercises
-        rows.forEach { row ->
-            logAnsweredSet(
-                viewModel,
-                repository,
-                reps = 5,
-                weightGrams = 100_000L,
-                rpe = 7,
-                sessionExerciseId = row.id,
-            )
-        }
-        viewModel.onFinishExercise(rows[0].id)
-        settle()
-        viewModel.onFinishExercise(rows[1].id)
-        settle()
-        assertEquals("w-1", viewModel.autoStep.value?.steps?.single()?.writeId)
-
-        val gate = CompletableDeferred<Unit>()
-        progression.undoGate = gate
-        viewModel.onUndoAutoStep()
-        viewModel.onUndoAutoStep()
-        gate.complete(Unit)
-        settle()
-
-        assertEquals("one undo of the visible batch", listOf("w-1"), progression.undone)
-        assertEquals(
-            "the next batch is still what the note shows",
-            "w-2",
-            viewModel.autoStep.value?.steps?.single()?.writeId,
-        )
     }
 
     @Test
@@ -1403,7 +1357,7 @@ class ActiveWorkoutViewModelTest {
         val repository = FakeWorkoutRepository()
         val templates = answeredPlan()
         val progression = FakeProgressionRepository().apply { autoPrograms["t1"] = "p1" }
-        templates.progressionGate = CompletableDeferred()
+        templates.updateGate = CompletableDeferred()
         val viewModel = viewModelFor(
             repository,
             templateId = "t1",
@@ -1419,10 +1373,10 @@ class ActiveWorkoutViewModelTest {
 
         viewModel.onFinishExercise(id)
         viewModel.onFinishExercise(id)
-        templates.progressionGate?.complete(Unit)
+        templates.updateGate?.complete(Unit)
         settle()
 
-        assertEquals("one batch for one exercise", 1, templates.progressionWrites.size)
+        assertEquals("one batch for one exercise", 1, templates.updates.size)
         assertEquals("one step to read back", 1, viewModel.autoStep.value?.steps?.size)
         assertTrue("the first tap finished the exercise", viewModel.uiState.value.exercises.single().isFinished)
         assertNull("the second tap wrote nothing to refuse", viewModel.uiState.value.error)
@@ -1461,7 +1415,7 @@ class ActiveWorkoutViewModelTest {
         settle()
 
         assertEquals("the decline won the race", 1, repository.declined.size)
-        assertEquals("no step was written after Not now", emptyList<String>(), templates.progressionWrites)
+        assertEquals("no step was written after Not now", 0, templates.updates.size)
         assertTrue("the first tap finished the exercise", viewModel.uiState.value.exercises.single().isFinished)
         assertNull("the second tap wrote nothing to refuse", viewModel.uiState.value.error)
     }
@@ -1492,7 +1446,7 @@ class ActiveWorkoutViewModelTest {
         settle()
 
         assertNull(viewModel.autoStep.value)
-        assertEquals(emptyList<String>(), templates.progressionWrites)
+        assertEquals(0, templates.updates.size)
         assertTrue(viewModel.uiState.value.exercises.single().isFinished)
     }
 
@@ -1522,7 +1476,7 @@ class ActiveWorkoutViewModelTest {
         settle()
 
         assertNull("no question is opened", viewModel.pendingProgression.value)
-        assertEquals("nothing is written to the plan", emptyList<String>(), templates.progressionWrites)
+        assertEquals("nothing is written to the plan", 0, templates.updates.size)
         assertTrue("the exercise still finishes", viewModel.uiState.value.exercises.single().isFinished)
     }
 
@@ -4561,22 +4515,19 @@ class ActiveWorkoutViewModelTest {
         /** Every planned set the ViewModel rewrote, as the id and the edit it sent. */
         val updates = mutableListOf<Pair<String, TemplateSetEdit>>()
 
-        /** Every step auto progression wrote, as the set it moved (N299). */
-        val progressionWrites = mutableListOf<String>()
-
         /** Set to refuse the next write, so a dropped step can be asserted (N50). */
         var failUpdates = false
 
         /**
-         * Refuses an auto step once this many have landed, for a partial batch (B472).
+         * Refuses an update once this many have landed, for a partial auto batch (B472).
          *
          * Null is no limit. The plan is not moved by this fake, so a test using it asserts what the
          * failure left behind rather than retrying the write over an unchanged plan.
          */
-        var failProgressionAfter: Int? = null
+        var failUpdateAfter: Int? = null
 
         /** Held to overlap two *Done* presses (B474); null completes immediately. */
-        var progressionGate: CompletableDeferred<Unit>? = null
+        var updateGate: CompletableDeferred<Unit>? = null
         override suspend fun setSupersetGroup(
             templateExerciseIds: List<String>,
             group: Int?,
@@ -4684,25 +4635,11 @@ class ActiveWorkoutViewModelTest {
             templateSetId: String,
             edit: TemplateSetEdit,
         ): DataResult<Unit> {
-            if (failUpdates) return DataResult.Failure(DataError.Storage(IOException("disk full")))
+            updateGate?.await()
+            val refused = failUpdates || failUpdateAfter?.let { updates.size >= it } == true
+            if (refused) return DataResult.Failure(DataError.Storage(IOException("disk full")))
             updates += templateSetId to edit
             return DataResult.Success(Unit)
-        }
-
-        override suspend fun applyProgression(
-            templateSetId: String,
-            edit: TemplateSetEdit,
-            write: ProgressionSetWrite,
-        ): DataResult<String> {
-            progressionGate?.await()
-            val refused = failUpdates || failProgressionAfter?.let { progressionWrites.size >= it } == true
-            return if (refused) {
-                DataResult.Failure(DataError.Storage(IOException("disk full")))
-            } else {
-                updates += templateSetId to edit
-                progressionWrites += templateSetId
-                DataResult.Success("w-${progressionWrites.size}")
-            }
         }
 
         override suspend fun removeSet(templateSetId: String): DataResult<Unit> {

@@ -148,7 +148,16 @@ data object WorkoutTemplates
 
 /** One template: its name and its ordered exercises. */
 @Serializable
-data class TemplateEditor(val templateId: String)
+data class TemplateEditor(
+    val templateId: String,
+    /**
+     * A planned exercise to open on entry, or null for the ordinary editor (ROADMAP N396).
+     *
+     * The auto-progression note's *Edit* names the lift its batch changed; opening that block means a plan
+     * with many exercises does not hide the thing the note is about. Null is every other entry.
+     */
+    val exerciseId: String? = null,
+)
 
 /**
  * The program list (ROADMAP P3.3).

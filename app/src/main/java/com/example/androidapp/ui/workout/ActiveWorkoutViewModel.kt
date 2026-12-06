@@ -136,6 +136,18 @@ data class PlanHandOff(
 )
 
 /**
+ * Where the auto-progression note's *Edit* goes (ROADMAP N396): the session's plan, at the lift it changed.
+ *
+ * [exerciseId] is the plan entry the note's moment names, so the editor can open that block rather than
+ * make a long plan's lift a scroll away. The template is the session's own, which is the plan the batch
+ * wrote to; the editor owns the targets and the write boundary from there.
+ */
+data class AutoEditTarget(
+    val templateId: String,
+    val exerciseId: String? = null,
+)
+
+/**
  * Owns the active workout: its exercises, their sets, and the rest timer
  * (ROADMAP P1.2, P1.3, P1.4, P1.8).
  *
@@ -384,13 +396,22 @@ class ActiveWorkoutViewModel @Inject constructor(
      * The moment auto progression just produced, or null while there is nothing to read back (N299, N392).
      *
      * One moment is on screen at a time; the rest wait in [queuedAutoSteps] until the note is read or
-     * undone, because the note is the only place those writes can be taken back (B402). Held until
-     * dismissed or undone — never replaced by the next exercise's steps, which is what used to make an
-     * earlier batch un-undoable. A snackbar would queue behind the finish snackbar the same *Done*
-     * produces; the exercise's own row is the one place the news and its undo can both be seen (N389).
+     * edited, because the note is the read-back of the batch and a queue is what keeps an earlier batch
+     * from being replaced unseen (B402). Held until dismissed or edited — never replaced by the next
+     * exercise's steps. A snackbar would queue behind the finish snackbar the same *Done* produces; the
+     * exercise's own row is the one place the news and its edit entry can both be seen (N389, N396).
      */
     private val _autoStep = MutableStateFlow<AutoProgressionMoment?>(null)
     val autoStep: StateFlow<AutoProgressionMoment?> = _autoStep.asStateFlow()
+
+    /**
+     * The plan the note's *Edit* asked to open, or null (ROADMAP N396).
+     *
+     * A navigation request rather than a plan write: the template editor owns the targets, its validation
+     * and its own undo, so the workout only names what to open and where.
+     */
+    private val _autoEdit = MutableStateFlow<AutoEditTarget?>(null)
+    val autoEdit: StateFlow<AutoEditTarget?> = _autoEdit.asStateFlow()
 
     /**
      * The exercise a *Done* held instead of writing, or null (ROADMAP N377).
@@ -404,9 +425,6 @@ class ActiveWorkoutViewModel @Inject constructor(
 
     /** Moments waiting behind the one on screen, oldest first (B402). Main-thread only. */
     private val queuedAutoSteps = ArrayDeque<AutoProgressionMoment>()
-
-    /** True while the note's undo is running, so a second tap cannot run the batch twice (B473). */
-    private var autoUndoInFlight = false
 
     /** Exercises with a finish in flight; a second *Done* waits for it (B474, B491). */
     private val finishing = mutableSetOf<String>()
@@ -731,7 +749,7 @@ class ActiveWorkoutViewModel @Inject constructor(
             }
         }
         if (autoProgram != null) {
-            applyAutoProgression(sessionExerciseId, row, autoProgram)
+            applyAutoProgression(sessionExerciseId, row)
         } else {
             // The auto branch already holds the finish guard, so this fallback finish must not take it
             // again (B491).
@@ -798,7 +816,6 @@ class ActiveWorkoutViewModel @Inject constructor(
     private suspend fun applyAutoProgression(
         sessionExerciseId: String,
         row: SessionExerciseRow,
-        programId: String,
     ) {
         val question = pendingProgressionFor(
             sessionExerciseId = sessionExerciseId,
@@ -826,14 +843,12 @@ class ActiveWorkoutViewModel @Inject constructor(
         val steps = mutableListOf<AutoProgressionStep>()
         val failure = writeAutoProgressionSteps(
             chosen = question.chosen,
-            sessionExerciseId = sessionExerciseId,
-            programId = programId,
             repository = templateRepository,
             onWritten = { steps += it },
         )
-        // What landed is shown before a later failure is said (B472): the plan has moved past those
-        // sets, so this note is the only reader of their write ids. The exercise stays open for the
-        // rest, which is why the failure still returns without finishing.
+        // What landed is shown before a later failure is said (B472): the plan has already moved past
+        // those sets, so this note is what says what changed. The exercise stays open for the rest,
+        // which is why the failure still returns without finishing.
         if (steps.isNotEmpty()) {
             showAutoStep(
                 AutoProgressionMoment(
@@ -841,6 +856,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                     unit = row.weightUnit,
                     sets = autoSets(question, steps),
                     sharedMiss = question.sharedMiss,
+                    planEntryId = row.planEntryId,
                 ),
             )
         }
@@ -895,6 +911,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                         unit = row.weightUnit,
                         sets = autoSets(question, emptyList()),
                         sharedMiss = question.sharedMiss,
+                        planEntryId = row.planEntryId,
                         stallRun = read.data,
                     ),
                 )
@@ -1018,35 +1035,27 @@ class ActiveWorkoutViewModel @Inject constructor(
     }
 
     /**
-     * Takes back the auto steps the note names, newest first (ROADMAP N299).
+     * Opens the plan the batch changed, at the lift the note names (ROADMAP N396).
      *
-     * **Every step is attempted** (B473): one refusal because the plan changed must not strand the
-     * older writes whose targets still match, and the first refusal is what the lifter is told. The
-     * guard is the same rule for a second tap over a slow undo — one batch is one action.
+     * The note is consumed first: the editor is about to change what the note read back, and a note left
+     * behind would state a before → after the plan no longer holds. The editor is pushed, so the session
+     * and its rest stay behind it and one back returns (N234). A moment with no plan entry or no session
+     * template has nothing to open, and the note does not offer the button there.
      */
-    fun onUndoAutoStep() {
-        if (autoUndoInFlight) return
+    fun onEditAutoStep() {
         val moment = _autoStep.value ?: return
-        autoUndoInFlight = true
-        viewModelScope.launch {
-            try {
-                var failure: DataError? = null
-                moment.steps.asReversed().forEach { step ->
-                    val result = progressionRepository.undo(step.writeId)
-                    if (result is DataResult.Failure && failure == null) failure = result.error
-                }
-                advanceAutoStep(moment)
-                if (failure != null) lastError.value = failure
-            } finally {
-                autoUndoInFlight = false
-            }
-        }
+        val templateId = uiState.value.sessionTemplateId ?: return
+        advanceAutoStep(moment)
+        _autoEdit.value = AutoEditTarget(templateId = templateId, exerciseId = moment.planEntryId)
+    }
+
+    /** The editor has opened, so the one request is spent (ROADMAP N396). */
+    fun onAutoEditHandled() {
+        _autoEdit.value = null
     }
 
     /** The note has been read, so it is not shown again (ROADMAP N299). */
     fun onDismissAutoStep() {
-        // A tap while the undo is writing is not a second read of the same news (B473).
-        if (autoUndoInFlight) return
         val moment = _autoStep.value ?: return
         advanceAutoStep(moment)
     }

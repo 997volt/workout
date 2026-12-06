@@ -77,11 +77,10 @@ data class PendingBodyweight(
 /**
  * One step auto progression wrote while finishing an exercise (ROADMAP N299).
  *
- * The log's id is what undo addresses; the two targets are the whole set's target, not only the
- * field [direction] names, because a load step also resets the range's place.
+ * The two targets are the whole set's target, not only the field [direction] names, because a load
+ * step also resets the range's place.
  */
 data class AutoProgressionStep(
-    val writeId: String,
     val direction: ProgressionDirection,
     val before: ProgressionTargets,
     val after: ProgressionTargets,
@@ -146,6 +145,13 @@ data class AutoProgressionMoment(
      * say only *no change*.
      */
     val sharedMiss: ProgressionSetPrompt? = null,
+    /**
+     * The plan entry this exercise is, or null when the session has none (ROADMAP N396).
+     *
+     * The note's *Edit* opens the plan editor at this block, so the lift the batch changed is the one the
+     * editor shows rather than a scroll away in a long plan.
+     */
+    val planEntryId: String? = null,
     /**
      * The lift's open no-progress run after this *Done*, or zero when it is still moving (N392).
      *
