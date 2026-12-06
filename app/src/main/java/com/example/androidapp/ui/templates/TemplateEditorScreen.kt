@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -395,12 +397,21 @@ private fun TemplateEditorTopBar(
  * reopen it, which is why the applied flag is saved rather than keyed on the state list.
  */
 @Composable
-private fun OpenFocusedBlock(focusExerciseId: String?, exerciseIds: List<String>, fold: RowFold) {
+private fun OpenFocusedBlock(
+    focusExerciseId: String?,
+    exerciseIds: List<String>,
+    fold: RowFold,
+    listState: LazyListState,
+) {
     var applied by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(focusExerciseId, exerciseIds) {
-        val id = focusExerciseId
-        if (!applied && id != null && id in exerciseIds) {
+        val id = focusExerciseId ?: return@LaunchedEffect
+        val index = exerciseIds.indexOf(id)
+        if (!applied && index >= 0) {
             fold.open(id)
+            // Expanding is not enough: the block can sit below the fold of a long plan, so the list moves
+            // it to the top and the lift the note named is on screen, not merely present (N396).
+            listState.scrollToItem(index)
             applied = true
         }
     }
@@ -442,7 +453,8 @@ private fun TemplateEditorBody(
     }
 
     val fold = rememberRowFold(ids = state.exercises.map { it.id })
-    OpenFocusedBlock(focusExerciseId, state.exercises.map { it.id }, fold)
+    val listState = rememberLazyListState()
+    OpenFocusedBlock(focusExerciseId, state.exercises.map { it.id }, fold, listState)
 
     Column(modifier = modifier.fillMaxSize()) {
         state.template?.let { template ->
@@ -462,6 +474,7 @@ private fun TemplateEditorBody(
             )
         } else {
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize().testTag(TestTags.TEMPLATE_EXERCISE_LIST),
                 contentPadding = PaddingValues(bottom = 96.dp),
             ) {

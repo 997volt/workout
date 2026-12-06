@@ -383,13 +383,29 @@ class TemplateEditorScreenTest {
     }
 
     @Test
-    fun aFocusedBlock_isOpenOnArrival() {
+    fun aFocusedBlock_isOpenOnArrival_andBroughtIntoView() {
         // N396: the auto note's Edit names the lift its batch changed, so the plan editor opens that block
-        // rather than making a long plan's lift a scroll away. Everything else keeps N91's fold.
-        setScreen(focusExerciseId = "te2")
+        // and moves it on screen. A long plan is the case the hand-off exists for: opening the block without
+        // scrolling left the lift below the fold and made the "at the lift" promise false.
+        val template = twoExercises.exercises[1]
+        val long = twoExercises.copy(
+            exercises = (1..12).map { number ->
+                template.copy(
+                    id = "te$number",
+                    position = number - 1,
+                    exerciseName = "Lift $number",
+                    sets = template.sets.mapIndexed { index, set ->
+                        set.copy(id = "ts$number-$index", templateExerciseId = "te$number")
+                    },
+                )
+            },
+        )
+        setScreen(state = long, focusExerciseId = "te12")
 
-        composeTestRule.onNodeWithTag(TestTags.templatePlanAdd("te2")).assertExists()
-        composeTestRule.onNodeWithTag(TestTags.templatePlanAdd("te1")).assertDoesNotExist()
+        // The focused block is scrolled to the top, and its row is what proves it: the add control below
+        // it exists either way, but the fold row of the twelfth block is on screen only after the scroll.
+        composeTestRule.onNodeWithTag(TestTags.templateFold("te12")).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(TestTags.templatePlanAdd("te12")).assertExists()
     }
 
     @Test
