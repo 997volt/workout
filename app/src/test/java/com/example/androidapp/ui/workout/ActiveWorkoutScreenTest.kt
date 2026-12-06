@@ -533,7 +533,7 @@ class ActiveWorkoutScreenTest {
             autoStep = AutoProgressionMoment(
                 sessionExerciseId = "se2",
                 unit = WeightUnit.KILOGRAMS,
-                steps = emptyList(),
+                sets = emptyList(),
             ),
         )
 
@@ -551,7 +551,7 @@ class ActiveWorkoutScreenTest {
             autoStep = AutoProgressionMoment(
                 sessionExerciseId = "some-other-row",
                 unit = WeightUnit.KILOGRAMS,
-                steps = emptyList(),
+                sets = emptyList(),
             ),
         )
 

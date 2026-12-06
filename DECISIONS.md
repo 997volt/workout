@@ -611,6 +611,19 @@ the rule; that one argues it.
   the N74 gate — an exempt week is still the program's own training, so it does not suppress auto; the
   lifter's performance does. A substituted row is never paired with a plan (B395), so a stand-in writes
   nothing.
+- **The auto-progression note reads back every prescribed set, with the reason each one earned or did not**
+  (N299, N373, N395). The note used to list only the sets it moved and one sentence for a batch that moved
+  none, so a three-set plan read as "something moved" or "nothing moved" and the sets that stayed put were
+  invisible. Every prescribed set now has a row in the *Done* question's order: a moved set keeps its
+  before → after, an unchanged one says what the rule measured (the same sentence the *Done* question uses,
+  with N226's shared-reason rule collapsing one repeated reason above the rows), and a set the write did not
+  reach says *not written* rather than borrowing a verdict it did not get. Extra work the plan does not name
+  is left out — it is not a plan change. **The stall run stays one line above the sets** (N392): it is a fact
+  about the lift across sessions, and a set that earned nothing states its own reason rather than repeating
+  the lift's state as if it were the set's. The moment carries the frozen prompt, not a re-read of the plan:
+  the plan has moved by the time the note is drawn, so a re-read would lose the measured reason and could
+  disagree with the offers the batch answered.
+
 - **A stall is an exercise, not one of its sets** (N304, amending N237). The prescription that has stopped
   moving is the fact a deload answers; which set missed and how is a detail that changes session to session —
   one set short this week, the load short the next — so a rule keyed on the set *and* the reason never added up

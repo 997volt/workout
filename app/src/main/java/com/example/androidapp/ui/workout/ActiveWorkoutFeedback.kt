@@ -43,6 +43,7 @@ import com.example.androidapp.ui.components.BodyweightPromptDialog
 import com.example.androidapp.ui.components.TestTags
 import com.example.androidapp.ui.components.exerciseWeightUnit
 import com.example.androidapp.ui.components.label
+import com.example.androidapp.ui.components.missLine
 
 // What the workout says back while it runs (ROADMAP N7, N23, N219): the two undo snackbars, the
 // bodyweight question and the record banner.
@@ -164,6 +165,10 @@ private fun ShowFinishSnackbar(
  * workout's own notes read as one kind of thing, and stays until dismissed or undone so a lifter who
  * looked away for a moment can still read what the app did.
  *
+ * **Every prescribed set has a row** (N395): the batch wrote some, left others alone for a measured
+ * reason, and a failure part-way is not the same as a judged set. The lift's stall run stays the one line
+ * above them, because it is a fact about the lift across sessions rather than a verdict on one set.
+ *
  * **Undo asks first (N393).** It rewrites the plan for every set in the batch and there is no redo, so the
  * first tap only opens a confirmation naming the exercise and the batch. *Keep changes* closes it without a
  * write; *Dismiss* on the note itself still only hides the note.
@@ -207,10 +212,17 @@ internal fun AutoProgressionNote(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
-        // One line per set the batch moved, so a multi-set write reads as what changed rather than as a
-        // count (N373). The direction and the before → after are the whole of "what and how".
-        autoProgressionLines(moment).forEach { line ->
-            Text(text = line, style = MaterialTheme.typography.bodyMedium)
+        // A reason every set shared is stated once above the rows (N226), the way the Done question does.
+        moment.sharedMiss?.let { shared ->
+            shared.miss?.let { miss ->
+                Text(text = missLine(shared, miss, moment.unit))
+            }
+        }
+        // One row per prescribed set (N395), so the note reads as the whole plan the batch judged rather
+        // than as the subset it moved. A moved row keeps its before → after (N373); an unchanged one says
+        // why the rule left it alone; a set the write did not reach says so instead of claiming a verdict.
+        moment.sets.forEach { set ->
+            Text(text = autoProgressionRow(set, moment), style = MaterialTheme.typography.bodyMedium)
         }
         AutoProgressionActions(
             hasSteps = moment.steps.isNotEmpty(),
@@ -309,6 +321,30 @@ private fun AutoProgressionUndoDialog(
         },
     )
 }
+
+/** One prescribed set's line in the note: moved, unchanged with its reason, or not written (N395). */
+@Composable
+private fun autoProgressionRow(set: AutoProgressionSet, moment: AutoProgressionMoment): String =
+    when (val outcome = set.outcome) {
+        is AutoProgressionOutcome.Moved -> stringResource(
+            R.string.auto_progression_set_line,
+            set.number,
+            stepMove(outcome.step, moment.unit),
+        )
+
+        is AutoProgressionOutcome.Unchanged -> if (moment.sharedMiss?.miss == outcome.miss) {
+            // The reason is stated once above the rows; this row is one of the sets it covered (N226).
+            stringResource(R.string.auto_progression_no_change, set.number)
+        } else {
+            stringResource(
+                R.string.auto_progression_no_change_reason,
+                set.number,
+                missLine(outcome.prompt, outcome.miss, moment.unit),
+            )
+        }
+
+        AutoProgressionOutcome.NotWritten -> stringResource(R.string.auto_progression_not_written, set.number)
+    }
 
 /** One line per moved set: its place in the plan, then the move itself (ROADMAP N373). */
 @Composable

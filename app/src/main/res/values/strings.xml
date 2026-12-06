@@ -1061,8 +1061,14 @@
     <string name="auto_progression_stalled">Stalled</string>
     <!-- A Done that wrote nothing still gets the note when it grew a stall run (N392). -->
     <string name="auto_progression_no_step">No step was written</string>
-    <!-- One line per adjusted set: its place in the plan, then the move the step made (ROADMAP N373). -->
+    <!-- One row per prescribed set (ROADMAP N395): its place in the plan, then what the batch did to it.
+         A moved set states the move the step made (N373); an unchanged one states the reason the rule gave
+         (the shared reason sits above the rows, so the row then says only "no change"), and a set the write
+         did not reach says that rather than claiming a verdict. -->
     <string name="auto_progression_set_line">Set %1$d · %2$s</string>
+    <string name="auto_progression_no_change">Set %1$d · no change</string>
+    <string name="auto_progression_no_change_reason">Set %1$d · no change · %2$s</string>
+    <string name="auto_progression_not_written">Set %1$d · not written</string>
     <string name="auto_progression_load_move">%1$s → %2$s</string>
     <string name="auto_progression_seconds_move">%1$s → %2$s</string>
     <plurals name="auto_progression_reps_move">

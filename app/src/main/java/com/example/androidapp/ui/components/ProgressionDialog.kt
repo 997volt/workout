@@ -316,7 +316,7 @@ private fun ChoiceChips(
  * on its own reads as a bug rather than as an answer.
  */
 @Composable
-private fun missLine(
+internal fun missLine(
     prompt: ProgressionSetPrompt,
     miss: ProgressionMiss,
     unit: WeightUnit,

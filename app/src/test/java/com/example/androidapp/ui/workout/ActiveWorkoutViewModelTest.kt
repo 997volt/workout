@@ -920,6 +920,11 @@ class ActiveWorkoutViewModelTest {
         val moment = viewModel.autoStep.value
         assertNotNull("the write is read back", moment)
         assertEquals("and its id is what undo addresses", 1, moment!!.steps.size)
+        assertEquals("the note states the prescribed set", 1, moment.sets.size)
+        assertTrue(
+            "as a set that moved",
+            moment.sets.single().outcome is AutoProgressionOutcome.Moved,
+        )
     }
 
     @Test
@@ -1034,6 +1039,9 @@ class ActiveWorkoutViewModelTest {
         assertNotNull("the run is still a note", moment)
         assertTrue("with nothing to read back", moment!!.steps.isEmpty())
         assertEquals("two stored misses and this one", 3, moment.stallRun)
+        val outcome = moment.sets.single().outcome
+        assertTrue("and the set states the reason it earned nothing", outcome is AutoProgressionOutcome.Unchanged)
+        assertEquals(ProgressionMiss.REPS_SHORT, (outcome as AutoProgressionOutcome.Unchanged).miss)
     }
 
     @Test

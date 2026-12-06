@@ -1,8 +1,8 @@
 # Workout — Roadmap
 
-> **What is planned, not what happened.** *Next* is the ordered batch while one is open — N395–N396 are the
-> current one, the auto-progression note's read-back and its edit entry — *Parked* is decided against until a
-> named trigger fires, and the non-goals are lines this app does not cross.
+> **What is planned, not what happened.** *Next* is the ordered batch while one is open — N396 is the
+> current one, the auto-progression note's edit entry — *Parked* is decided against until a named trigger
+> fires, and the non-goals are lines this app does not cross.
 > Shipped work is [CHANGELOG.md](CHANGELOG.md), how a release is cut is [RELEASING.md](RELEASING.md), and the
 > settled rules are [DECISIONS.md](DECISIONS.md) with their argument in
 > [DECISIONS-EVIDENCE.md](DECISIONS-EVIDENCE.md).
@@ -18,29 +18,8 @@ shipped, with its entry in [CHANGELOG.md](CHANGELOG.md) for the current line or
 
 ## Next — The auto-progression note, read back and editable
 
-Two changes to the note a program's auto progression leaves in the exercise after *Done*. They are ordered so
-the read-back lands first — the edit entry is worth little if the note only states half the batch — and each
-leaves this file when it ships.
-
-- **N395 — The auto-progression note states every set, not only the ones it moved.** The note lists the steps
-  that landed, and a *Done* that wrote nothing shows one sentence, so a three-set plan reads as "something
-  moved" or "nothing moved" and the sets that stayed put have no line. The Done question already knows every
-  set's verdict — a rep step below the ceiling, a load step at it, a measured miss — but the auto path keeps
-  only `chooseEveryOffer`'s picks and throws the prompt away. **Fix**: carry the frozen `PendingProgression`
-  into the note and draw one row per **prescribed working set**, in the plan's order: a moved set keeps its
-  before → after line; a set the rule left alone says *no change* and, where the rule measured one, the same
-  reason the Done question gives (the shared-reason rule N226 still collapses one reason every set shares
-  into a line above the rows); a set whose chosen step the batch did not reach after a write failed says
-  *not written*, so a partial batch does not claim it was judged. Warm-ups stay out, a rung states its
-  group's reason, and extra work the plan does not name gets no row because it is not a plan change. The
-  lift's stall run stays the line above the sets (N392): a run is a fact about the lift across sessions, and
-  a set that earned nothing states its own measured reason instead of repeating it as *stalled* on one row.
-  **Tests**: the note over a three-set plan (moved, unchanged with a measured reason, topped out), a no-step
-  *Done* whose rows carry their reasons and whose stall line still says *Stalled*, a partial batch (one
-  landed, one not written), and the ViewModel moment carrying the prompt's rows on both the write and the
-  stall-only paths. **Rejected**: a count ("2 of 3 sets moved") — the note exists to say what and how, and a
-  count is the summary N373 already removed; reading the plan back after the write — the plan has moved, so
-  the measured reason is gone and the rows could disagree with the offers the batch answered.
+One change is left in the note a program's auto progression leaves in the exercise after *Done*: its action
+becomes Edit. The read-back it edits shipped as N395 and is in the changelog.
 
 - **N396 — The note's Undo becomes Edit, and the undo machinery goes with it.** The only way to correct a
   step the app wrote is to take the whole batch back and retype the plan; the note offers *Undo*, a guard

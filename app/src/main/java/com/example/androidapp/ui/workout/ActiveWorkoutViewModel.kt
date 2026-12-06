@@ -807,7 +807,7 @@ class ActiveWorkoutViewModel @Inject constructor(
             prompt = row.progression,
         ).chooseEveryOffer()
         if (question.chosen.isEmpty()) {
-            finishWithStallNote(sessionExerciseId, row)
+            finishWithStallNote(sessionExerciseId, row, question)
             return
         }
         // The gate is read only when there is a step to hold: a session that earned nothing must finish
@@ -820,7 +820,7 @@ class ActiveWorkoutViewModel @Inject constructor(
             _recoveryHold.value = RecoveryHoldMoment(row.name, hold)
             // The hold is the reason no step was written, but the lift's stall run still grew (N392); the
             // exercise's own row says so while the hold banner above names why.
-            finishWithStallNote(sessionExerciseId, row)
+            finishWithStallNote(sessionExerciseId, row, question)
             return
         }
         val steps = mutableListOf<AutoProgressionStep>()
@@ -839,7 +839,8 @@ class ActiveWorkoutViewModel @Inject constructor(
                 AutoProgressionMoment(
                     sessionExerciseId = sessionExerciseId,
                     unit = row.weightUnit,
-                    steps = steps,
+                    sets = autoSets(question, steps),
+                    sharedMiss = question.sharedMiss,
                 ),
             )
         }
@@ -848,7 +849,7 @@ class ActiveWorkoutViewModel @Inject constructor(
             return
         }
         // A chosen step the repository accepted nothing for is still a Done that wrote nothing.
-        val stallError = if (steps.isEmpty()) showStallNoteIfAny(sessionExerciseId, row) else null
+        val stallError = if (steps.isEmpty()) showStallNoteIfAny(sessionExerciseId, row, question) else null
         finishExercise(sessionExerciseId, row.progression)
         // A step was taken, so an earlier *Not now* no longer describes this exercise (B310).
         val cleared = workoutRepository.declineProgression(sessionExerciseId, emptySet())
@@ -862,8 +863,12 @@ class ActiveWorkoutViewModel @Inject constructor(
      * `finishExercise` clears the error channel on success, so a read that could not answer is said once
      * the finish has landed — saying it before is saying it to nobody.
      */
-    private suspend fun finishWithStallNote(sessionExerciseId: String, row: SessionExerciseRow) {
-        val readError = showStallNoteIfAny(sessionExerciseId, row)
+    private suspend fun finishWithStallNote(
+        sessionExerciseId: String,
+        row: SessionExerciseRow,
+        question: PendingProgression,
+    ) {
+        val readError = showStallNoteIfAny(sessionExerciseId, row, question)
         finishExercise(sessionExerciseId, row.progression)
         if (readError != null && lastError.value == null) lastError.value = readError
     }
@@ -879,6 +884,7 @@ class ActiveWorkoutViewModel @Inject constructor(
     private suspend fun showStallNoteIfAny(
         sessionExerciseId: String,
         row: SessionExerciseRow,
+        question: PendingProgression,
     ): DataError? = when (val read = autoStallRun(row)) {
         is DataResult.Failure -> read.error
         is DataResult.Success -> {
@@ -887,12 +893,39 @@ class ActiveWorkoutViewModel @Inject constructor(
                     AutoProgressionMoment(
                         sessionExerciseId = sessionExerciseId,
                         unit = row.weightUnit,
-                        steps = emptyList(),
+                        sets = autoSets(question, emptyList()),
+                        sharedMiss = question.sharedMiss,
                         stallRun = read.data,
                     ),
                 )
             }
             null
+        }
+    }
+
+    /**
+     * Every prescribed set as the note reads it back, from the frozen question and what landed (N395).
+     *
+     * A set whose chosen step landed is [AutoProgressionOutcome.Moved]; one the batch chose but did not write
+     * is [AutoProgressionOutcome.NotWritten] — a write failed part-way (B472) or the hold stopped the batch —
+     * and one the rule gave no step keeps the question's own reason. Extra work the plan does not name is
+     * left out: it is not a plan change, and the note is the read-back of what the plan now holds.
+     */
+    private fun autoSets(
+        question: PendingProgression,
+        steps: List<AutoProgressionStep>,
+    ): List<AutoProgressionSet> {
+        val moved = steps.associateBy { it.number }
+        return question.sets.mapIndexedNotNull { index, set ->
+            if (set.prompt.planned == null) return@mapIndexedNotNull null
+            val number = index + 1
+            val step = moved[number]
+            val outcome = when {
+                step != null -> AutoProgressionOutcome.Moved(step)
+                set.direction != null -> AutoProgressionOutcome.NotWritten
+                else -> set.prompt.miss?.let { AutoProgressionOutcome.Unchanged(set.prompt, it) }
+            }
+            outcome?.let { AutoProgressionSet(number = number, outcome = it) }
         }
     }
 

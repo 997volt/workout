@@ -8,8 +8,10 @@ import com.example.androidapp.domain.model.JointPain
 import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MuscleGroup
 import com.example.androidapp.domain.model.ProgressionDirection
+import com.example.androidapp.domain.model.ProgressionMiss
 import com.example.androidapp.domain.model.ProgressionMode
 import com.example.androidapp.domain.model.ProgressionPrompt
+import com.example.androidapp.domain.model.ProgressionSetPrompt
 import com.example.androidapp.domain.model.ProgressionTargets
 import com.example.androidapp.domain.model.RecoveryHold
 import com.example.androidapp.domain.model.SetEntry
@@ -88,26 +90,76 @@ data class AutoProgressionStep(
 )
 
 /**
- * What the workout says after auto progression adjusted an exercise (ROADMAP N299, N389).
+ * One prescribed set as the auto-progression note reads it back (ROADMAP N395).
  *
- * Non-null is what draws the note inside the exercise it names. It holds every step of the one *Done*,
- * because one press can move several sets and an undo that took back only the last would leave the rest
- * of the exercise adjusted with nothing on screen saying so.
+ * The note used to list only the sets a batch moved, so a three-set plan said either "something moved" or
+ * "nothing moved" and the sets that stayed put had no line. Every prescribed set now has one, in the *Done*
+ * question's own order and numbering, and [outcome] is what that set's own verdict was.
+ */
+data class AutoProgressionSet(
+    /** The set's place in the *Done* question, 1-based (N373). */
+    val number: Int,
+    val outcome: AutoProgressionOutcome,
+)
+
+/** What one auto-progression *Done* did to a prescribed set (ROADMAP N395). */
+sealed interface AutoProgressionOutcome {
+    /** The batch wrote this set's step, and the step states what the plan now says (N74). */
+    data class Moved(val step: AutoProgressionStep) : AutoProgressionOutcome
+
+    /**
+     * The rule gave this set no step.
+     *
+     * [prompt] is the frozen row the reason is measured from — a reps-short sentence needs the numbers —
+     * and [miss] is the same verdict the *Done* question would have stated (N74, N226).
+     */
+    data class Unchanged(val prompt: ProgressionSetPrompt, val miss: ProgressionMiss) : AutoProgressionOutcome
+
+    /**
+     * The batch chose this set's step but did not write it.
+     *
+     * A later write failed part-way through the batch (B472), or a recovery hold stopped the batch before it
+     * started (N377). Saying "no change" here would claim the rule judged the set when in fact a write did
+     * not reach it.
+     */
+    data object NotWritten : AutoProgressionOutcome
+}
+
+/**
+ * What the workout says after auto progression adjusted an exercise (ROADMAP N299, N389, N395).
+ *
+ * Non-null is what draws the note inside the exercise it names. It holds every prescribed set's outcome
+ * from the one *Done*, because one press can move several sets and the note is the read-back of the batch:
+ * a list of only the moved ones made the sets that stayed put invisible, and an undo that took back only
+ * the last would leave the rest of the exercise adjusted with nothing on screen saying so.
  */
 data class AutoProgressionMoment(
     /** The session exercise the batch belongs to, so the note sits in that row and no other. */
     val sessionExerciseId: String,
     val unit: WeightUnit,
-    val steps: List<AutoProgressionStep>,
+    /** Every prescribed set, in the question's order — moved, unchanged or not written (N395). */
+    val sets: List<AutoProgressionSet>,
+    /**
+     * The one reason every prescribed working set shared, or null (N226).
+     *
+     * The note states it once above the rows, the way the *Done* question does; the rows that share it then
+     * say only *no change*.
+     */
+    val sharedMiss: ProgressionSetPrompt? = null,
     /**
      * The lift's open no-progress run after this *Done*, or zero when it is still moving (N392).
      *
-     * The note exists after a write, but it also has to speak for a *Done* that wrote nothing — that is the
-     * session a stall run grows on. Three is the existing threshold; the note names 1 and 2 and calls the rest
-     * stalled.
+     * The note exists for a batch that wrote, but it also has to speak for a *Done* that wrote nothing —
+     * that is the session a stall run grows on. Three is the existing threshold; the note names 1 and 2 and
+     * calls the rest stalled. A run is a fact about the lift across sessions, which is why it stays one line
+     * above the sets rather than becoming a verdict on one of them (N395).
      */
     val stallRun: Int = 0,
-)
+) {
+    /** The steps the batch wrote, in the question's order — what the undo takes back (N299). */
+    val steps: List<AutoProgressionStep>
+        get() = sets.mapNotNull { (it.outcome as? AutoProgressionOutcome.Moved)?.step }
+}
 
 /**
  * What a *Done* held instead of writing (ROADMAP N377).
