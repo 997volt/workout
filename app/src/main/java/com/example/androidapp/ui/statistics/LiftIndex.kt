@@ -42,7 +42,7 @@ data class LiftIndex(
     /**
      * The rows a query keeps, in the index's own order.
      *
-     * The query reaches the **whole** library whatever the disclosure shows (N394), and matches either the
+     * The query reaches the **whole picker** whatever the disclosure shows (N394), and matches either the
      * lift's name or its family's — "bench" finds a paused press filed under *Bench Press* even when the
      * movement's own name does not say the word. A blank query keeps every row, which is what the
      * browsing lists read.
