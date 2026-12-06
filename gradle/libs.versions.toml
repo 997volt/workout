@@ -1,5 +1,14 @@
 [versions]
-agp = "9.5.1"
+# Pinned a minor behind on purpose (2026-12). AGP 9.5.1 bundles an R8 that
+# miscompiles the Compose suspend lambdas it merges: the merged class stores a
+# field belonging to a class R8 then deletes, before its `super()` call, and ART
+# rejects the whole class. 2.39 shipped built that way and died on launch for
+# every phone — `VerifyError` in `MainActivity.onStart`, on API 36 and 37 alike.
+# 9.4.1 is what 2.38 shipped, and a release built with it starts. Nothing in the
+# *source* changed, so no test, lint or detekt run could have seen it; bump only
+# after a release build launches on a device. Dependabot is told to skip it in
+# .github/dependabot.yml so the weekly PR cannot put it back.
+agp = "9.4.1"
 kotlin = "2.4.21"
 coreKtx = "1.19.1"
 lifecycleRuntimeKtx = "2.11.0"

@@ -35,6 +35,13 @@ updates:
       # Unignore deliberately, together with kotlinx-coroutines-core.
       - dependency-name: 'org.jetbrains.kotlinx:kotlinx-coroutines*'
         versions: ['>=1.10.0']
+      # AGP 9.5.1's bundled R8 miscompiles Compose's suspend lambdas into a class
+      # ART rejects, and the whole app dies on launch — 2.39 shipped that way.
+      # The source is fine and every unit test, lint and detekt run stays green,
+      # so only a release build launched on a device settles it. Bumping this
+      # means doing that first; 9.4.1 is pinned in gradle/libs.versions.toml.
+      - dependency-name: 'com.android.tools.build:gradle'
+        versions: ['>=9.5.0']
 
   - package-ecosystem: github-actions
     directory: /
