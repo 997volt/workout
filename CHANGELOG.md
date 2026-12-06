@@ -13,6 +13,18 @@ repeated here.
 **1.0–1.18 live in [CHANGELOG-1.x.md](CHANGELOG-1.x.md)**, kept whole rather than deleted because the
 id a 1.x commit names is still looked up by it. This file carries the current release.
 
+## [2.39.1] — 2026-12-06 (versionCode 61)
+
+### Fixed
+
+- **The app no longer crashes the moment it opens.** 2.39 was built by AGP 9.5.1, whose bundled R8
+  miscompiles the Compose suspend lambdas it merges: the merged class it emits stores a field that
+  belongs to a class R8 then deletes, before its `super()` call, and ART rejects the whole class —
+  `VerifyError` in `MainActivity.onStart`, on every launch, on API 36 and API 37 alike. The app's
+  own code never changed; the compiler did. AGP goes back to 9.4.1, which is what 2.38 shipped, and
+  dependabot is told to leave it alone: a release that only breaks after shrinking passes every unit
+  test, lint and detekt run, so only a release build started on a device can clear the next bump.
+
 ## [2.39] — 2026-12-06 (versionCode 60)
 
 ### Added
