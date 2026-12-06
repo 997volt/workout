@@ -959,11 +959,11 @@ the rule; that one argues it.
   scrolling list each get the room they need. Its **search covers names and families and every lift the picker
   offers, whatever the disclosure shows**: a filter that answered "nothing" for a lift under the closed
   *All movements* would be a search that lies, and a hit found by a family's name says which family it came
-  from, the rule the
-  series menu set (N198, B210). A family head stays selectable only where the metric reads a family (N97, B98),
-  and its row says so. The *All movements* disclosure is drawn only when something is above it: with no current
-  lift and no history the alphabetical library is the list, because a control that only opens the whole list
-  would be a picker that opens on one row — which is also the shape a failed history read leaves.
+  from, the rule the series menu set (N198, B210). A family head stays selectable only where the metric reads a
+  family (N97, B98), and its row says so. The *All movements* disclosure is drawn only when something is above
+  it: with no current lift and no history the alphabetical library is the list, because a control that only
+  opens the whole list would be a picker that opens on one row — which is also the shape a failed history read
+  leaves.
 
 - **The recently read series are three selections, written when one is chosen** (N212, B226). The row above the
   picker is a shortcut to the series actually read, so it is remembered across launches: each entry is the
