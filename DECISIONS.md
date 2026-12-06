@@ -957,9 +957,9 @@ the rule; that one argues it.
   leaving the screen for it would lose the range and metric just chosen. It takes the full height because the
   list is the library — a platform-width menu is what outgrew the dropdown — and the header, the search and the
   scrolling list each get the room they need. Its **search covers names and families and every lift the picker
-  offers, whatever the disclosure shows**: a filter that answered "nothing" for a lift under the closed *All
-  movements*
-  would be a search that lies, and a hit found by a family's name says which family it came from, the rule the
+  offers, whatever the disclosure shows**: a filter that answered "nothing" for a lift under the closed
+  *All movements* would be a search that lies, and a hit found by a family's name says which family it came
+  from, the rule the
   series menu set (N198, B210). A family head stays selectable only where the metric reads a family (N97, B98),
   and its row says so. The *All movements* disclosure is drawn only when something is above it: with no current
   lift and no history the alphabetical library is the list, because a control that only opens the whole list
