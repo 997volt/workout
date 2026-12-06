@@ -6,9 +6,9 @@ import com.example.androidapp.domain.DataResult
  * The state auto progression keeps beside the plan (ROADMAP N299).
  *
  * The plan itself is still the truth: there is no cursor and no cycle counter, and a target moved
- * by a step is read from the template like every other target. What lives here is the two facts the
- * plan cannot carry — **where the program started** when auto was switched on, so it can be reset,
- * and **which writes were the app's**, so one can be undone.
+ * by a step is read from the template like every other target. What lives here is the one fact the
+ * plan cannot carry — **where the program started** when auto was switched on, so it can be reset.
+ * An auto step is an ordinary validated plan update (N396), so there is no second record to undo.
  */
 interface ProgressionRepository {
 
@@ -39,5 +39,4 @@ interface ProgressionRepository {
      * is skipped rather than resurrected: the baseline is a memory, not a second plan.
      */
     suspend fun resetToBaseline(programId: String): DataResult<Int>
-
 }
