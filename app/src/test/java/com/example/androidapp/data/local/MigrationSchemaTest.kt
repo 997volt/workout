@@ -77,6 +77,26 @@ class MigrationSchemaTest {
     }
 
     /**
+     * Schema 28 drops the write log and keeps the baseline (N396).
+     *
+     * The chain test above skips a table a later step deliberately removes, so it cannot prove the DROP
+     * happened: Room validates the tables it expects and tolerates an extra one. This reads sqlite_master
+     * itself, which is the only assertion that would fail if the migration forgot its one statement.
+     */
+    @Test
+    fun schema28_dropsTheWriteLog_andKeepsTheBaseline() {
+        val name = "migration-write-log-drop.db"
+        createStore(name, 27)
+        opened += name
+
+        assertThat(openThroughRoom(name)).isNull()
+
+        val tables = tableNames(name)
+        assertThat(tables).doesNotContain("progression_writes")
+        assertThat(tables).contains("progression_baselines")
+    }
+
+    /**
      * Every 1–10 rating becomes the level N381's mapping states, not merely *a* level.
      *
      * The opening test proves the schema and the rows survive; it cannot prove the *values* are right, and
@@ -320,6 +340,18 @@ class MigrationSchemaTest {
         "BLOB" -> "X'00'"
         else -> "'$ROW_ID'"
     }
+
+    /** Every table the migrated store holds, read from SQLite rather than assumed from the schema. */
+    private fun tableNames(name: String): Set<String> =
+        SQLiteDatabase.openDatabase(
+            context.getDatabasePath(name).path,
+            null,
+            SQLiteDatabase.OPEN_READONLY,
+        ).use { database ->
+            database.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table'", null).use { cursor ->
+                buildSet { while (cursor.moveToNext()) add(cursor.getString(0)) }
+            }
+        }
 
     private fun versions(): List<Int> =
         File(repoRoot, SCHEMAS)
