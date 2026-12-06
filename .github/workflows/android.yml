@@ -50,7 +50,7 @@ jobs:
       # and the helper's node tests are written against, so an image that moves its Node fails as a
       # Node problem rather than as a Kotlin task that cannot say why.
       - name: Set up Node 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
 
@@ -214,7 +214,7 @@ jobs:
 
       # N279: the build job pins Node 22; this job must test the same generated core on the same major.
       - name: Set up Node 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
 
