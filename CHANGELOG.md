@@ -36,8 +36,8 @@ id a 1.x commit names is still looked up by it. This file carries the current re
 - **The auto-progression note states every set of the plan** (N395). It used to list only the sets the batch
   moved, and a *Done* that wrote nothing said one sentence, so the sets that stayed put were invisible. Each
   prescribed set now has a row: its before → after when it moved, *no change* with the reason the *Done*
-  question gave, or *not written* when a failure stopped the batch before reaching it. The lift's stall run
-  stays one line above the rows.
+  question gave, or *not written* when the batch stopped before reaching it — a failed write or a recovery
+  hold. The lift's stall run stays one line above the rows.
 
 - **Muscle feel is chosen, not assumed, and the row is five choices** (N8, N381; amending 2.37). The rating
   dialog no longer opens muscle feel on *high*: *None* is selected until a level is tapped, so *Save* without
