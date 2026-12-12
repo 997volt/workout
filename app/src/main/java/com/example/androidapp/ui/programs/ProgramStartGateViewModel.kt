@@ -43,6 +43,14 @@ data class StartIntent(
      * the point of starting rather than somewhere the answer would already be stale.
      */
     val repeatSessionId: String? = null,
+    /**
+     * True when this start **is** the answer to a missed day (ROADMAP N399).
+     *
+     * The catch-up card on home starts the occurrence the gate would otherwise name, so asking there would
+     * be the same question twice with the answer already given — and its *Continue* would write off the very
+     * day the lifter tapped. Set by that card alone: every other start still gets the question.
+     */
+    val settlesMissedDay: Boolean = false,
 )
 
 /** The missed day the prompt names, and the name of what was being started instead. */
@@ -105,6 +113,12 @@ class ProgramStartGateViewModel @Inject constructor(
      * the ability to train over a schedule lookup would be a worse failure than not asking.
      */
     fun requestStart(intent: StartIntent) {
+        // The start that answers a missed day asks nothing, and reads nothing: the answer is the start
+        // itself (N399).
+        if (intent.settlesMissedDay) {
+            _started.value = intent
+            return
+        }
         viewModelScope.launch {
             val now = timeSource.now()
             val zone = ZoneId.systemDefault()

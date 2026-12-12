@@ -92,6 +92,27 @@ class ProgramStartGateViewModelTest {
     }
 
     @Test
+    fun aStartThatAnswersTheMissedDay_asksNothing() = runTest(dispatcher) {
+        // N399: the catch-up card starts the occurrence this question would name, so asking would be the
+        // same question twice with the answer already given — and *Continue* would write off the day that
+        // was just tapped.
+        val repository = FakeProgramRepository().apply { pending = twoMisses() }
+        val viewModel = viewModel(repository)
+        val catchUp = StartIntent(
+            templateId = "squat",
+            label = "Paused Squat",
+            slotId = "slot-tue",
+            settlesMissedDay = true,
+        )
+
+        viewModel.requestStart(catchUp)
+        advanceUntilIdle()
+
+        assertThat(viewModel.prompt.value).isNull()
+        assertThat(viewModel.started.value).isEqualTo(catchUp)
+    }
+
+    @Test
     fun doingItNow_startsTheMissedDay_insteadOfWhatWasAskedFor() = runTest(dispatcher) {
         val repository = FakeProgramRepository().apply { pending = twoMisses() }
         val viewModel = viewModel(repository)
