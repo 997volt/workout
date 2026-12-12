@@ -333,6 +333,7 @@ internal fun missLine(
         ProgressionMiss.REPS_SHORT -> repsShortLine(prompt, planned)
         ProgressionMiss.OVER_TARGET_RPE -> overRpeLine(planned)
         ProgressionMiss.LOAD_SHORT -> loadShortLine(prompt, planned, unit)
+        ProgressionMiss.LOAD_IMPLAUSIBLE -> stringResource(R.string.progression_miss_load_implausible)
         ProgressionMiss.RUNG_OF_A_GROUP -> stringResource(R.string.progression_miss_rung)
         ProgressionMiss.TOPPED_OUT -> toppedOutLine(planned)
     }

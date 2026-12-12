@@ -396,6 +396,51 @@ class ProgressionOfferTest {
     }
 
     @Test
+    fun aLoadFarAboveThePlan_isTheLogsMistake_notAStep() {
+        // N398: stepAbove would raise a 10 kg plan to 122.5 kg from a 120 kg set — silently where auto
+        // progression is on. A number no single day explains is the log being wrong, so it earns nothing and
+        // the row says what to check.
+        val set = singleSet(
+            planned = listOf(planSet(weight = 10_000L, repsMin = 8, repsMax = 12, repsCurrent = 10)),
+            performed = listOf(done(reps = 10, weight = 120_000L, rpe = 8)),
+        )
+
+        assertThat(set.offer).isNull()
+        assertThat(set.miss).isEqualTo(ProgressionMiss.LOAD_IMPLAUSIBLE)
+    }
+
+    @Test
+    fun thePlausibleCeiling_isInclusive() {
+        // Eight grid steps above the plan is still a day's work; one step more is not (N398).
+        val bound = 10_000L + MAX_LOAD_STEPS_ABOVE_PLAN * DEFAULT_PROGRESSION_STEP_GRAMS
+        val atBound = singleSet(
+            planned = listOf(planSet(weight = 10_000L, repsMin = 8, repsMax = 12, repsCurrent = 10)),
+            performed = listOf(done(reps = 10, weight = bound, rpe = 8)),
+        )
+        val pastBound = singleSet(
+            planned = listOf(planSet(weight = 10_000L, repsMin = 8, repsMax = 12, repsCurrent = 10)),
+            performed = listOf(done(reps = 10, weight = bound + DEFAULT_PROGRESSION_STEP_GRAMS, rpe = 8)),
+        )
+
+        assertWithMessage("at the ceiling the step is still earned").that(atBound.offer).isNotNull()
+        assertThat(pastBound.offer).isNull()
+        assertThat(pastBound.miss).isEqualTo(ProgressionMiss.LOAD_IMPLAUSIBLE)
+    }
+
+    @Test
+    fun aMistypedLoadAtTheCeiling_isRefusedToo() {
+        // The bound is the plan's own term, read before the direction, so a plan whose rep target is already
+        // at its ceiling cannot turn a mistyped load into a step either (N398).
+        val set = singleSet(
+            planned = listOf(planSet(weight = 10_000L)),
+            performed = listOf(done(reps = 5, weight = 120_000L)),
+        )
+
+        assertThat(set.offer).isNull()
+        assertThat(set.miss).isEqualTo(ProgressionMiss.LOAD_IMPLAUSIBLE)
+    }
+
+    @Test
     fun aSetAboveThePlan_earnsAStepAboveWhatItLifted() {
         // B258: the step moves the plan, and the plan may not move to a target the session has already
         // beaten — 140 kg done at 150 used to be raised to 142.5.

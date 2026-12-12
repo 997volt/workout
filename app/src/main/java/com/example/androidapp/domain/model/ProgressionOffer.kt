@@ -160,6 +160,17 @@ enum class ProgressionMiss {
     LOAD_SHORT,
 
     /**
+     * Performed so far above the plan's load that the number is a mistake in the log rather than a
+     * progression (ROADMAP N398).
+     *
+     * `stepAbove` snaps a target onto the plan's grid and stops there, so before this the rule read a
+     * mistyped 120 kg against a 10 kg plan as work and raised the plan to 122.5 kg — silently where auto
+     * progression is on. A set that far above cannot be trusted as the prescription that earned a step, so
+     * it earns none and says why: the log is the lifter's to correct, and the plan theirs to edit.
+     */
+    LOAD_IMPLAUSIBLE,
+
+    /**
      * Answered at the top of the range with no load to raise (N74).
      *
      * A bodyweight or assisted set has no added weight a step can move, so reaching its ceiling is
@@ -413,7 +424,7 @@ private fun ProgressionPlanSet.toPrompt(
         )
     }
 
-    val unanswered = answeredMiss(done)
+    val unanswered = answeredMiss(done, stepGrams)
     val offer = if (unanswered == null && done != null) offerFor(done, stepGrams) else null
     return ProgressionSetPrompt(
         planned = this,
@@ -431,9 +442,14 @@ private fun ProgressionPlanSet.toPrompt(
  * one target effort for the exercise, the session has to have recorded an effort, and the work has to
  * have met the reps without going over that effort. **The load is one of the plan's terms too**: a set
  * performed lighter than the plan named did not do the prescribed set, so it earns nothing at all —
- * not the load, and not a rep climbed on a bar the plan never asked for.
+ * not the load, and not a rep climbed on a bar the plan never asked for. The same reads the other way
+ * at the top of the grid: a number so far above the plan that no single day explains it is a mistake in
+ * the log rather than a prescription to move (N398).
  */
-private fun ProgressionPlanSet.answeredMiss(done: ProgressionPerformance?): ProgressionMiss? {
+private fun ProgressionPlanSet.answeredMiss(
+    done: ProgressionPerformance?,
+    stepGrams: Long,
+): ProgressionMiss? {
     val reps = targetReps
     val rpeTarget = targetRpeHalves
     val plannedLoad = addedWeightGrams
@@ -452,11 +468,38 @@ private fun ProgressionPlanSet.answeredMiss(done: ProgressionPerformance?): Prog
         done.reps < reps -> ProgressionMiss.REPS_SHORT
         done.rpeHalves > rpeTarget -> ProgressionMiss.OVER_TARGET_RPE
         // Last, so the sentences the rule already stated keep their precedence: a set that was also
-        // short or over its effort is explained by that first, and this is the fact that remains.
-        plannedLoad != null && lifted != null && lifted < plannedLoad -> ProgressionMiss.LOAD_SHORT
-        else -> null
+        // short or over its effort is explained by that first, and the load is the fact that remains.
+        else -> loadMiss(plannedLoad, lifted, stepGrams)
     }
 }
+
+/**
+ * What the load half of the plan's terms says, or null when it says nothing (B258, N398).
+ *
+ * The two ends of the same term: a bar below the plan's did not do the prescribed set, and a number above
+ * what one session can plausibly add is the log's mistake. Both leave the step unearned, and the second must
+ * be read before the load step is built or `stepAbove` would turn the mistake into a target.
+ */
+private fun loadMiss(planned: Long?, lifted: Long?, stepGrams: Long): ProgressionMiss? = when {
+    planned == null || lifted == null -> null
+    lifted < planned -> ProgressionMiss.LOAD_SHORT
+    lifted > planLoadCeiling(planned, stepGrams) -> ProgressionMiss.LOAD_IMPLAUSIBLE
+    else -> null
+}
+
+/**
+ * The highest load one session may report above the plan's own and still be read as work (ROADMAP N398).
+ *
+ * Measured in the **plan's own grid steps** rather than as a multiple of the load: a ratio cannot tell a
+ * 2 kg physio plan from a 200 kg squat, where one step is 125% of the plan and 1.25% of it. Eight steps is
+ * a plausible day's work on any plan this app can write, and far below a mistyped digit — a 10 kg plan and
+ * a 120 kg set is forty-four.
+ */
+private fun planLoadCeiling(planned: Long, stepGrams: Long): Long =
+    planned + MAX_LOAD_STEPS_ABOVE_PLAN * stepGrams.coerceAtLeast(1L)
+
+/** How far above the plan's load one set can still be read as work rather than a mistyped number (N398). */
+const val MAX_LOAD_STEPS_ABOVE_PLAN: Int = 8
 
 /**
  * Why a hold the plan prescribes was not answered, or null when it was (ROADMAP N242).
