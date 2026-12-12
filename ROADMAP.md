@@ -1,9 +1,8 @@
 # Workout — Roadmap
 
-> **What is planned, not what happened.** *Next* is the ordered batch while one is open — N397 and N398 are
-> the current batch, teaching the progression step that a set done above the plan's load is a stale load
-> rather than a rep — *Parked* is decided against until a named trigger fires, and the non-goals are lines
-> this app does not cross.
+> **What is planned, not what happened.** *Next* is the ordered batch while one is open — there is none at
+> the moment, because N397–N398 have shipped — *Parked* is decided against until a named trigger fires, and
+> the non-goals are lines this app does not cross.
 > Shipped work is [CHANGELOG.md](CHANGELOG.md), how a release is cut is [RELEASING.md](RELEASING.md), and the
 > settled rules are [DECISIONS.md](DECISIONS.md) with their argument in
 > [DECISIONS-EVIDENCE.md](DECISIONS-EVIDENCE.md).
@@ -16,38 +15,6 @@ backlog, `R#.#` releases) are stable and go in commit messages. They were assign
 work was planned, so they do not always run in order — and an id this file does not list has
 shipped, with its entry in [CHANGELOG.md](CHANGELOG.md) for the current line or
 [CHANGELOG-1.x.md](CHANGELOG-1.x.md) for the 1.x releases.
-
-## Next — A set done above the plan earns the weight
-
-Two changes, asked for because a prescribed 10 kg × 10 at RPE 8, answered with 12 kg × 10 at the same
-effort, earned **+1 rep on the 10 kg bar** — a prescription lighter than the work that had just earned it.
-The batch leaves this file when it ships.
-
-- **N397 — A set performed above the plan's load earns the weight as well as the rep.** The step reads the rep
-  ceiling and nothing else, so a set that beat the plan's load below that ceiling is answered with +1 rep at
-  the plan's weight: 10 kg × 11 after a 12 kg × 10 at the target effort, which is *less* work than the set
-  that earned it. It is also the one branch that does not hold B258's rule that the plan must not move to a
-  target the lifter has already beaten, because the rep branch never reads the load at all. **Fix**: below the
-  ceiling, when the load performed is above the plan's, offer the load as well — `stepAbove` already lands
-  above what was lifted, so a 12 kg set against a 10 kg plan offers 12.5 kg — and record on the offer why, so
-  *Done*'s pre-pick takes the weight while the lifter can still take the rep. Accepting the weight writes what
-  it writes at the ceiling: the load moves and a real range restarts on its floor. Unchanged: a set at the
-  plan's own load still offers the rep alone, an assisted set's numbers stay incomparable to a bar's, and
-  holds, bodyweight and rungs do not move. The plan editor's sentence gains the exception, being a claim the
-  prompt has to keep (B181). **Tests**: both directions and the flag for a set above the plan below its
-  ceiling, the accepted write, a set at the plan's load still offering one direction, the assisted and
-  no-ceiling shapes, and the pre-pick that takes the weight — the interaction went unnoticed because no test
-  performed above the plan away from the ceiling. **Rejected**: the weight *replacing* the rep, which throws
-  the rep climb away on a small overshoot and takes away the only way to say "one heavy day"; adopting the
-  performed load silently, which would move two targets and write a plan the set did not earn; and changing
-  the prefill instead, because a plan may legitimately prescribe back-off sets below the one before them.
-  Amends N74 and B258.
-- **N398 — One set cannot raise the plan without limit.** `stepAbove` snaps onto the plan's grid and stops
-  there, so a load mistyped into the session — 120 kg for 12 — reads as a set performed above the plan and
-  raises the target to 122.5 kg: silently where auto progression is on, with only the note to say so. Decide
-  the bound (a multiple of the plan's load, or of the movement's own best) and what meeting it does: refuse
-  the step, or ask. **Tests**: a mistyped set is stated rather than written, while N397's ordinary overshoot
-  still moves the plan.
 
 ## Parked — deliberately not planned
 

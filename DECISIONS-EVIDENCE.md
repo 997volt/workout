@@ -3168,3 +3168,55 @@ of the chart would stop meaning one thing.
 half the axis, that a volume series still starts at zero, and that three plans at two weights draw two lines
 naming three plans. The registry's own test asserts the derivation, so an edit that makes a bar a line — or
 vice versa — fails there rather than on a device.
+
+## N397
+
+**What was read.** `offerFor` branches on `targetRepsMax` alone: below the ceiling it returns a rep step and
+never consults `addedWeightGrams`. A plan of 10 kg, 8–12 at 10 reps, answered with 12 kg × 10 at its target
+RPE, was therefore offered *Raise to 11 reps* — 10 kg × 11 — while the set that earned it was 12 kg. The gate
+had already read the load (`LOAD_SHORT`), so the rule knew the bar was above the plan and threw that fact away
+one branch later.
+
+**Why that is the defect and not a preference.** B258 states the principle the load half is built on: the plan
+may not move to a target the lifter has beaten, "so the plan follows the lifter". In the rep branch it does not
+follow, and the target it writes is *below* the work just done — as an estimated max, 10 kg × 11 is about
+13.7 kg against the 16 kg the session had already performed. A progression that prescribes less is the failure
+N74 exists to prevent, arriving through the branch that never reads the number.
+
+**Why both directions rather than the weight alone.** The lifter is the only one who knows whether 12 kg was a
+deliberate step or a good day. Replacing the rep would discard the climb on a small overshoot and leave no way
+to keep it; offering both leaves the choice, and the offer records which number is stale so the *every* pick —
+and auto progression, which writes without asking — repairs the load rather than climbing reps on a bar the
+plan has been told is behind. Accepting the weight writes exactly what the ceiling writes, so the range's
+restart rule is not duplicated.
+
+**Why not the prefill.** The next set's field shows the plan's 10 kg after a 12 kg set, which reads as a second
+defect. It is not one: a plan may legitimately prescribe back-off sets below the one before them, so "the
+heavier of the two" is wrong there. The offer is where "next session" is decided.
+
+**Covered by** `ProgressionOfferTest` — the two directions and the flag for a set above the plan below its
+ceiling, the accepted write, a set at the plan's load still offering one, the no-ceiling and assisted shapes —
+`PendingProgressionTest`, which pins that the pre-pick takes the weight where the plan was beaten and the rep
+where it was not, and `ProgressionDialogTest`, which pins that both chips are drawn for such a row.
+
+## N398
+
+**What was read.** `stepAbove` snaps onto the plan's grid and stops there: `stepAbove(10_000, 120_000, 2_500)`
+returns 122.5 kg. A load mistyped into the session therefore reads as a set performed above the plan and raises
+the target to a number nobody lifted — and with auto progression on it is written without a press, leaving the
+note as the only trace.
+
+**Why steps and not a ratio.** The plausible overshoot depends on the grid the plan is written on, not on the
+percentage: one step is 125% of a 2 kg physio plan and 1.25% of a 200 kg squat, so any multiple of the load
+either refuses a beginner or admits a typo. Eight of the plan's own steps is a plausible day's work at both
+ends and well below a mistyped digit — a 10 kg plan against a 120 kg set is forty-four steps.
+
+**Why refuse the step rather than cap it.** Capping the target at one step would keep the plan moving and never
+write an absurd number, but it silently discards a genuine jump: a lifter whose plan is far behind would watch
+the plan climb one step with no explanation. Refusing states the fact and costs nothing that is not
+recoverable — the log is the lifter's to correct and the plan theirs to edit — and the row says what to check,
+because an empty step reads as a bug.
+
+**Covered by** `ProgressionOfferTest` — the mistyped set, the inclusive boundary at eight steps, and the same
+refusal where the plan's reps are already at their ceiling, which is what shows the bound is read as one of the
+plan's terms rather than as a branch of the offer.

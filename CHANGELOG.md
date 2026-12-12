@@ -13,6 +13,21 @@ repeated here.
 **1.0–1.18 live in [CHANGELOG-1.x.md](CHANGELOG-1.x.md)**, kept whole rather than deleted because the
 id a 1.x commit names is still looked up by it. This file carries the current release.
 
+## [Unreleased]
+
+### Fixed
+
+- **A set done heavier than the plan earns the weight, not a rep on the old one** (N397). The step read the
+  rep ceiling and never the load, so a 10 kg × 10 plan answered with 12 kg × 10 offered *Raise to 11 reps* at
+  10 kg — a prescription below the work that had just earned it. Where the session has already beaten the
+  plan's load the weight is now offered beside the rep, and *Done* pre-picks it: it lands above what was
+  lifted, and the rep stays on the row for anyone who would rather keep climbing it. The plan editor's
+  sentence says so too.
+- **A mistyped load can no longer raise the plan without limit** (N398). A set more than eight of the plan's
+  own steps above it is read as a mistake in the log rather than a progression: it earns no step and the row
+  says to check what was logged, instead of writing a target nobody lifted — silently, where auto progression
+  is switched on.
+
 ## [2.39.1] — 2026-12-06 (versionCode 61)
 
 ### Fixed

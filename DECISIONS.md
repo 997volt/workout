@@ -584,6 +584,22 @@ the rule; that one argues it.
   before it read loads, which also leaves bodyweight and load-less plans, holds, warm-ups and rungs where
   they were. ([evidence](DECISIONS-EVIDENCE.md#b258))
 
+- **A set done above the plan's load is offered the weight, and B258's grid has a top** (N397, N398; amending
+  N74 and B258). N74's range decided the direction alone, so a set below its ceiling earned the rep and the
+  weight waited — even where the session had already lifted more than the plan names, answering 12 kg × 10
+  with 10 kg × 11: a prescription below the work that earned it, and the one branch where B258's "never a
+  target the lifter has beaten" did not apply. **Where the performed load is above the plan's the weight is
+  offered beside the rep**, and the offer records which number is stale, so *Done*'s pre-pick and auto
+  progression repair the load while the rep stays available to take by hand; accepting it writes what the
+  ceiling writes, the range restarting on its floor. Rejected: the weight *replacing* the rep, which discards
+  the climb on a small overshoot and removes the only way to say "one heavy day"; adopting the performed load
+  silently, which moves two targets; and moving the change into the prefill, which cannot tell a back-off set
+  from a stale plan. **The same reading bounds the grid**: a set more than eight of the plan's own steps above
+  its load is a mistyped number, so it earns nothing and the row says what to check — measured in steps rather
+  than as a ratio, which cannot tell a 2 kg physio plan from a 200 kg squat. Rejected: capping the target at
+  one step, which loses a genuine jump with nothing said.
+  ([evidence](DECISIONS-EVIDENCE.md#n397), [#n398](DECISIONS-EVIDENCE.md#n398))
+
 - **Auto progression is the same step, written by the program the lifter switched on, and every write is
   a row** (N299). A program carries a boolean; with it on, *Done* applies every step the N74 rule earned —
   per set, no down-adjustment, holds/bodyweight/assisted unchanged — and finishes the exercise without a
