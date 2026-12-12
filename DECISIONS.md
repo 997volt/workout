@@ -1241,6 +1241,20 @@ the rule; that one argues it.
   because the blank daily form's save replaces the day through `findOnDay` — hiding the row was the safer
   rule while a blank form was the only thing it could open.
 
+- **A missed weekly workout stays on home the next day, under the day it was scheduled** (N399). A week is a
+  set of weekdays, so a day that passed contributed nothing: the workout vanished from the screen that answers
+  "what am I doing today", and the app's knowledge of the miss lived only behind the start gate, which asks
+  once something else is already being started — so a rest day had no way to offer the day the lifter had
+  time for. The foot block now carries the week's **oldest** miss as a catch-up card: the same plan card, its
+  subtitle naming the day it was missed, with **Start** (marked as the answer to the miss, so the gate asks
+  nothing) and **Skip** (the write *Continue* makes for a whole week, for the one day offered). **One card,
+  with the rest of the week counted rather than listed**, so a week off cannot turn home into a backlog; the
+  oldest is the order the program wrote and the occurrence *Do it now* picks. Substitute stays on the day's
+  own card — a missed day is done or let go, and training something else is starting something else — and a
+  block needed nothing, since `SequenceSchedule.isDue` already keeps its overdue session on home. **The
+  suggestion lives inside the week it was scheduled in**: adherence, skips and phases are all scored by the
+  week, and re-opening one already judged is not something a tap should do. ([evidence](DECISIONS-EVIDENCE.md#n399))
+
 ## The app's data
 
 - **An action on the whole database lives in Settings** (N43). Export, import and

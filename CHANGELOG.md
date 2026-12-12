@@ -15,6 +15,14 @@ id a 1.x commit names is still looked up by it. This file carries the current re
 
 ## [Unreleased]
 
+### Added
+
+- **A missed workout is offered the next day** (N399). A weekly program's day that passed left home empty: the
+  work was only reachable by starting something else and answering the missed-day question. Home now keeps the
+  week's oldest miss under Today — the day it was scheduled, *Start* for the workout itself, and *Skip* to let
+  it go — with the rest of the week counted beneath it, and nothing offered once the miss is settled, skipped,
+  or its week is over.
+
 ### Fixed
 
 - **A set done heavier than the plan earns the weight, not a rep on the old one** (N397). The step read the

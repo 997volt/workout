@@ -3220,3 +3220,37 @@ because an empty step reads as a bug.
 **Covered by** `ProgressionOfferTest` — the mistyped set, the inclusive boundary at eight steps, and the same
 refusal where the plan's reps are already at their ceiling, which is what shows the bound is read as one of the
 plan's terms rather than as a branch of the offer.
+
+## N399
+
+**What was read.** `todaysPlanFor` is the active programs' slots for *today's* weekday, so a day that has passed
+contributes nothing to home — and the app's knowledge of the miss had exactly one consumer: the start gate,
+which asks "You missed Push on Tuesday. Do it now, or continue?" only once a start is already being made. On a
+rest day there is no start, so the missed workout was unreachable from the screen that exists to answer "what am
+I doing today". A block had no such gap: `SequenceSchedule.isDue` keeps its overdue session on home, saying when
+it was due.
+
+**Why this is not N125's next-up row.** That row named each program's *next* session, a position on some other
+day that nothing on the screen could act on — and the following day it named a different workout. This is the
+opposite fact: a day already scheduled, already counted missed in adherence, and startable as its own
+occurrence. It is also bounded: one card, drawn only while something is outstanding.
+
+**Why one card, and why the oldest.** `pendingOccurrences` returns the week's misses oldest first, which is the
+program's own order and the occurrence the gate's *Do it now* starts. Drawing all of them would put a week's
+backlog above the fold; drawing the newest would have the lifter working backwards through the week. The count
+underneath carries what a list would have said.
+
+**Why skip is on the card.** The gate's *Continue* writes off every pending occurrence, but it is only reachable
+by starting something else. A lifter who decides not to do the missed day this week had no way to say so from
+home, and the card would otherwise sit there until the week ended — which is the difference between a suggestion
+and a nag.
+
+**Why the week is the boundary.** Adherence scores an occurrence on its own day and a skip is keyed to its week,
+so a suggestion reaching into the previous week would offer a day whose month had already been judged missed. The
+cost is named rather than discovered: a miss on the week's last scheduled day is not offered on the next.
+
+**Covered by** `CatchUpTest` — the oldest wins, the count, and the day and program travelling with the plan —
+`WorkoutsHomeViewModelTest`, which pins that the miss reaches the state, that an ordinary day offers nothing, and
+that the skip is keyed to the screen's own week; `WorkoutsHomeScreenTest`, which draws it on a rest day as well as
+a training day, checks it sits under Today's card, starts and skips the occurrence, and asserts it is absent when
+nothing was missed; and `ProgramStartGateViewModelTest`, where a start that answers the miss asks nothing.
