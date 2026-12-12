@@ -1,8 +1,8 @@
 # Workout — Roadmap
 
-> **What is planned, not what happened.** *Next* is the ordered batch while one is open — there is none at
-> the moment, because N397–N398 have shipped — *Parked* is decided against until a named trigger fires, and
-> the non-goals are lines this app does not cross.
+> **What is planned, not what happened.** *Next* is the ordered batch while one is open — N399 is the current
+> one, keeping a missed weekly workout on home the day after it was scheduled — *Parked* is decided against
+> until a named trigger fires, and the non-goals are lines this app does not cross.
 > Shipped work is [CHANGELOG.md](CHANGELOG.md), how a release is cut is [RELEASING.md](RELEASING.md), and the
 > settled rules are [DECISIONS.md](DECISIONS.md) with their argument in
 > [DECISIONS-EVIDENCE.md](DECISIONS-EVIDENCE.md).
@@ -15,6 +15,36 @@ backlog, `R#.#` releases) are stable and go in commit messages. They were assign
 work was planned, so they do not always run in order — and an id this file does not list has
 shipped, with its entry in [CHANGELOG.md](CHANGELOG.md) for the current line or
 [CHANGELOG-1.x.md](CHANGELOG-1.x.md) for the 1.x releases.
+
+## Next — A missed workout is suggested the next day
+
+One change. A weekly program's week is a set of weekdays, so a day that has passed contributes nothing to
+home — the workout is gone from the one screen that answers "what am I doing today". It leaves this file when
+it ships.
+
+- **N399 — A missed weekly workout is suggested the next day.** Home's plan is the active programs' slots for
+  *today's* weekday (`todaysPlanFor`), so a missed day simply vanishes. The app already knows it was missed:
+  `pendingOccurrences` returns this week's missed, unskipped, non-exempt weekday occurrences, and its only
+  consumer is the start gate — which asks "You missed Push on Tuesday. Do it now, or continue?" only when
+  something else is already being started. A rest day therefore has nothing to press, and the missed workout
+  is invisible exactly when the lifter has the time for it. A block has no such gap: `SequenceSchedule.isDue`
+  keeps its overdue session on home as a card saying "was due Friday", and that is the idiom to copy.
+  **Fix**: the foot block gains a **Catch up** card below Today — the missed workout's name, the day it was
+  scheduled, and its start, substitute and skip actions, drawn by the existing plan card with the subtitle
+  naming the day. **One card, the oldest miss**, with a line under it counting the rest: a week off must not
+  turn home into a five-card backlog, and the oldest is the order the program itself wrote — the same
+  occurrence *Do it now* picks. Starting it settles that occurrence through the matching that already exists
+  (a session resolves the latest earlier slot of its week), and the start carries the occurrence it settles so
+  the gate does not ask the same question twice. Showing it writes nothing; blocks are unchanged. **The
+  suggestion lives inside the week it was scheduled in**: a miss on the week's last day is not carried into
+  the next, because the week is the unit of adherence, skips and phases, and a week already scored is not
+  re-opened by a tap. **Tests**: the mapper (oldest, the count, nothing when nothing is pending), the
+  ViewModel's state, the card on a rest day as well as a training day, the start carrying the slot and
+  settling the occurrence, and the gate staying silent for that start while still asking for any other.
+  **Rejected**: a row per missed occurrence, which is a backlog above the fold; N125's next-up row, which was
+  a future day's position rather than this week's undone work; carrying the suggestion across the week
+  boundary, which would have to reconcile with a month already judged missed; and letting the gate re-ask,
+  which is two questions for one decision.
 
 ## Parked — deliberately not planned
 
