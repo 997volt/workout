@@ -18,7 +18,9 @@ import org.junit.Test
  *
  * N74's half is the range: a set below its ceiling earns the rep and *not* the weight, a set at the
  * ceiling earns the weight and *not* the rep, and accepting the weight puts the climb back on the
- * range's floor. Only a plan that wrote no ceiling keeps both, as it always did.
+ * range's floor. Only a plan that wrote no ceiling keeps both, as it always did — and since N397, so
+ * does a set below the ceiling done heavier than the plan named, where the stack of the two is the
+ * answer that the load, not the reps, is behind the work.
  */
 class ProgressionOfferTest {
 
@@ -31,6 +33,86 @@ class ProgressionOfferTest {
         assertThat(offer).isNotNull()
         assertThat(offer!!.reps).isEqualTo(ProgressionStep(5, 6))
         assertWithMessage("the weight waits while reps are left").that(offer.load).isNull()
+        assertWithMessage("nothing was beaten, so the load is not the stale number")
+            .that(offer.planLoadBeaten)
+            .isFalse()
+    }
+
+    @Test
+    fun aSetAboveThePlanBelowItsCeiling_offersTheWeightToo() {
+        // 10 kg × 10 at the target effort, answered with 12 kg × 10 (N397): the plan's load is the number
+        // the session has already beaten, so the weight rides beside the rep instead of waiting for the
+        // ceiling — and it lands above the bar that was lifted, not one step above the stored number.
+        val offer = singleOffer(
+            planned = listOf(planSet(weight = 10_000L, repsMin = 8, repsMax = 12, repsCurrent = 10)),
+            performed = listOf(done(reps = 10, weight = 12_000L, rpe = 8)),
+        )!!
+
+        assertThat(offer.reps).isEqualTo(ProgressionStep(10, 11))
+        assertThat(offer.load).isEqualTo(ProgressionStep(10_000L, 12_500L))
+        assertThat(offer.planLoadBeaten).isTrue()
+        assertThat(offer.directions)
+            .containsExactly(ProgressionDirection.REPS, ProgressionDirection.LOAD)
+    }
+
+    @Test
+    fun acceptingThatWeight_restartsTheClimbOnTheFloor() {
+        // The write is the one the ceiling takes: a real range starts again a step heavier, and its bounds
+        // are the plan's, not the step's (N74, N397).
+        val offer = singleOffer(
+            planned = listOf(planSet(weight = 10_000L, repsMin = 8, repsMax = 12, repsCurrent = 10)),
+            performed = listOf(done(reps = 10, weight = 12_000L, rpe = 8)),
+        )!!
+
+        val accepted = offer.accepted(ProgressionDirection.LOAD)!!
+
+        assertThat(accepted.targetWeightGrams).isEqualTo(12_500L)
+        assertThat(accepted.targetRepsCurrent).isEqualTo(8)
+        assertThat(accepted.targetRepsMin).isEqualTo(8)
+        assertThat(accepted.targetRepsMax).isEqualTo(12)
+    }
+
+    @Test
+    fun aSetAtThePlansLoadBelowItsCeiling_stillWithholdsTheWeight() {
+        // The flag is about the load being behind the work, not about the range having room: a set done at
+        // the plan's own number keeps the weight waiting (N397).
+        val set = singleSet(
+            planned = listOf(planSet(weight = 10_000L, repsMin = 8, repsMax = 12, repsCurrent = 10)),
+            performed = listOf(done(reps = 10, weight = 10_000L, rpe = 8)),
+        )
+        val offer = set.offer!!
+
+        assertThat(offer.reps).isEqualTo(ProgressionStep(10, 11))
+        assertThat(offer.load).isNull()
+        assertThat(offer.planLoadBeaten).isFalse()
+    }
+
+    @Test
+    fun aSetAboveThePlanWithNoCeiling_keepsBothAndSaysWhichIsStale() {
+        // The shape that always kept both directions keeps them (N74), and now names the one the plan is
+        // behind (N397).
+        val offer = singleOffer(
+            planned = listOf(planSet(weight = 95_000L, repsMin = 5, repsMax = null)),
+            performed = listOf(done(reps = 5, weight = 101_000L)),
+        )!!
+
+        assertThat(offer.reps).isEqualTo(ProgressionStep(5, 6))
+        assertThat(offer.load).isEqualTo(ProgressionStep(95_000L, 102_500L))
+        assertThat(offer.planLoadBeaten).isTrue()
+    }
+
+    @Test
+    fun anAssistedSetAboveThePlan_earnsOnlyTheRep() {
+        // A machine carrying part of the bar states a different quantity, so nothing is "beaten" (N15,
+        // B258) and the answer is the one the rule gave before it read loads.
+        val offer = singleOffer(
+            planned = listOf(planSet(weight = 0L, assistance = 20_000L, repsMin = 5, repsMax = 8)),
+            performed = listOf(done(reps = 5, weight = 0L).copy(assistanceGrams = 20_000L)),
+        )!!
+
+        assertThat(offer.reps).isEqualTo(ProgressionStep(5, 6))
+        assertThat(offer.load).isNull()
+        assertThat(offer.planLoadBeaten).isFalse()
     }
 
     @Test

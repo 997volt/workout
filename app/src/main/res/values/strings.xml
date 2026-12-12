@@ -357,9 +357,10 @@
     <string name="template_plan_empty">No planned sets yet. Add your first one.</string>
     <string name="template_add_warmups">Add warm-ups</string>
     <!-- What Done will do with the plan's next step (P3.17, B181). The rep step is the first one:
-         below its range's ceiling a set gains a rep, and the weight moves only at the ceiling. -->
+         below its range's ceiling a set gains a rep, and the weight moves at the ceiling — or below it,
+         where the set was done heavier than the plan named and that weight is the stale number (N397). -->
     <string name="plan_progression_step">Progresses by +%1$s %2$s when a set meets the plan\'s RPE</string>
-    <string name="plan_progression_reps_then_load">Progresses by +1 rep below the rep ceiling, then by +%1$s %2$s at it, when a set meets the plan\'s RPE</string>
+    <string name="plan_progression_reps_then_load">Progresses by +1 rep below the rep ceiling, then by +%1$s %2$s at it, when a set meets the plan\'s RPE; a set done heavier than the plan can take that weight below the ceiling too</string>
     <string name="plan_progression_reps_only">Progresses by +1 rep below the rep ceiling; a set at the ceiling has no weight to raise.</string>
     <string name="plan_progression_movement_answer">This movement answers Done itself: %1$s.</string>
     <string name="plan_progression_no_gate">No progression: the plan names no target RPE.</string>

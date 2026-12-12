@@ -103,7 +103,9 @@ data class PendingProgression(
      * row's own. A row already decided keeps its pick, and a row with nothing to take is untouched.
      *
      * Where a range names no ceiling a row offers both, and the **rep** is taken: it is the smaller step
-     * at the same load, and the weight step is the one that restarts a range.
+     * at the same load, and the weight step is the one that restarts a range. Where the session lifted
+     * more than the plan names the **weight** is taken instead, because the plan's load is the number
+     * that is behind the work rather than the reps (N397).
      */
     fun chooseEveryOffer(): PendingProgression = copy(
         sets = sets.map { set ->
@@ -119,6 +121,9 @@ data class PendingProgression(
             null
         } else {
             when {
+                // The plan's load has already been beaten, so it is the number a pre-pick repairs; the
+                // rep stays on the row for a lifter who would rather keep climbing it (N397).
+                offer.planLoadBeaten && offer.load != null -> ProgressionDirection.LOAD
                 offer.reps != null -> ProgressionDirection.REPS
                 offer.load != null -> ProgressionDirection.LOAD
                 // A hold's step is time, and it is the only direction a hold offer names (N242).

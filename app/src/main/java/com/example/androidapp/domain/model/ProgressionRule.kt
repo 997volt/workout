@@ -23,7 +23,9 @@ enum class ProgressionRule {
     /** The plan names no reps, so there is nothing to measure the work against or to raise (N74). */
     NO_REPS,
 
-    /** Below the ceiling the reps move; at it, the movement's own weight step (N74). */
+    /** Below the ceiling the reps move; at it, the movement's own weight step (N74). A set done above
+     * the plan's load is offered the weight below the ceiling too, because that load is the stale number
+     * (N397). */
     REPS_THEN_LOAD,
 
     /** Reps below the ceiling, and nothing to raise once the ceiling is reached (N74). */

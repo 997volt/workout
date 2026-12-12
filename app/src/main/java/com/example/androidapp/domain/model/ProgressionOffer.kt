@@ -20,7 +20,9 @@ package com.example.androidapp.domain.model
  * step even when a sibling missed. The range a set was authored with — "Reps from"/"Reps to" — is
  * never edited by progression: a set below its ceiling earns **reps**, and a set at the ceiling earns
  * the **weight**, which puts the climb back on the range's floor. The two directions are therefore
- * exclusive wherever the plan wrote a ceiling; a plan that wrote none keeps both, as it always has.
+ * exclusive wherever the plan wrote a ceiling — **except** where the session lifted more than the plan
+ * names, which makes the plan's load the stale number rather than the reps the open one (N397), so the
+ * weight is offered beside the rep there; a plan that wrote none keeps both, as it always has.
  *
  * **The app still only suggests.** The offer is inert until the lifter accepts one of its directions,
  * and accepting writes the plan and nothing else (DECISIONS.md's "the app suggests; it never writes").
@@ -284,6 +286,16 @@ data class ProgressionOffer(
      * seconds and a rep or load step only for one it measured in reps.
      */
     val seconds: ProgressionStep<Int>? = null,
+    /**
+     * True when the session lifted more than the plan names, so the plan's load is the stale number
+     * (ROADMAP N397).
+     *
+     * The rep half of the rule moves the plan's *reps* and used to leave its weight alone, which
+     * answered a set done at a heavier bar with a prescription lighter than the work that earned it —
+     * 12 kg × 10 earned 10 kg × 11. This flag is what *Done*'s pre-pick reads: where the load was
+     * beaten the weight is the step that repairs the plan, and the rep stays available to take by hand.
+     */
+    val planLoadBeaten: Boolean = false,
 ) {
     /**
      * The directions this offer could be taken in, in the order the dialog draws them (ROADMAP N236).
@@ -472,7 +484,9 @@ private fun ProgressionPlanSet.holdMiss(
  * **Below the range's ceiling the reps move and the weight waits**, and the target becomes one past
  * what was actually done rather than one past the number the plan asked for — asked 5, did 7 of an 8
  * ceiling, next target 8, so the plan tracks the lifter. **At the ceiling the weight moves instead**,
- * and a plan that wrote no ceiling is the case that keeps both directions, as it always did. A set at
+ * and a plan that wrote no ceiling is the case that keeps both directions, as it always did. **A set
+ * performed above the plan's load is the other exception**: the weight is offered beside the rep,
+ * because the number the session has already beaten is the plan's load (N397). A set at
  * the ceiling with no load to raise returns null, which [toPrompt] states as [ProgressionMiss.TOPPED_OUT].
  *
  * The weight step lands **above what the session lifted**, not one step above the stored number
@@ -504,6 +518,9 @@ private fun ProgressionPlanSet.offerFor(
     val load = addedWeightGrams?.let { planned ->
         ProgressionStep(planned, stepAbove(planned, done.addedWeightGrams ?: planned, stepGrams))
     }
+    // The number the session has already beaten is the plan's load, not the reps it still has room in
+    // (N397).
+    val beaten = loadBeaten(load, done.addedWeightGrams)
     return when {
         // The plan prescribes seconds and the set was held: the step is time, and only time.
         seconds != null -> ProgressionOffer(set = this, seconds = seconds)
@@ -520,14 +537,19 @@ private fun ProgressionPlanSet.offerFor(
             set = this,
             reps = ProgressionStep(reps, reps + REPS_PER_STEP),
             load = load,
+            planLoadBeaten = beaten,
         )
 
+        // Below the ceiling the rep is the plan's own climb, and the weight rides beside it only where
+        // the session has already beaten the load the plan names (N397).
         done.reps < ceiling -> ProgressionOffer(
             set = this,
             reps = ProgressionStep(reps, minOf(done.reps + REPS_PER_STEP, ceiling)),
+            load = load?.takeIf { beaten },
+            planLoadBeaten = beaten,
         )
 
-        else -> load?.let { ProgressionOffer(set = this, load = it) }
+        else -> load?.let { ProgressionOffer(set = this, load = it, planLoadBeaten = beaten) }
     }
 }
 
@@ -545,6 +567,15 @@ internal fun stepAbove(planned: Long, performed: Long, stepGrams: Long): Long {
     val steps = ((performed - planned) / step) + 1
     return planned + steps.coerceAtLeast(1L) * step
 }
+
+/**
+ * True when the session lifted more than the plan names, so the plan's load is the stale number (ROADMAP N397).
+ *
+ * [lifted] is the performed **added** weight, which is null where the set states assistance: a machine's help
+ * and a bar's kilograms are not the same quantity, so nothing is beaten there (B258).
+ */
+private fun loadBeaten(load: ProgressionStep<Long>?, lifted: Long?): Boolean =
+    load != null && lifted != null && load.from < lifted
 
 /** True when this set names an added load a step can raise — what [progressionRuleFor] reads (N74). */
 val ProgressionPlanSet.namesAddedLoad: Boolean get() = addedWeightGrams != null

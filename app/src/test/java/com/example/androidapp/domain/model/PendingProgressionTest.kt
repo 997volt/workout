@@ -70,6 +70,16 @@ class PendingProgressionTest {
     }
 
     @Test
+    fun chooseEveryOffer_takesTheWeight_whenThePlanWasBeaten() {
+        // N397: where the session lifted above the plan's load the weight is the number the plan is behind,
+        // so "take every offer" chooses it rather than the rep the same row also offers.
+        val question = pending(beatenRow("ts-0")).chooseEveryOffer()
+
+        assertThat(question.sets.single().direction).isEqualTo(ProgressionDirection.LOAD)
+        assertThat(question.chosen.map { it.direction }).containsExactly(ProgressionDirection.LOAD)
+    }
+
+    @Test
     fun chooseEveryOffer_skipsAWrittenRow() {
         val applied = pending(repRow("ts-0")).applied("ts-0", planSet("ts-0").copy(targetRepsCurrent = 6))
         val question = applied.chooseEveryOffer()
@@ -163,6 +173,18 @@ class PendingProgressionTest {
             set = planSet(setId),
             reps = ProgressionStep(5, 6),
             load = ProgressionStep(100_000L, 102_500L),
+        ),
+    )
+
+    /** A set that beat the plan's load and still had reps in the range: both directions, load behind (N397). */
+    private fun beatenRow(setId: String) = ProgressionSetPrompt(
+        planned = planSet(setId),
+        performed = ProgressionPerformance(reps = 5, weightGrams = 120_000L),
+        offer = ProgressionOffer(
+            set = planSet(setId),
+            reps = ProgressionStep(5, 6),
+            load = ProgressionStep(100_000L, 122_500L),
+            planLoadBeaten = true,
         ),
     )
 

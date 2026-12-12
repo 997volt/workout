@@ -169,6 +169,27 @@ class ProgressionDialogTest {
     }
 
     @Test
+    fun aSetThatBeatThePlan_offersTheWeightBesideTheRep() {
+        // N397: 10 kg × 10 answered with 12 kg × 10. The plan's load is the number the session has beaten,
+        // so the weight is drawn beside the rep instead of waiting for the ceiling, and its chip names the
+        // half of the write a load step makes on a real range — the climb restarting on the floor.
+        val offer = ProgressionOffer(
+            set = planSet("ts-0"),
+            reps = ProgressionStep(5, 6),
+            load = ProgressionStep(100_000L, 122_500L),
+            planLoadBeaten = true,
+        )
+        show(question(row("ts-0", performed = done(reps = 5, weight = 120_000L), offer = offer)))
+
+        composeTestRule.onNodeWithTag(TestTags.Progression.reps("ts-0")).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(TestTags.Progression.load("ts-0")).assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag(TestTags.Progression.load("ts-0")).performClick()
+
+        assertEquals("ts-0" to ProgressionDirection.LOAD, toggled)
+    }
+
+    @Test
     fun theBulkPicks_appearOnlyWhereTwoSetsWouldTakeTheSameTap() {
         show(question(row("ts-0"), row("ts-1")))
 
