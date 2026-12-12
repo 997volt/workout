@@ -6,6 +6,7 @@ import com.example.androidapp.domain.DataResult
 import com.example.androidapp.domain.TimeSource
 import com.example.androidapp.domain.ZoneSource
 import com.example.androidapp.domain.model.DeloadWeek
+import com.example.androidapp.domain.model.PendingOccurrence
 import com.example.androidapp.domain.model.ProgramKind
 import com.example.androidapp.domain.model.ProgramPhases
 import com.example.androidapp.domain.model.ProgramSchedule
@@ -106,6 +107,25 @@ data class TodayPlan(
     val dueDate: LocalDate? = null,
     /** True when [dueDate] is behind today, which is the wording the card uses. */
     val isOverdue: Boolean = false,
+    /**
+     * The day this workout was scheduled and missed, or null for one that is still today's (ROADMAP N399).
+     *
+     * A catch-up card is an ordinary plan card otherwise — same preview, same start — so the missed day
+     * travels as a field rather than as a second card type, and the subtitle is the only thing that reads it.
+     */
+    val missedOn: LocalDate? = null,
+)
+
+/**
+ * The week's oldest miss, offered as a card (ROADMAP N399).
+ *
+ * [remaining] counts the other misses this week: the card offers one workout, and a week off would
+ * otherwise turn home into a list of everything undone. Nothing here marks the miss as seen — it stays
+ * missed until a session settles it or a skip is recorded.
+ */
+data class CatchUpPlan(
+    val plan: TodayPlan,
+    val remaining: Int,
 )
 
 /**
@@ -706,3 +726,29 @@ internal fun todaysPlanFor(
             }
         }
     }
+
+/**
+ * The week's oldest miss, as the card that offers it, or null when nothing was missed (ROADMAP N399).
+ *
+ * `pendingOccurrences` already answers the question — this week's scheduled days with neither a session nor
+ * a recorded skip, oldest first, with blocks and exempt weeks left out (B163, B195) — so the card is its
+ * head and [CatchUpPlan.remaining] is the rest. **The oldest**, because that is the order the program itself
+ * wrote and the occurrence the start gate's *Do it now* picks; a tie on one day keeps the programs' own
+ * order. Pure, so the choice is tested without a database or a screen.
+ */
+internal fun catchUpFor(occurrences: List<PendingOccurrence>): CatchUpPlan? {
+    val first = occurrences.minByOrNull { it.date } ?: return null
+    return CatchUpPlan(
+        plan = TodayPlan(
+            // The slot's own id, so the card's preview and start read the occurrence it belongs to (N73).
+            id = first.slotId,
+            templateId = first.templateId,
+            name = first.templateName,
+            exerciseCount = first.exerciseCount,
+            slotId = first.slotId,
+            programName = first.programName.takeIf { it.isNotEmpty() },
+            missedOn = first.date,
+        ),
+        remaining = occurrences.size - 1,
+    )
+}

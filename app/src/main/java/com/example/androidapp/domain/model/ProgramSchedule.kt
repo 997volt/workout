@@ -73,6 +73,15 @@ data class PendingOccurrence(
     val templateName: String,
     val weekday: DayOfWeek,
     val date: LocalDate,
+    /**
+     * The program that scheduled it, for the card that offers the miss (ROADMAP N399).
+     *
+     * Read here because the prompt never needed it and the catch-up card does: a day can carry slots from
+     * more than one program (P3.12), and two cards may name the same workout (N127).
+     */
+    val programName: String = "",
+    /** What the workout plans, for the card's own line (ROADMAP N399). */
+    val exerciseCount: Int = 0,
 )
 
 /**
@@ -208,6 +217,9 @@ object ProgramSchedule {
                     templateName = slot.templateName,
                     weekday = weekday,
                     date = date,
+                    // The slot already carries what the card shows; the program's own name is the
+                    // repository's, because a slot is keyed to a program id rather than to the row (N399).
+                    exerciseCount = slot.exerciseCount,
                 )
             }
             // Stable, so slots sharing a day keep the program's order.

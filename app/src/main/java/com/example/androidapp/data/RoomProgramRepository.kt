@@ -490,16 +490,20 @@ class RoomProgramRepository @Inject constructor(
             // skip that settled a session weeks before it was due (B195).
             if (program.kind == ProgramKind.SEQUENCE) return@forEach
             if (program.id in exemptWeeks) return@forEach
+            val domain = program.toDomain()
             val slots = dao.findSlotDetails(program.id).map { it.toDomain() }
-            pending += ProgramSchedule.pendingOccurrences(
+            val missed = ProgramSchedule.pendingOccurrences(
                 // A phased program is asked about the week it is training now (N292); a program with
                 // no phases answers with every slot, exactly as before.
-                slots = ProgramPhases.currentSlots(program.toDomain(), slots, today, zone),
+                slots = ProgramPhases.currentSlots(domain, slots, today, zone),
                 sessions = sessions,
                 skips = skips,
                 today = today,
                 substitutions = substitutions,
             )
+            // A slot knows its program only by id, and the card that offers the miss names the program
+            // beside the workout the way every other card does (N127, N399).
+            pending += missed.map { it.copy(programName = domain.name) }
         }
         pending.sortedBy { it.date }
     }
