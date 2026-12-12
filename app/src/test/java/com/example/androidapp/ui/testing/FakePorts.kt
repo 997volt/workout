@@ -232,6 +232,17 @@ internal class FakeProgramRepository : ProgramRepository {
     /** Every substitution as the slot, its week and the stand-in (null is the restore). */
     val substitutions = mutableListOf<Triple<String, LocalDate, String?>>()
 
+    /**
+     * The week's missed days, for the screens that offer them (ROADMAP N399).
+     *
+     * Empty is the ordinary day, and it is the default because most orchestrations have nothing to miss
+     * against — home reads this port now, so a fake that threw here failed every home test at once.
+     */
+    var pending: List<PendingOccurrence> = emptyList()
+
+    /** Every skip as the slots and the week they were written off for (N399). */
+    val skips = mutableListOf<Pair<List<String>, LocalDate>>()
+
     /** Every skipped block session and the day the ViewModel dated it. */
     val blockSkips = mutableListOf<Pair<String, LocalDate>>()
 
@@ -343,12 +354,15 @@ internal class FakeProgramRepository : ProgramRepository {
     override suspend fun pendingOccurrences(
         today: LocalDate,
         zone: ZoneId,
-    ): DataResult<List<PendingOccurrence>> = unused()
+    ): DataResult<List<PendingOccurrence>> = DataResult.Success(pending)
 
     override suspend fun skipOccurrences(
         slotIds: List<String>,
         weekStart: LocalDate,
-    ): DataResult<Unit> = unused()
+    ): DataResult<Unit> {
+        skips += slotIds to weekStart
+        return DataResult.Success(Unit)
+    }
 
     override suspend fun skipBlockSession(slotId: String, day: LocalDate): DataResult<Unit> {
         blockSkips += slotId to day

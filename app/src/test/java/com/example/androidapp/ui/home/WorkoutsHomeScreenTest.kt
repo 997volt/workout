@@ -24,6 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.time.DayOfWeek
 import java.time.Instant
+import java.time.LocalDate
 
 /**
  * The home screen (ROADMAP N1).
@@ -56,6 +57,8 @@ class WorkoutsHomeScreenTest {
         val onStartTemplate: (TodayPlan) -> Unit = {},
         val onSubstituteTemplate: (TodayPlan, String?, String?) -> Unit = { _, _, _ -> },
         val onSkipBlock: (TodayPlan) -> Unit = {},
+        val onStartCatchUp: (TodayPlan) -> Unit = {},
+        val onSkipOccurrence: (TodayPlan) -> Unit = {},
         val onOpenPrograms: () -> Unit = {},
         val onOpenMeasurements: () -> Unit = {},
         val onMeasureToday: () -> Unit = {},
@@ -105,6 +108,8 @@ class WorkoutsHomeScreenTest {
                     onOpenPlannedWorkout = actions.onOpenPlannedWorkout,
                     onSubstituteTemplate = actions.onSubstituteTemplate,
                     onSkipBlock = actions.onSkipBlock,
+                    onStartCatchUp = actions.onStartCatchUp,
+                    onSkipOccurrence = actions.onSkipOccurrence,
                     onOpenPrograms = actions.onOpenPrograms,
                     onOpenMeasurements = actions.onOpenMeasurements,
                     onMeasureToday = actions.onMeasureToday,
@@ -806,6 +811,135 @@ class WorkoutsHomeScreenTest {
         assertThat(picked?.first?.slotId).isEqualTo("slot-1")
         assertThat(picked?.second).isNull()
     }
+
+    @Test
+    fun aMissedDay_isOffered_onARestDay() {
+        // N399: the day itself is rest and that is still true — the week's undone work is the other fact,
+        // and it is the one a rest day has nothing else to say.
+        setScreen(
+            WorkoutsHomeUiState(
+                isLoading = false,
+                hasActiveProgram = true,
+                catchUp = catchUpState(),
+            ),
+        )
+
+        scrollToNoPlan()
+        composeTestRule.onNodeWithTag(TestTags.HOME_NO_PLAN).assertIsDisplayed()
+        scrollTo(TestTags.Home.startCatchUp("slot-missed"))
+        composeTestRule.onNodeWithTag(TestTags.Home.startCatchUp("slot-missed")).assertIsDisplayed()
+    }
+
+    @Test
+    fun theMissedDay_isDrawnUnderToday() {
+        // N115/B239: the day keeps the place it always has, and the week's undone work sits under it rather
+        // than pushing it down the screen.
+        setScreen(
+            WorkoutsHomeUiState(
+                isLoading = false,
+                todaysPlan = listOf(
+                    TodayPlan(
+                        id = "slot-1",
+                        templateId = "t1",
+                        name = "Heavy lower",
+                        exerciseCount = 4,
+                        slotId = "slot-1",
+                    ),
+                ),
+                catchUp = catchUpState(),
+            ),
+        )
+
+        scrollTo(TestTags.Home.startCatchUp("slot-missed"))
+        val today = composeTestRule.onNodeWithTag(TestTags.Home.startPlan("slot-1")).getUnclippedBoundsInRoot()
+        val missed = composeTestRule.onNodeWithTag(TestTags.Home.startCatchUp("slot-missed"))
+            .getUnclippedBoundsInRoot()
+
+        assertWithMessage("the missed day is drawn under today's")
+            .that(missed.top >= today.bottom)
+            .isTrue()
+    }
+
+    @Test
+    fun theCatchUpCard_startsTheMissedDay() {
+        var started: TodayPlan? = null
+        setScreen(
+            state = WorkoutsHomeUiState(isLoading = false, hasActiveProgram = true, catchUp = catchUpState()),
+            actions = Actions(onStartCatchUp = { started = it }),
+        )
+
+        scrollTo(TestTags.Home.startCatchUp("slot-missed"))
+        composeTestRule.onNodeWithTag(TestTags.Home.startCatchUp("slot-missed")).performClick()
+
+        assertThat(started?.slotId).isEqualTo("slot-missed")
+    }
+
+    @Test
+    fun theCatchUpCard_letsTheDayGo() {
+        // N399: the card's other answer is the same write the gate's Continue makes for a whole week. Without
+        // it a card nobody intends to do would sit on the screen until the week ended.
+        var skipped: TodayPlan? = null
+        setScreen(
+            state = WorkoutsHomeUiState(isLoading = false, hasActiveProgram = true, catchUp = catchUpState()),
+            actions = Actions(onSkipOccurrence = { skipped = it }),
+        )
+
+        scrollTo(TestTags.Home.skipCatchUp("slot-missed"))
+        composeTestRule.onNodeWithTag(TestTags.Home.skipCatchUp("slot-missed")).performClick()
+
+        assertThat(skipped?.id).isEqualTo("slot-missed")
+    }
+
+    @Test
+    fun withNothingMissed_thereIsNoCatchUpCard() {
+        setScreen(
+            WorkoutsHomeUiState(
+                isLoading = false,
+                todaysPlan = listOf(
+                    TodayPlan(
+                        id = "slot-1",
+                        templateId = "t1",
+                        name = "Heavy lower",
+                        exerciseCount = 4,
+                        slotId = "slot-1",
+                    ),
+                ),
+            ),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.Home.startCatchUp("slot-missed")).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.Home.CATCH_UP_MORE).assertDoesNotExist()
+    }
+
+    @Test
+    fun theRestOfTheWeek_isCounted_notListed() {
+        // A week off must not turn home into a backlog: the card offers one workout and says how many more
+        // are behind it (N399).
+        setScreen(
+            WorkoutsHomeUiState(
+                isLoading = false,
+                hasActiveProgram = true,
+                catchUp = catchUpState(remaining = 2),
+            ),
+        )
+
+        scrollTo(TestTags.Home.CATCH_UP_MORE)
+        composeTestRule.onNodeWithText("2 more missed this week").assertExists()
+    }
+
+    /** The week's oldest miss, as the card draws it (ROADMAP N399). */
+    private fun catchUpState(remaining: Int = 0) = CatchUpPlan(
+        plan = TodayPlan(
+            id = "slot-missed",
+            templateId = "t-missed",
+            name = "Push",
+            exerciseCount = 4,
+            slotId = "slot-missed",
+            programName = "Upper/Lower",
+            missedOn = LocalDate.of(2026, 10, 6),
+        ),
+        remaining = remaining,
+    )
 
     private companion object {
         val todayPlanWithTemplates = WorkoutsHomeUiState(

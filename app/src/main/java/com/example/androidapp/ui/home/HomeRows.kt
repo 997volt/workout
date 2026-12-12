@@ -76,6 +76,8 @@ internal fun HomeBody(
     onStartTemplate: (TodayPlan) -> Unit,
     onSubstitute: (TodayPlan) -> Unit,
     onSkipBlock: (TodayPlan) -> Unit,
+    onStartCatchUp: (TodayPlan) -> Unit,
+    onSkipOccurrence: (TodayPlan) -> Unit,
     onOpenPlannedWorkout: (TodayPlan) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -91,6 +93,7 @@ internal fun HomeBody(
             onStartTemplate = onStartTemplate,
             onSubstitute = onSubstitute,
             onSkipBlock = onSkipBlock,
+            catchUp = CatchUpActions(onStart = onStartCatchUp, onSkip = onSkipOccurrence),
             onOpenPlannedWorkout = onOpenPlannedWorkout,
         )
         // **The day is always at the foot** (N115, amended by B239). The day's work belongs under the
@@ -180,23 +183,34 @@ private fun LazyListScope.planItems(
                 finishedBlocks = state.finishedBlocks,
             )
         }
-        // The day's way in, and it never leaves: the prompt while today has nothing, the way back into the
-        // entry once it does (B182). A rest day is exactly when a weigh-in *is* the day's entry (N138).
-        measureTodayRow(recorded = state.todayIsMeasured, onMeasureToday = actions.onMeasureToday)
-        return
+    } else {
+        item(key = "today") {
+            SectionHeader(text = stringResource(R.string.home_today, state.today.longLabel()))
+        }
+        items(state.todaysPlan.size, key = { state.todaysPlan[it].id }) { index ->
+            val plan = state.todaysPlan[index]
+            TodayPlanCard(
+                plan = plan,
+                onOpen = { actions.onOpenPlannedWorkout(plan) },
+                onStart = { actions.onStartTemplate(plan) },
+                onSubstitute = { actions.onSubstitute(plan) },
+                onSkipBlock = { actions.onSkipBlock(plan) },
+            )
+        }
     }
-    item(key = "today") {
-        SectionHeader(text = stringResource(R.string.home_today, state.today.longLabel()))
-    }
-    items(state.todaysPlan.size, key = { state.todaysPlan[it].id }) { index ->
-        val plan = state.todaysPlan[index]
-        TodayPlanCard(
-            plan = plan,
-            onOpen = { actions.onOpenPlannedWorkout(plan) },
-            onStart = { actions.onStartTemplate(plan) },
-            onSubstitute = { actions.onSubstitute(plan) },
-            onSkipBlock = { actions.onSkipBlock(plan) },
-        )
+    // **The week's own undone work, under the day rather than above it** (N115, N399): the day keeps the
+    // place B239 gave it, and a workout that is still there tomorrow is exactly what this card is for. It is
+    // drawn on a rest day too, which is when it is most useful.
+    state.catchUp?.let { catchUp ->
+        item(key = "catch_up:" + catchUp.plan.id) {
+            CatchUpCard(
+                plan = catchUp.plan,
+                remaining = catchUp.remaining,
+                onOpen = { actions.onOpenPlannedWorkout(catchUp.plan) },
+                onStart = { actions.catchUp.onStart(catchUp.plan) },
+                onSkip = { actions.catchUp.onSkip(catchUp.plan) },
+            )
+        }
     }
     // Under the day's own workout (N138), and still there once the day is written (B182).
     measureTodayRow(recorded = state.todayIsMeasured, onMeasureToday = actions.onMeasureToday)
@@ -294,6 +308,91 @@ private fun TodayPlanCard(
     onSkipBlock: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    PlanCardContent(plan = plan, onOpen = onOpen, modifier = modifier) {
+        PlanCardActions(
+            plan = plan,
+            onStart = onStart,
+            onSubstitute = onSubstitute,
+            onSkipBlock = onSkipBlock,
+        )
+    }
+}
+
+/**
+ * The week's missed workout, kept on the screen the day after it was scheduled (ROADMAP N399).
+ *
+ * It is an ordinary plan card — the same name, subtitle and preview — with the week's own two answers
+ * instead of the day's: **Start**, which goes through the gate marked as the answer to the miss so the
+ * question is not asked twice, and **Skip**, which writes the day off the way *Continue* writes off a whole
+ * week. Substitute stays on the day's own card: a missed day is either done or let go, and training
+ * something else is starting something else.
+ */
+@Composable
+private fun CatchUpCard(
+    plan: TodayPlan,
+    remaining: Int,
+    onOpen: () -> Unit,
+    onStart: () -> Unit,
+    onSkip: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier) {
+        PlanCardContent(plan = plan, onOpen = onOpen) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppTextButton(
+                    onClick = onSkip,
+                    modifier = Modifier.testTag(TestTags.Home.skipCatchUp(plan.id)),
+                ) {
+                    Text(stringResource(R.string.home_catch_up_skip))
+                }
+                Button(
+                    onClick = onStart,
+                    // The same tonal container today's Start wears: one action, one colour (N83).
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    ),
+                    modifier = Modifier
+                        .padding(start = 4.dp)
+                        .testTag(TestTags.Home.startCatchUp(plan.id)),
+                ) {
+                    Text(stringResource(R.string.home_plan_start))
+                }
+            }
+        }
+        if (remaining > 0) {
+            // The rest of the week is a count, not a list: a week off must not turn home into a backlog.
+            Text(
+                text = pluralStringResource(R.plurals.home_catch_up_more, remaining, remaining),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(start = 16.dp, top = 4.dp)
+                    .testTag(TestTags.Home.CATCH_UP_MORE),
+            )
+        }
+    }
+}
+
+/**
+ * A plan card's name, supporting line and preview gesture, shared by both cards that carry one (N399).
+ *
+ * The actions are the caller's: the day's card offers substitute and start, the catch-up card offers start
+ * and skip, and everything above them is the same sentence about the same kind of thing.
+ */
+@Composable
+private fun PlanCardContent(
+    plan: TodayPlan,
+    onOpen: () -> Unit,
+    modifier: Modifier = Modifier,
+    actions: @Composable () -> Unit,
+) {
     val exercises = pluralStringResource(
         R.plurals.home_plan_exercises,
         plan.exerciseCount,
@@ -321,12 +420,7 @@ private fun TodayPlanCard(
                 )
             }
         }
-        PlanCardActions(
-            plan = plan,
-            onStart = onStart,
-            onSubstitute = onSubstitute,
-            onSkipBlock = onSkipBlock,
-        )
+        actions()
     }
 }
 
@@ -442,11 +536,15 @@ private fun PlanCardActions(
 @Composable
 private fun planSubtitle(plan: TodayPlan, exercises: String): String {
     val summary = plan.programName?.let { "$exercises · $it" } ?: exercises
-    if (plan.isSequence) return sequenceSubtitle(plan, summary)
-    return if (plan.isDeload) {
-        stringResource(R.string.home_plan_deload_summary, summary)
-    } else {
-        summary
+    val missed = plan.missedOn
+    return when {
+        plan.isSequence -> sequenceSubtitle(plan, summary)
+        // A missed day says which day it was, the way a block's card says when it was due (N176, N399).
+        missed != null ->
+            stringResource(R.string.home_plan_missed, missed.dayOfWeek.longLabel(), summary)
+
+        plan.isDeload -> stringResource(R.string.home_plan_deload_summary, summary)
+        else -> summary
     }
 }
 
@@ -593,13 +691,26 @@ private fun LazyListScope.measureTodayRow(recorded: Boolean, onMeasureToday: () 
  *
  * One bundle rather than four parameters, the shape [WayInActions] has — and the reason is not the ceiling
  * alone: these are one surface's actions, and a caller that wires three of them has wired the surface.
+ *
+ * The missed day's two answers arrive as [CatchUpActions] rather than beside these: they belong to the card
+ * under the day, which is the week's occurrence and not today's, and a caller that wires today has not wired
+ * that one (N399).
  */
 internal class TodayActions(
     val onMeasureToday: () -> Unit,
     val onStartTemplate: (TodayPlan) -> Unit,
     val onSubstitute: (TodayPlan) -> Unit,
     val onSkipBlock: (TodayPlan) -> Unit,
+    val catchUp: CatchUpActions,
     val onOpenPlannedWorkout: (TodayPlan) -> Unit,
+)
+
+/** The catch-up card's two answers: start the missed workout, or let the day go (ROADMAP N399). */
+internal class CatchUpActions(
+    /** The start *is* the answer the gate would ask for, so it is not asked again (N399). */
+    val onStart: (TodayPlan) -> Unit,
+    /** Records that the missed day was passed over, which takes its card away (N399). */
+    val onSkip: (TodayPlan) -> Unit,
 )
 
 /**

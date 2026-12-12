@@ -157,6 +157,20 @@ fun WorkoutsHomeRoute(
         ),
         // A block's own skip, which is a write and reports both ways (B195).
         onSkipBlock = rememberSkipBlock(viewModel, scope, { message = it }, { failure = it }),
+        // The week's missed workout (N399): starting it answers the gate's question rather than being asked
+        // it again, and skipping it writes that day off the way the gate's Continue does for a whole week.
+        onStartCatchUp = { plan ->
+            requestStart(
+                StartIntent(
+                    templateId = plan.templateId,
+                    label = plan.name,
+                    // The occurrence's own slot, so the prefill reads that day's history (N73).
+                    slotId = plan.slotId,
+                    settlesMissedDay = true,
+                ),
+            )
+        },
+        onSkipOccurrence = rememberSkipOccurrence(viewModel, scope, { message = it }, { failure = it }),
         onOpenPrograms = onOpenPrograms,
         onOpenMeasurements = onOpenMeasurements,
         onMeasureToday = onMeasureToday,
@@ -193,6 +207,23 @@ private fun rememberSkipBlock(
 ): (TodayPlan) -> Unit {
     val skipped = stringResource(R.string.home_block_skipped)
     return skipBlockSession(scope, viewModel, onDone = { onMessage(skipped) }, onFailure = onFailure)
+}
+
+/**
+ * A missed day's skip, with the sentence it reports (ROADMAP N399).
+ *
+ * Its own composable for the reason the block's has one: letting a day go is a write, and a failure has to be
+ * said rather than swallowed.
+ */
+@Composable
+private fun rememberSkipOccurrence(
+    viewModel: WorkoutsHomeViewModel,
+    scope: CoroutineScope,
+    onMessage: (String) -> Unit,
+    onFailure: (DataError) -> Unit,
+): (TodayPlan) -> Unit {
+    val skipped = stringResource(R.string.home_catch_up_skipped)
+    return skipOccurrence(scope, viewModel, onDone = { onMessage(skipped) }, onFailure = onFailure)
 }
 
 @Composable
@@ -232,6 +263,15 @@ fun WorkoutsHomeScreen(
     onSubstituteTemplate: (TodayPlan, String?, String?) -> Unit,
     /** Lets a block's next session go, which is the only way past one that cannot be trained (B195). */
     onSkipBlock: (TodayPlan) -> Unit,
+    /**
+     * Starts the week's missed workout, as the answer to the question the gate would ask (ROADMAP N399).
+     *
+     * Its own action rather than [onStartTemplate] because the intent it builds is not the same: this start
+     * *is* the answer to the miss, so it is not asked about again.
+     */
+    onStartCatchUp: (TodayPlan) -> Unit,
+    /** Records that the missed day was passed over, which takes its card away (ROADMAP N399). */
+    onSkipOccurrence: (TodayPlan) -> Unit,
     modifier: Modifier = Modifier,
     message: String? = null,
 ) {
@@ -280,6 +320,8 @@ fun WorkoutsHomeScreen(
             onStartTemplate = onStartTemplate,
             onSubstitute = { plan -> substituting = SubstituteRequest(plan) },
             onSkipBlock = onSkipBlock,
+            onStartCatchUp = onStartCatchUp,
+            onSkipOccurrence = onSkipOccurrence,
             onOpenPlannedWorkout = onOpenPlannedWorkout,
             modifier = Modifier.padding(innerPadding),
         )
@@ -393,6 +435,8 @@ private fun HomeContent(
     onStartTemplate: (TodayPlan) -> Unit,
     onSubstitute: (TodayPlan) -> Unit,
     onSkipBlock: (TodayPlan) -> Unit,
+    onStartCatchUp: (TodayPlan) -> Unit,
+    onSkipOccurrence: (TodayPlan) -> Unit,
     onOpenPlannedWorkout: (TodayPlan) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -413,6 +457,8 @@ private fun HomeContent(
             onStartTemplate = onStartTemplate,
             onSubstitute = onSubstitute,
             onSkipBlock = onSkipBlock,
+            onStartCatchUp = onStartCatchUp,
+            onSkipOccurrence = onSkipOccurrence,
             onOpenPlannedWorkout = onOpenPlannedWorkout,
             modifier = modifier,
         )
@@ -513,6 +559,8 @@ private fun WorkoutsHomeScreenPreview() {
             onDismissMessage = {},
             onSubstituteTemplate = { _, _, _ -> },
             onSkipBlock = {},
+            onStartCatchUp = {},
+            onSkipOccurrence = {},
         )
     }
 }

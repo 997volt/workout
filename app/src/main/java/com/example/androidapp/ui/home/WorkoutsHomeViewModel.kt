@@ -236,6 +236,14 @@ data class WorkoutsHomeUiState(
     /** Whether any program is followed, which is what makes an empty day a rest day (ROADMAP N126). */
     val hasActiveProgram: Boolean = false,
     /**
+     * The week's oldest missed workout, offered on the screen the day after it was scheduled (ROADMAP N399).
+     *
+     * A suggestion, not a reschedule: the occurrence stays missed in the record until a session settles it or
+     * the day is skipped, and nothing about the program changes. Null when nothing this week was missed —
+     * which is every ordinary day.
+     */
+    val catchUp: CatchUpPlan? = null,
+    /**
      * True when a followed program's current week is **exempt** (ROADMAP N300).
      *
      * The week's workouts are still the program's own and are still offered; only its days are left
@@ -484,27 +492,47 @@ class WorkoutsHomeViewModel @Inject constructor(
         val isExemptWeek: Boolean,
         val sequencePlans: List<TodayPlan>,
         val schedules: Map<String, SequenceSchedule>,
+        /** The week's oldest miss, or null when nothing was missed (ROADMAP N399). */
+        val catchUp: CatchUpPlan? = null,
     )
+
+    /**
+     * The week's oldest miss, read per screen day rather than on a ticker (ROADMAP N399).
+     *
+     * `pendingOccurrences` is the gate's own question, asked here so home can draw its answer: a suspended
+     * read, so it re-asks when the day rolls over and when the programs change underneath it. **A failed
+     * read is no card**, the same way the gate proceeds on one — a schedule lookup must not be able to take
+     * the screen's day away.
+     */
+    private val catchUp: Flow<CatchUpPlan?> = screenDay.flatMapLatest { screen ->
+        flow {
+            val result = programRepository.pendingOccurrences(screen.date, screen.zone)
+            emit((result as? DataResult.Success)?.data?.let(::catchUpFor))
+        }
+    }
 
     private val programsPart: Flow<ProgramsPart> =
         combine(
-            activePrograms,
-            activeProgramSlots,
-            deloadWeeks,
-            exemptWeek,
-            combine(activePrograms, sequenceSchedules, screenDay) { programs, schedules, screen ->
-                sequenceTodayPlans(programs, schedules, screen.date) to schedules
+            combine(
+                activePrograms,
+                activeProgramSlots,
+                deloadWeeks,
+                exemptWeek,
+                combine(activePrograms, sequenceSchedules, screenDay) { programs, schedules, screen ->
+                    sequenceTodayPlans(programs, schedules, screen.date) to schedules
+                },
+            ) { programs, slots, deloads, exempt, sequences ->
+                ProgramsPart(
+                    programs = programs,
+                    slots = slots,
+                    deloadWeeks = deloads,
+                    isExemptWeek = exempt,
+                    sequencePlans = sequences.first,
+                    schedules = sequences.second,
+                )
             },
-        ) { programs, slots, deloads, exempt, sequences ->
-            ProgramsPart(
-                programs = programs,
-                slots = slots,
-                deloadWeeks = deloads,
-                isExemptWeek = exempt,
-                sequencePlans = sequences.first,
-                schedules = sequences.second,
-            )
-        }
+            catchUp,
+        ) { part, missed -> part.copy(catchUp = missed) }
 
     val uiState: StateFlow<WorkoutsHomeUiState> = combine(
         activeWorkout,
@@ -542,6 +570,7 @@ class WorkoutsHomeViewModel @Inject constructor(
             ),
             // N126: what makes an empty day a rest day rather than a day with nothing to say.
             hasActiveProgram = programs.programs.isNotEmpty(),
+            catchUp = programs.catchUp,
             isExemptWeek = programs.isExemptWeek,
             finishedBlocks = finishedBlockNames(programs.programs, programs.schedules),
             templates = templates,
@@ -596,6 +625,17 @@ class WorkoutsHomeViewModel @Inject constructor(
 
     suspend fun skipBlockSession(slotId: String): DataResult<Unit> =
         programRepository.skipBlockSession(slotId, screenDay.value.date)
+
+    /**
+     * Records that a missed occurrence was passed over, which is what takes its catch-up card away
+     * (ROADMAP N399).
+     *
+     * The same write the gate's *Continue* makes for a whole week, for the one day the card offered. The week
+     * is the one [screenDay] falls in — the day the card was drawn for — so a card pressed just after
+     * midnight still settles the week it named.
+     */
+    suspend fun skipOccurrence(slotId: String): DataResult<Unit> =
+        programRepository.skipOccurrences(slotIds = listOf(slotId), weekStart = weekStart)
 
     suspend fun setSubstitution(slotId: String, templateId: String?): DataResult<Unit> =
         programRepository.setSubstitution(

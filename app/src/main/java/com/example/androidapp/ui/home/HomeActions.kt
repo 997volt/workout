@@ -99,3 +99,27 @@ internal fun substituteOccurrence(
         }
     }
 }
+
+/**
+ * Records that a missed occurrence was passed over, and says so (ROADMAP N399).
+ *
+ * The same write the start gate's *Continue* makes, for the one day the catch-up card offered: that answer
+ * settles a whole week at the point of starting something else, and this one settles the day the lifter
+ * chose to let go. It is also what keeps the card from becoming a permanent resident of the screen.
+ */
+internal fun skipOccurrence(
+    scope: CoroutineScope,
+    viewModel: WorkoutsHomeViewModel,
+    onDone: () -> Unit,
+    onFailure: (DataError) -> Unit,
+): (TodayPlan) -> Unit = { plan ->
+    val slotId = plan.slotId
+    if (slotId != null) {
+        scope.launch {
+            when (val result = viewModel.skipOccurrence(slotId)) {
+                is DataResult.Success -> onDone()
+                is DataResult.Failure -> onFailure(result.error)
+            }
+        }
+    }
+}

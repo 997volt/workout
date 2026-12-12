@@ -4,6 +4,7 @@ import com.example.androidapp.domain.DataError
 import com.example.androidapp.domain.DataResult
 import com.example.androidapp.domain.TimeSource
 import com.example.androidapp.domain.ZoneSource
+import com.example.androidapp.domain.model.PendingOccurrence
 import com.example.androidapp.domain.model.ProgramKind
 import com.example.androidapp.domain.model.WorkoutProgram
 import com.example.androidapp.domain.model.WorkoutSession
@@ -25,6 +26,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -138,6 +140,53 @@ class WorkoutsHomeViewModelTest {
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.isExemptWeek).isTrue()
+    }
+
+    @Test
+    fun aMissedDay_reachesTheState() = runTest(dispatcher) {
+        // N399: home draws its catch-up card from the same pending query the start gate asks, so the two
+        // cannot disagree about which day is outstanding.
+        programs.pending = listOf(
+            PendingOccurrence(
+                slotId = "slot-missed",
+                templateId = "t-missed",
+                templateName = "Push",
+                weekday = DayOfWeek.TUESDAY,
+                date = LocalDate.of(2026, 10, 6),
+                programName = "Upper/Lower",
+                exerciseCount = 4,
+            ),
+        )
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.catchUp?.plan?.slotId).isEqualTo("slot-missed")
+        assertThat(viewModel.uiState.value.catchUp?.remaining).isEqualTo(0)
+    }
+
+    @Test
+    fun withNothingMissed_theStateOffersNoCard() = runTest(dispatcher) {
+        // An ordinary day, and the one that must not grow a row.
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.catchUp).isNull()
+    }
+
+    @Test
+    fun skippingTheMissedDay_writesItsOwnWeek() = runTest(dispatcher) {
+        // N399: the write is the gate's Continue for one day, keyed to the week the card was drawn in, so a
+        // card pressed just after midnight still settles the week it named.
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+
+        val result = viewModel.skipOccurrence("slot-missed")
+
+        assertThat(result).isInstanceOf(DataResult.Success::class.java)
+        assertThat(programs.skips).containsExactly(listOf("slot-missed") to LocalDate.of(2026, 10, 5))
     }
 
     @Test
