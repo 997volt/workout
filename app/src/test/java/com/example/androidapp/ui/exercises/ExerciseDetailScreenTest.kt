@@ -762,6 +762,32 @@ class ExerciseDetailScreenTest {
     }
 
     @Test
+    fun thePrimaryTakenFromASecondary_takesThePickBack() {
+        // N403: the chips are drawn minus the primary, so the pick the new primary swallows has to leave the
+        // list with it — otherwise the field shows *not stated* selected with a hidden value behind it, and
+        // the save drops the value the form never showed.
+        var saved: ExerciseEdit? = null
+        show(customState(isEditing = true), onSave = { saved = it })
+
+        composeTestRule.onNodeWithTag(TestTags.Muscle.secondaryOption("GLUTES"))
+            .performScrollTo()
+            .performClick()
+            .assertIsSelected()
+
+        composeTestRule.onNodeWithTag(TestTags.Muscle.FIELD).performClick()
+        composeTestRule.onNodeWithTag(TestTags.Muscle.option("GLUTES")).performClick()
+
+        // The chip is gone, so the field states *not stated* rather than a list with nothing selected.
+        composeTestRule.onNodeWithTag(TestTags.Muscle.secondaryOption("GLUTES")).assertDoesNotExist()
+        composeTestRule.onNodeWithTag(TestTags.Muscle.SECONDARY_INHERIT).assertIsSelected()
+
+        composeTestRule.onNodeWithTag(TestTags.EXERCISE_EDIT_SAVE).performScrollTo().performClick()
+
+        assertEquals(MuscleGroup.GLUTES, saved?.primaryMuscle)
+        assertEquals(emptyList<MuscleGroup>(), saved?.secondaryMuscles)
+    }
+
+    @Test
     fun aRotation_keepsTheSecondaryChoices() {
         // B349, N403: the draft is `rememberSaveable`, so a new field that misses its saver vanishes on a
         // rotation — the one failure here that nothing else would notice.

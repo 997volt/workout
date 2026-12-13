@@ -457,6 +457,15 @@ private data class ExerciseDraft(
 
     val canSave: Boolean get() = name.isNotBlank() && restIsValid && stepIsValid
 
+    /**
+     * This draft with a new primary muscle, whose own pick leaves the secondary list (ROADMAP N403).
+     *
+     * The chips are drawn minus the primary, so a pick left in the list would be selected with no chip to
+     * show it — the one state the form could display and the save would drop.
+     */
+    fun withPrimary(muscle: MuscleGroup?): ExerciseDraft =
+        copy(primaryMuscle = muscle, secondaryMuscles = secondaryMuscles - setOfNotNull(muscle))
+
     fun toEdit(): ExerciseEdit = ExerciseEdit(
         name = name.trim(),
         primaryMuscle = primaryMuscle,
@@ -700,7 +709,7 @@ private fun ExerciseEditFields(
             options = listOf<MuscleGroup?>(null) + MuscleGroup.entries,
             optionLabel = { it?.label ?: primaryNotStated },
             testTag = TestTags.Muscle.FIELD,
-            onSelect = { onDraftChange(draft.copy(primaryMuscle = it)) },
+            onSelect = { onDraftChange(draft.withPrimary(it)) },
             // Tagged by the enum's name rather than its label, so a test names the group and not the
             // English word for it (B71).
             optionTag = { group -> group?.let { TestTags.Muscle.option(it.name) } },
