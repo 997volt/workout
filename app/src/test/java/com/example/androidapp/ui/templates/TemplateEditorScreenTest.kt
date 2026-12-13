@@ -244,6 +244,32 @@ class TemplateEditorScreenTest {
     }
 
     @Test
+    fun aSetThatArrivesAfterTheEntry_stillOpens() {
+        // N405: the effect keys on the list as well as the id, so the hand-off does not depend on the block
+        // composing with its sets. A plan whose sets are filled in after entry must still open the one the
+        // note named, or the Edit is silently a no-op on exactly the slow read it exists for.
+        val whole = twoOrdinarySets()
+        val arriving = mutableStateOf(
+            whole.copy(exercises = whole.exercises.map { it.copy(sets = emptyList()) }),
+        )
+        composeTestRule.setContent {
+            Editor(
+                state = arriving.value,
+                actions = Actions(),
+                focusExerciseId = "te1",
+                focusSetId = "ts2",
+            )
+        }
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MIN).assertDoesNotExist()
+
+        arriving.value = whole
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_WEIGHT).assertTextContains("80")
+    }
+
+    @Test
     fun aMovementsOwnAnswerToDone_isNamedInThePlansSentence() {
         // ROADMAP N235: the sentence promises a question, so a movement that answers for itself has to say
         // so — otherwise the plan describes a prompt that Done will not show.

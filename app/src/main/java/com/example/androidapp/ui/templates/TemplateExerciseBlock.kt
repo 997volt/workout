@@ -174,6 +174,11 @@ internal fun TemplateExerciseBlock(
  * makes the hand-off single-shot. The block that holds the set claims the id; every other block ignores it,
  * which is what lets the screen hand the same id to the whole list.
  *
+ * **Keyed on the list as well as the id**: the screen reads its plan before it draws a block, but the
+ * hand-off must not depend on that order — a set that arrives under the same id after the entry (a reload,
+ * a restored version) is still the one the note opened, and the applied flag keeps it from reopening what
+ * the lifter closed.
+ *
  * Its own composable because the block is at the length this project allows, and this rule reads on its own.
  */
 @Composable
@@ -184,7 +189,7 @@ private fun OpenFocusedSet(
 ) {
     val openSet by rememberUpdatedState(onOpen)
     var applied by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(focusSetId) {
+    LaunchedEffect(focusSetId, sets) {
         val id = focusSetId ?: return@LaunchedEffect
         if (!applied && sets.any { it.id == id }) {
             openSet(id)
