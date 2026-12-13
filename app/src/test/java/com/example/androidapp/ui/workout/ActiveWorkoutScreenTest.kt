@@ -2011,7 +2011,8 @@ class ActiveWorkoutScreenTest {
         // N402: the places still to come are a look, not an editor. The entry lives in the exercise's own
         // overflow because N53 keeps the header to what is read constantly mid-session.
         val row = plannedRow(logged = 1, planned = 3).copy(
-            suggestion = SetSuggestion(reps = 8, weightGrams = 80_000, targetRpeHalves = 16),
+            suggestion = SetSuggestion(reps = 8, weightGrams = 80_000),
+            planRpeHalves = 16,
             planRows = listOf(
                 PlanSheetRow(
                     place = 2,
@@ -2043,6 +2044,32 @@ class ActiveWorkoutScreenTest {
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_PLAN_SHEET_CLOSE).performClick()
 
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_PLAN_SHEET).assertDoesNotExist()
+    }
+
+    @Test
+    fun theSheetsTargetRpe_isTheExercises_evenWhileARungIsQueued() {
+        // N59, N79: the target effort belongs to the exercise, not to the pending set. A rung carries no
+        // rating of its own, so reading the line off the prefill dropped it exactly when a run was in front
+        // of the lifter — which is when the sheet is worth the most.
+        val row = plannedRow(logged = 1, planned = 3).copy(
+            suggestion = SetSuggestion(reps = 5, weightGrams = 60_000, setType = SetType.DROP),
+            planRpeHalves = 16,
+            planRows = listOf(
+                PlanSheetRow(
+                    place = 3,
+                    position = 3,
+                    role = SetType.DROP,
+                    target = PlannedTarget(reps = null, weightGrams = 60_000, role = SetType.DROP),
+                ),
+            ),
+        )
+
+        setScreen(state(isFinished = false).copy(exercises = listOf(row)))
+
+        composeTestRule.onNodeWithTag(TestTags.exerciseMenu("se1")).performClick()
+        composeTestRule.onNodeWithTag(TestTags.exercisePlan("se1")).performClick()
+
+        composeTestRule.onNodeWithText("Target RPE 8").assertExists()
     }
 
     @Test

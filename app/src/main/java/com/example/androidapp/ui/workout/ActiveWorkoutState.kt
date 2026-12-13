@@ -279,6 +279,13 @@ data class SessionExerciseRow(
      * movement the plan does not name.
      */
     val planRows: List<PlanSheetRow> = emptyList(),
+    /**
+     * The effort the exercise's plan asks for, in half-points, or null when it names none (ROADMAP N59, N402).
+     *
+     * The **exercise's** one target, not the pending set's: a rung carries no rating of its own (N79), so
+     * reading this off [suggestion] dropped the sheet's Target RPE line exactly when a run was queued.
+     */
+    val planRpeHalves: Int? = null,
     /** The plan row this occurrence follows, or null for a movement the plan does not name (B428). */
     val planEntryId: String? = null,
     /**

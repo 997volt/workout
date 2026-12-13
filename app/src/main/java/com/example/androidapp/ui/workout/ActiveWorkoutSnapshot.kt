@@ -249,6 +249,9 @@ private fun SessionExercise.toRow(
             loggedSets = loggedSets,
             nextIndex = loggedSets.count { it.setType.occupiesAPlanPlace },
         ),
+        // The exercise's one target effort, read from the plan rather than from the pending set (N59, N402):
+        // a rung states none of its own, and the sheet states the exercise's.
+        planRpeHalves = plan.plannedEntry?.targetRpeHalves,
         // The taxonomy the recovery gate maps the day's soreness through (N377).
         primaryMuscle = primaryMuscle,
         secondaryMuscles = secondaryMuscles,

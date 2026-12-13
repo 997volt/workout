@@ -44,7 +44,7 @@ internal fun PlanSheetDialog(row: SessionExerciseRow, onDismiss: () -> Unit) {
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                row.suggestion.targetRpeHalves?.let { halves ->
+                row.planRpeHalves?.let { halves ->
                     Text(
                         text = stringResource(R.string.plan_sheet_rpe, Rpe.format(halves)),
                         style = MaterialTheme.typography.bodySmall,
