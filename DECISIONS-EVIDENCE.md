@@ -3390,8 +3390,9 @@ consequence — a new chip in the readiness picker — is visible and intended r
 retagged installed rows would overwrite a lifter's own edits. The seed's values land only on rows it creates:
 the insert is `INSERT OR IGNORE`, and the repair that files a movement the seed now files refuses a row that
 is already filed or that the lifter has touched (N229). So an existing install keeps its rotator movements
-under the family they were in until the lifter corrects them — which N403 makes possible, per movement — while
-the new family itself arrives as an empty head.
+under the family they were in, and the new family itself arrives as an empty head: a movement is corrected
+with the primary picker or the re-file control, both of which predate N403, while the face pull's missing
+secondary is the one thing the new field supplies.
 The import helper's name-to-slug catalog is app content and is regenerated with the seed (B176), so the page
 and the app agree.
 

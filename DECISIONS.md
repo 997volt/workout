@@ -55,7 +55,9 @@ the rule; that one argues it.
   to undo — the half-set-per-secondary rule (N122) would keep the two kinds of work merged; a free-text
   muscle, because the taxonomy is a name-keyed enum everywhere; and retagging an installed library through a
   migration, which would overwrite a lifter's own edits — the seed's values land only on the rows it
-  creates, so an existing install is corrected by hand, which N403 makes possible. ([evidence](DECISIONS-EVIDENCE.md#n404))
+  creates, so an existing install keeps its filing (the new family arrives empty) and a movement is corrected
+  with the primary picker or the re-file control, both of which predate N403; the face pull's missing
+  secondary is what the new field supplies. ([evidence](DECISIONS-EVIDENCE.md#n404))
 - **An exercise may name the step its weights move by** (N77). The ± buttons, the warm-up ramp and the
   progression offer all move a load by a step, and a machine that jumps 5 kg — or 1 kg — was always
   edited against the unit's, so the value is the movement's own: `stepGrams: Long?`, with null meaning

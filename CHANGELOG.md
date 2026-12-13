@@ -29,9 +29,11 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   pull's rear-delt volume and an external rotation's cuff volume were one row, and "how much rotator work am I
   doing?" had no answer that was not a movement name. *Rotator cuff* is now a muscle group after *Shoulders*,
   in every picker, search match and statistic that reads the taxonomy — including the soreness list, so the
-  readiness note can hold a rotator session on it. The seeded rotator movements are filed under a *Rotator
-  Cuff* family and the face pull names the group as a secondary; nothing migrates, and an existing library is
-  corrected per movement through the new field.
+  readiness note can hold a rotator session on it. A new library files the rotator movements under a *Rotator
+  Cuff* family, and the face pull names the group as a secondary. **Nothing migrates**: an existing library
+  keeps its filing, so *Rotator Cuff* arrives as an empty family and a rotator movement still reads
+  *Shoulders* until its own primary muscle is set on it (or the movement is re-filed) — the face pull's
+  missing secondary is the one thing the new field supplies.
 
 - **A planned set says it can be edited** (N406). A plan row's only control was the delete bin, so the plan
   editor — the one place a plan changes — looked read-only, and its tap was unnamed for a screen reader. Each
