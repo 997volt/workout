@@ -41,6 +41,21 @@ the rule; that one argues it.
   second list of "muscles you can be sore in" would be two vocabularies for one idea. `BACK` became
   `LATS`, `UPPER_BACK` and `LOWER_BACK`, and the retired name is gone from the enum (N104, N105).
   ([evidence](DECISIONS-EVIDENCE.md#n75))
+- **The shoulder rotators are a muscle group of their own** (N404, extending N75's list). Rotator work was
+  filed as *Shoulders*, so a face pull's rear-delt volume and an external rotation's cuff volume were one row,
+  and "how much rotator work am I doing?" had no answer that was not a movement name. `SHOULDER_ROTATORS` sits
+  **after `SHOULDERS`** because the list *is* the pickers' order, is labelled ***Rotator cuff*** — the
+  lifter's word, where the ask's *shoulder rotators* is the broader anatomy phrase, while the enum name keeps
+  the ask so a code reader finds it either way — and is stored **by name** like every other value, so nothing
+  migrates and no row is re-labelled. It joins the soreness list (a cuff gets sore, and the recovery gate
+  reads that list, so a rotator session can be held on it), and the seed files the rotator movements it
+  already had under a *Rotator Cuff* family rather than the lateral-raise family. **A backup carries the new
+  name**, so a restore into this build round-trips it and a restore into an older one is the one-way cost of
+  a name-keyed enum rather than a migration. Rejected: reusing `SHOULDERS`, which is the thing the ask exists
+  to undo — the half-set-per-secondary rule (N122) would keep the two kinds of work merged; a free-text
+  muscle, because the taxonomy is a name-keyed enum everywhere; and retagging an installed library through a
+  migration, which would overwrite a lifter's own edits — the seed's values land only on the rows it
+  creates, so an existing install is corrected by hand, which N403 makes possible. ([evidence](DECISIONS-EVIDENCE.md#n404))
 - **An exercise may name the step its weights move by** (N77). The ± buttons, the warm-up ramp and the
   progression offer all move a load by a step, and a machine that jumps 5 kg — or 1 kg — was always
   edited against the unit's, so the value is the movement's own: `stepGrams: Long?`, with null meaning
@@ -1929,6 +1944,25 @@ the rule; that one argues it.
   category's**. **Equipment is the one fact that never inherits**, because a family spans equipment, so a
   category cannot state one for its members. Rejected: copying a category's values onto its movements,
   which fails the first time a lifter renames a family. ([evidence](DECISIONS-EVIDENCE.md#n110))
+- **A movement states its own secondary muscles, and the form is where it says so** (N403, on N110). The
+  detail screen drew the **effective** list and the form had no field for it — `ExerciseEdit` existed on the
+  rule that secondary muscles were "not among them" — so a seeded movement whose secondaries a lifter
+  disagreed with skewed their muscle volume (N122 counts half a set per secondary), their recovery gate
+  (N377) and their plan volume with no route to correct it short of hand-editing a backup. The form gains a
+  chip field over `MuscleGroup.entries` **minus the draft's primary**, led by an inherit chip that names what
+  *not stated* reads — *"reads Glutes, Core from Upper/Lower"*, or plain *Not stated* where nothing above
+  names a list. **Empty means inherit**, the rule a null primary already follows, so nothing new is stored:
+  the column and the backup already carried the list. The write keeps the list in **taxonomy order with the
+  primary dropped**, so the two fields cannot disagree, and it filters there rather than in the picker because
+  a backup or an import can carry a row the form did not write. **The read view keeps the effective list** and
+  gains no attribution: the form is where own-versus-inherited is stated. **The edit is retroactive by
+  construction** — half-sets, the gate and search are read from the current taxonomy — which is the point
+  rather than a side effect. Rejected: a third *state none*, which would need a model change for a state this
+  app has never had — *Other* is the answer the primary field already gives; allowing the field only on custom
+  movements, which leaves the seeded library, the actual complaint, uncorrectable; attribution on the read
+  row, which answers a question the form answers; and making a family's own list editable, which stays
+  read-only (N117) and is the one hole this leaves — a wrong inherited list is fixed per movement or not at
+  all. ([evidence](DECISIONS-EVIDENCE.md#n403))
 - **The movement pattern is a row's own when it states one, and its family's when it does not** (N96,
   amended by N103 and N110). Whether a family presses or hinges is the family's to decide, so the seed states it once
   on the category and no movement under it states one — but the **rule** is own-if-stated, the same one the

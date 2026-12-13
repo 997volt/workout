@@ -3316,3 +3316,88 @@ changes.
 from its own anchor's bar, an unlogged anchor stating no weight, a finished plan and a planless movement both
 stating nothing) and `ActiveWorkoutScreenTest` (the menu entry opening the sheet, its rows and the target RPE,
 the shape row for an unlifted rung, the entry absent when nothing is left, and the sheet closing).
+
+## N403
+
+**What was read.** The detail screen's read row already drew the **effective** secondary list
+(`effectiveSecondaryMuscles`), and the edit form next to it had no field for the same fact: `ExerciseEdit`
+carried a doc saying secondary muscles were "not among them", `withEdit` never named the column, and
+`onSave` therefore wrote back whatever was stored. The storage was already there — `secondaryMuscles` is a
+column, the converter joins the names, and the backup file carries the list — so what was missing was a
+draft field, an edit field, the write and the saver, not a model change.
+
+**Why the form and not the read row.** The read row answers *what does this movement work*, which is the
+resolved value N110 makes it; the form answers *what does it state*, which is the only thing an edit can
+change. Putting attribution on the read row would answer a question the form already answers, and putting
+an editor on the read row would leave the form the one place a user cannot say it.
+
+**Why empty means inherit.** A null primary muscle already means *unstated* and reads the family's value;
+the secondary list is the same fact with more than one value, so empty is the same answer. That keeps the
+backup and the column valid without a migration, and it makes the inherit chip a clear rather than a third
+stored state — the state the plan's rejected alternative would have needed a model change for.
+
+**Why the write canonicalises and filters.** The list is stored in taxonomy order with the primary dropped
+by `withEdit`, not by the picker, because a file is a place a row can arrive with a duplicate or with the
+primary repeated among the secondaries, and the balance rule (N122) must not count a set twice. One rule at
+the write boundary is also what makes the two fields unable to disagree after a save; the form's own
+single-document order is only how it is displayed.
+
+**Why the field is chips.** A secondary list is the one multi-valued field on this screen, so the
+single-value dropdowns would force one save per muscle. The field also had to leave the identity block that
+made the block too long (the screen's function budget), which is why it lives in its own file and reads the
+ancestor chain itself: the nearest row that names a list is what *not stated* reads (N103).
+
+**Why the saver.** The draft is `rememberSaveable` (B349), so a new draft field that misses `mapSaver`
+vanishes on a rotation and nothing else would notice. `StateRestorationTester` is the test that pins the
+wiring rather than the map.
+
+**What the change retired.** The `ExerciseDraft` doc said the form "offers a field only where no row above
+states it", which N110 had already reversed — every field is offered, and the row chooses to inherit. The
+new field is the one where that choice is most visible, so the stale sentence was corrected with it.
+
+**Covered by** `ExerciseDetailScreenTest` — the stated list prefilled, a pick reported, the same chip taking
+the pick back, the inherit chip clearing the list, the chip naming what it would read, the primary absent
+from the chips, a rotation keeping the selection, a save that leaves the stored list untouched, and the read
+row still showing the effective list — and `ExerciseDetailViewModelTest`, which pins the write's taxonomy
+order and primary drop, and that saving no list clears the row to inherit.
+
+## N404
+
+**What was read.** `MuscleGroup` is one enum stored **by name** in the row, the backup and the document; every
+consumer iterates it rather than keeping a list — the form's pickers, the soreness list (`entries` minus
+`OTHER`), search (label and name), the balance rows (effective primary), the statistics registry's soreness
+series, and the seed-coverage test that asserts the seed uses every group but `OTHER`. Nothing enumerated the
+groups, so a value inserted beside the delts reached all of them with no second list. The seed's rotator work
+was three movements — the dumbbell raise, the cable to side, and "Rotator Cable Up" — all filed under
+`lateral-raise-family` (`SHOULDERS`), with the face pull stating only `UPPER_BACK` as a secondary. The third
+is a seeded row under an `imp_` id, which is why the plan named it by its display name rather than its id.
+
+**Why the old group was wrong.** A face pull's rear-delt volume and an external rotation's cuff work were one
+row, so the balance, adherence and soreness reads could not say which kind of work a week held without
+reading movement names. N122's half-set-per-secondary rule would have kept the two merged under `SHOULDERS`
+however many movements were tagged, which is why the ask is a group rather than a tag.
+
+**Why the label.** *Rotator cuff* is what a lifter says; *shoulder rotators* is the ask's phrase and the
+broader anatomy. The enum name keeps the ask (`SHOULDER_ROTATORS`) so a code reader searching for the ask
+finds it, while the label is the word the picker, the chart and the readiness form show. The order matters
+because the list **is** the pickers' order, and storage does not: names are the contract.
+
+**Why the soreness list.** The readiness note is what the recovery gate reads (N377), so a group a lifter
+cannot name there is a group the gate cannot hold a session on. A cuff is a thing that gets sore; the
+consequence — a new chip in the readiness picker — is visible and intended rather than a leak.
+
+**Why the seed and not a migration.** The seeded movements are a starting library, and a migration that
+retagged installed rows would overwrite a lifter's own edits. The seed's values land only on rows it creates:
+the insert is `INSERT OR IGNORE`, and the repair that files a movement the seed now files refuses a row that
+is already filed or that the lifter has touched (N229). So an existing install keeps its rotator movements
+under the family they were in until the lifter corrects them — which N403 makes possible, per movement — while
+the new family itself arrives as an empty head.
+The import helper's name-to-slug catalog is app content and is regenerated with the seed (B176), so the page
+and the app agree.
+
+**Covered by** `ConvertersTest` (the stored name is the string the file carries), `BackupCodecRoundTripTest`
+(an exercise tagged rotator survives the codec), `ExerciseTaxonomyTest` (the position after `SHOULDERS`, the
+soreness membership, the label), `ExerciseSearchTest` (found by the lifter's word and by the enum name),
+`MuscleSetsTest` (its own balance row, not the delts'), `SeedExercisesTest` (the family, the three movements
+filed under it, the face pull's secondary), and `SeedCatalogTest`, which keeps the import helper's catalog
+equal to the seed.

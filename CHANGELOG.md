@@ -13,6 +13,26 @@ repeated here.
 **1.0–1.18 live in [CHANGELOG-1.x.md](CHANGELOG-1.x.md)**, kept whole rather than deleted because the
 id a 1.x commit names is still looked up by it. This file carries the current release.
 
+## [Unreleased]
+
+### Added
+
+- **A movement states its own secondary muscles** (N403). The detail screen drew the effective list, and
+  nothing could edit it: a seeded movement whose secondaries a lifter disagreed with quietly skewed their
+  muscle volume (half a set per secondary), their recovery gate and their plan volume, and the only route to
+  fix it was hand-editing a backup file. The exercise form now has a chip field for the row's own list, led by
+  a *Not stated* chip that names what it would read — *reads Glutes, Core from Upper/Lower* — while the read
+  view keeps showing the effective list. Empty means inherit, so an inherited list keeps one home, and the
+  edit is retroactive: the numbers the app already reports are read from the current taxonomy.
+
+- **The shoulder rotators are a group of their own** (N404). Rotator work was filed as *Shoulders*, so a face
+  pull's rear-delt volume and an external rotation's cuff volume were one row, and "how much rotator work am I
+  doing?" had no answer that was not a movement name. *Rotator cuff* is now a muscle group after *Shoulders*,
+  in every picker, search match and statistic that reads the taxonomy — including the soreness list, so the
+  readiness note can hold a rotator session on it. The seeded rotator movements are filed under a *Rotator
+  Cuff* family and the face pull names the group as a secondary; nothing migrates, and an existing library is
+  corrected per movement through the new field.
+
 ## [2.40] — 2026-12-13 (versionCode 62)
 
 ### Added
