@@ -130,6 +130,43 @@ class ExerciseDetailViewModelTest {
     }
 
     @Test
+    fun saving_writesTheSecondaryList_inTaxonomyOrder_withThePrimaryDropped() = runTest(dispatcher) {
+        // N403: one set of a movement cannot count itself twice (N122), and the stored order is the
+        // taxonomy's rather than the order the chips were tapped.
+        val repository = FakeRepository(mutableListOf(custom))
+        val viewModel = viewModelFor(repository)
+        advanceUntilIdle()
+
+        viewModel.onEdit()
+        viewModel.onSave(
+            ExerciseEdit(
+                name = "Sled Push",
+                primaryMuscle = MuscleGroup.CORE,
+                secondaryMuscles = listOf(MuscleGroup.GLUTES, MuscleGroup.CORE, MuscleGroup.QUADS),
+            ),
+        )
+        advanceUntilIdle()
+
+        assertEquals(listOf(MuscleGroup.QUADS, MuscleGroup.GLUTES), repository.saved?.secondaryMuscles)
+    }
+
+    @Test
+    fun savingWithNoList_clearsTheStatedSecondaries_toInherit() = runTest(dispatcher) {
+        // Empty is *not stated* (N403): the row reads its family's list again, which is why the form's
+        // inherit chip is a clear rather than a second stored state.
+        val stated = custom.copy(secondaryMuscles = listOf(MuscleGroup.GLUTES))
+        val repository = FakeRepository(mutableListOf(stated))
+        val viewModel = viewModelFor(repository)
+        advanceUntilIdle()
+
+        viewModel.onEdit()
+        viewModel.onSave(ExerciseEdit(name = "Sled Push"))
+        advanceUntilIdle()
+
+        assertEquals(emptyList<MuscleGroup>(), repository.saved?.secondaryMuscles)
+    }
+
+    @Test
     fun aFailedSave_keepsTheFormOpen_andSurfacesTheError() = runTest(dispatcher) {
         val repository = FakeRepository(mutableListOf(custom)).apply { failWrites = true }
         val viewModel = viewModelFor(repository)
@@ -137,7 +174,12 @@ class ExerciseDetailViewModelTest {
 
         viewModel.onEdit()
         viewModel.onSave(
-            ExerciseEdit("Sled Push Heavy", MuscleGroup.QUADS, Equipment.MACHINE, MovementPattern.SQUAT),
+            ExerciseEdit(
+                name = "Sled Push Heavy",
+                primaryMuscle = MuscleGroup.QUADS,
+                equipment = Equipment.MACHINE,
+                movementPattern = MovementPattern.SQUAT,
+            ),
         )
         advanceUntilIdle()
 

@@ -37,8 +37,8 @@ import javax.inject.Inject
  * What the detail screen's edit form produces (ROADMAP N2, N5).
  *
  * Deliberately a screen-level draft rather than an [Exercise]: the form edits the
- * attributes a user can change, and secondary muscles are not among them, so
- * passing a whole exercise around would invite editing the rest by accident.
+ * attributes a user can change, so passing a whole exercise around would invite
+ * editing the rest by accident.
  */
 data class ExerciseEdit(
     val name: String,
@@ -50,6 +50,14 @@ data class ExerciseEdit(
      * its family, so the form cannot withhold a picker and still let the lifter say so.
      */
     val primaryMuscle: MuscleGroup? = null,
+    /**
+     * The secondary muscles this movement states, or empty to inherit its family's list (ROADMAP N403).
+     *
+     * Empty is the same *unstated* [primaryMuscle]'s null is: the movement reads the nearest row above that
+     * names a list, and naming one here states its own instead. Order is not significant here — the write
+     * stores the list in taxonomy order with the primary dropped, so the two fields cannot disagree.
+     */
+    val secondaryMuscles: List<MuscleGroup> = emptyList(),
     val equipment: Equipment? = null,
     val movementPattern: MovementPattern? = null,
     /** The exercise's own rest, or null for the app default (ROADMAP N5). */
@@ -307,7 +315,7 @@ class ExerciseDetailViewModel @Inject constructor(
     }
 
     /**
-     * Writes the edited attributes, keeping the row's id, secondary muscles and custom flag.
+     * Writes the edited attributes, keeping the row's id and the fields the form does not edit.
      *
      * A failure keeps the form open with what was typed rather than pretending it saved. The library context
      * is re-read on success, so a *move to category* shows the new family and the muscle it now inherits
@@ -391,6 +399,12 @@ class ExerciseDetailViewModel @Inject constructor(
     private fun Exercise.withEdit(edit: ExerciseEdit): Exercise = copy(
         name = edit.name.trim(),
         primaryMuscle = edit.primaryMuscle,
+        // The one list the form states, written in taxonomy order with the primary dropped (N403): the two
+        // fields name one fact each, and a muscle in both would count its set twice in the balance read
+        // (N122). Empty stays empty, which is *unstated* and reads the family's list.
+        secondaryMuscles = MuscleGroup.entries.filter {
+            it in edit.secondaryMuscles && it != edit.primaryMuscle
+        },
         equipment = edit.equipment,
         movementPattern = edit.movementPattern,
         restSeconds = edit.restSeconds,

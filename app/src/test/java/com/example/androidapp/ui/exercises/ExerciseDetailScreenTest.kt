@@ -6,7 +6,10 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -120,7 +123,10 @@ class ExerciseDetailScreenTest {
             onSave = { saved = it },
         )
 
-        // All four are offered, and the two that are not the default are real chips rather than labels.
+        // All four are offered, and the two that are not the default are real chips rather than labels. The
+        // field's own row scrolls horizontally inside the form's vertical scroll, so the form is scrolled to
+        // the row first — the secondary chips (N403) put it below the fold.
+        composeTestRule.onNodeWithTag(TestTags.EXERCISE_EDIT_REST).performScrollTo()
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_EDIT_PROGRESSION_DEFAULT)
             .performScrollTo()
             .assertIsDisplayed()
@@ -363,7 +369,9 @@ class ExerciseDetailScreenTest {
         show(customState(isEditing = true), onSave = { saved = it })
 
         composeTestRule.onNodeWithTag(TestTags.Muscle.FIELD).performClick()
-        composeTestRule.onNodeWithText("Chest").performClick()
+        // By tag, not by label: the same muscle now names a secondary chip as well (N403), so "Chest" is
+        // two controls.
+        composeTestRule.onNodeWithTag(TestTags.Muscle.option("CHEST")).performClick()
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_EDIT_SAVE).performScrollTo().performClick()
 
         assertEquals(MuscleGroup.CHEST, saved?.primaryMuscle)
@@ -658,6 +666,156 @@ class ExerciseDetailScreenTest {
         )
 
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_EDIT_CATEGORY).assertDoesNotExist()
+    }
+
+    @Test
+    fun theStatedSecondaries_arePrefilledInTheForm() {
+        // N403: the form edits the row's **own** list. The family's list is what the inherit chip states,
+        // so a seeded movement's own secondaries open selected and the inherit chip does not.
+        show(ExerciseDetailUiState(isLoading = false, isEditing = true, exercise = seeded))
+
+        composeTestRule.onNodeWithTag(TestTags.Muscle.secondaryOption("GLUTES"))
+            .performScrollTo()
+            .assertIsSelected()
+        composeTestRule.onNodeWithTag(TestTags.Muscle.SECONDARY_INHERIT).assertIsNotSelected()
+    }
+
+    @Test
+    fun aSecondaryPick_isReported() {
+        var saved: ExerciseEdit? = null
+        show(customState(isEditing = true), onSave = { saved = it })
+
+        composeTestRule.onNodeWithTag(TestTags.Muscle.secondaryOption("GLUTES"))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag(TestTags.Muscle.secondaryOption("CORE"))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag(TestTags.EXERCISE_EDIT_SAVE).performScrollTo().performClick()
+
+        assertEquals(setOf(MuscleGroup.GLUTES, MuscleGroup.CORE), saved?.secondaryMuscles?.toSet())
+    }
+
+    @Test
+    fun tappingAChosenSecondary_takesItBack() {
+        // One chip toggles one muscle, the rule the progression chips follow (N235): a pick with no visible
+        // way back is the thing the field exists to avoid.
+        var saved: ExerciseEdit? = null
+        show(customState(isEditing = true), onSave = { saved = it })
+
+        composeTestRule.onNodeWithTag(TestTags.Muscle.secondaryOption("GLUTES"))
+            .performScrollTo()
+            .performClick()
+            .assertIsSelected()
+        composeTestRule.onNodeWithTag(TestTags.Muscle.secondaryOption("GLUTES"))
+            .performClick()
+            .assertIsNotSelected()
+
+        composeTestRule.onNodeWithTag(TestTags.EXERCISE_EDIT_SAVE).performScrollTo().performClick()
+
+        assertEquals(emptyList<MuscleGroup>(), saved?.secondaryMuscles)
+    }
+
+    @Test
+    fun theInheritChip_clearsTheStatedList() {
+        // Empty means inherit (N403): the chip is a clear, not a second stored state.
+        var saved: ExerciseEdit? = null
+        show(ExerciseDetailUiState(isLoading = false, isEditing = true, exercise = seeded), onSave = { saved = it })
+
+        composeTestRule.onNodeWithTag(TestTags.Muscle.SECONDARY_INHERIT).performScrollTo().performClick()
+
+        composeTestRule.onNodeWithTag(TestTags.Muscle.secondaryOption("GLUTES")).assertIsNotSelected()
+        composeTestRule.onNodeWithTag(TestTags.Muscle.SECONDARY_INHERIT).assertIsSelected()
+
+        composeTestRule.onNodeWithTag(TestTags.EXERCISE_EDIT_SAVE).performScrollTo().performClick()
+
+        assertEquals(emptyList<MuscleGroup>(), saved?.secondaryMuscles)
+    }
+
+    @Test
+    fun theInheritChip_namesTheListItWouldRead() {
+        // N403: *not stated* has to say what it resolves to, or the inherited list is invisible in the form.
+        val family = bench.copy(secondaryMuscles = listOf(MuscleGroup.GLUTES, MuscleGroup.CORE))
+        show(
+            ExerciseDetailUiState(
+                isLoading = false,
+                isEditing = true,
+                exercise = seeded.copy(secondaryMuscles = emptyList(), parentId = "cat-bench"),
+                ancestors = listOf(family),
+            ),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.Muscle.SECONDARY_INHERIT)
+            .performScrollTo()
+            .assertTextContains("Not stated — reads Glutes, Core from Bench Press")
+    }
+
+    @Test
+    fun thePrimaryMuscle_isNotOfferedAsASecondary() {
+        // N403, N122: a muscle named by both fields would count one set twice in the balance read.
+        show(customState(isEditing = true))
+
+        composeTestRule.onNodeWithTag(TestTags.Muscle.SECONDARY_FIELD).performScrollTo()
+        composeTestRule.onNodeWithTag(TestTags.Muscle.secondaryOption("OTHER")).assertDoesNotExist()
+        // With nothing above stating a list, the chip says so plainly rather than naming a source.
+        composeTestRule.onNodeWithTag(TestTags.Muscle.SECONDARY_INHERIT).assertTextContains("Not stated")
+    }
+
+    @Test
+    fun aRotation_keepsTheSecondaryChoices() {
+        // B349, N403: the draft is `rememberSaveable`, so a new field that misses its saver vanishes on a
+        // rotation — the one failure here that nothing else would notice.
+        val tester = StateRestorationTester(composeTestRule)
+        tester.setContent {
+            ExerciseDetailScreen(
+                state = customState(isEditing = true),
+                onBack = {},
+                onOpenTrends = {},
+                onEdit = {},
+                onCancelEdit = {},
+                onSave = {},
+                onMerge = {},
+            )
+        }
+
+        composeTestRule.onNodeWithTag(TestTags.Muscle.secondaryOption("GLUTES"))
+            .performScrollTo()
+            .performClick()
+            .assertIsSelected()
+
+        tester.emulateSavedInstanceStateRestore()
+
+        composeTestRule.onNodeWithTag(TestTags.Muscle.secondaryOption("GLUTES"))
+            .performScrollTo()
+            .assertIsSelected()
+    }
+
+    @Test
+    fun savingWithoutChangingTheList_keepsIt() {
+        // The new field must not become a silent clear: the form carries the stored list through the save.
+        var saved: ExerciseEdit? = null
+        show(ExerciseDetailUiState(isLoading = false, isEditing = true, exercise = seeded), onSave = { saved = it })
+
+        composeTestRule.onNodeWithTag(TestTags.EXERCISE_EDIT_SAVE).performScrollTo().performClick()
+
+        assertEquals(listOf(MuscleGroup.GLUTES), saved?.secondaryMuscles)
+    }
+
+    @Test
+    fun theReadRow_stillShowsTheEffectiveList() {
+        // N403 leaves the read view as N103 wrote it: the effective list — the family's when the movement
+        // states none — rather than a copy of what the form edits.
+        val family = bench.copy(secondaryMuscles = listOf(MuscleGroup.GLUTES, MuscleGroup.CORE))
+        show(
+            ExerciseDetailUiState(
+                isLoading = false,
+                exercise = seeded.copy(secondaryMuscles = emptyList(), parentId = "cat-bench"),
+                ancestors = listOf(family),
+                headName = family.name,
+            ),
+        )
+
+        composeTestRule.onNodeWithText("Glutes, Core").performScrollTo().assertIsDisplayed()
     }
 
     @Test

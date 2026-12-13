@@ -377,12 +377,19 @@ private fun FamilyRows(exercise: Exercise, headName: String?, ancestors: List<Ex
 private data class ExerciseDraft(
     val name: String,
     /**
-     * What this row states for its taxonomy, each null for *unstated* (ROADMAP N103).
+     * What this row states for its taxonomy, each null for *unstated* (ROADMAP N103, N110).
      *
-     * The form offers a field only where no row above states it, so a field left `null` here is one the row
-     * inherits — and saving it writes nothing, which is what keeps one fact in one home.
+     * Every field is offered whatever the rows above state (N110), so a field left `null` here is one the row
+     * *chooses* to inherit — and saving it writes nothing, which is what keeps one fact in one home.
      */
     val primaryMuscle: MuscleGroup? = null,
+    /**
+     * The secondary muscles this movement states, or empty to read its family's (ROADMAP N403).
+     *
+     * A set for the picking and not the storage shape: the write puts the list in taxonomy order, and
+     * membership is the only question the chips ask.
+     */
+    val secondaryMuscles: Set<MuscleGroup> = emptySet(),
     val equipment: Equipment? = null,
     val movementPattern: MovementPattern? = null,
     val restText: String,
@@ -453,6 +460,8 @@ private data class ExerciseDraft(
     fun toEdit(): ExerciseEdit = ExerciseEdit(
         name = name.trim(),
         primaryMuscle = primaryMuscle,
+        // The set travels as the list the write orders; the primary is filtered at the write (N403).
+        secondaryMuscles = secondaryMuscles.toList(),
         equipment = equipment,
         movementPattern = movementPattern,
         restSeconds = restSeconds,
@@ -475,6 +484,8 @@ private val ExerciseDraftSaver = mapSaver(
         mapOf(
             "name" to draft.name,
             "primary" to draft.primaryMuscle?.name,
+            // A list, because the bundle holds one answer per row: the names, in pick order (N403).
+            "secondary" to ArrayList(draft.secondaryMuscles.map { it.name }),
             "equipment" to draft.equipment?.name,
             "pattern" to draft.movementPattern?.name,
             "rest" to draft.restText,
@@ -492,6 +503,10 @@ private val ExerciseDraftSaver = mapSaver(
         ExerciseDraft(
             name = values["name"] as? String ?: "",
             primaryMuscle = (values["primary"] as? String)?.let { MuscleGroup.valueOf(it) },
+            secondaryMuscles = (values["secondary"] as? List<*>)
+                ?.mapNotNull { (it as? String)?.let { name -> MuscleGroup.valueOf(name) } }
+                ?.toSet()
+                .orEmpty(),
             equipment = (values["equipment"] as? String)?.let { Equipment.valueOf(it) },
             movementPattern = (values["pattern"] as? String)?.let { MovementPattern.valueOf(it) },
             restText = values["rest"] as? String ?: "",
@@ -510,6 +525,9 @@ private val ExerciseDraftSaver = mapSaver(
 private fun Exercise.toDraft(appUnit: WeightUnit) = ExerciseDraft(
     name = name,
     primaryMuscle = primaryMuscle,
+    // The row's **own** list, empty for *unstated* (N403): the family's is what the inherit chip states,
+    // and copying it here would turn an inheritance into an edit.
+    secondaryMuscles = secondaryMuscles.toSet(),
     equipment = equipment,
     movementPattern = movementPattern,
     restText = restSeconds?.toString().orEmpty(),
@@ -686,6 +704,16 @@ private fun ExerciseEditFields(
             // Tagged by the enum's name rather than its label, so a test names the group and not the
             // English word for it (B71).
             optionTag = { group -> group?.let { TestTags.Muscle.option(it.name) } },
+        )
+
+        // The one list-valued field: empty is *not stated* and reads the nearest row above that names one
+        // (N403). Its chip says which row that is, so the answer being inherited is visible in the form
+        // rather than only on the read view behind it.
+        SecondaryMusclesField(
+            selected = draft.secondaryMuscles,
+            primary = draft.primaryMuscle,
+            ancestors = ancestors,
+            onSelect = { muscles -> onDraftChange(draft.copy(secondaryMuscles = muscles)) },
         )
 
         AttributeSelector(
