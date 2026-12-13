@@ -1,8 +1,9 @@
 # Workout — Roadmap
 
-> **What is planned, not what happened.** *Next* is the ordered batch while one is open — N403 is the current
-> one, letting a movement state its own secondary muscles — *Parked* is decided against until a named trigger
-> fires, and the non-goals are lines this app does not cross.
+> **What is planned, not what happened.** *Next* is the ordered batch while one is open — N403 and N404 are the
+> current batch, letting a movement state its own secondary muscles and adding the shoulder rotators to the
+> taxonomy — *Parked* is decided against until a named trigger fires, and the non-goals are lines this app does
+> not cross.
 > Shipped work is [CHANGELOG.md](CHANGELOG.md), how a release is cut is [RELEASING.md](RELEASING.md), and the
 > settled rules are [DECISIONS.md](DECISIONS.md) with their argument in
 > [DECISIONS-EVIDENCE.md](DECISIONS-EVIDENCE.md).
@@ -45,6 +46,25 @@ this file when it ships.
   uncorrectable; attribution on the read row, which answers a question the form answers; and making the family's own
   facts editable, which stays read-only (N117) and is the one hole this leaves: a wrong inherited list is fixed per
   movement or not at all.
+
+- **N404 — The shoulder rotators are a muscle group.** Rotator work is filed as *Shoulders* today, so its sets
+  count with the delts' — a face pull's rear-delt volume and an external rotation's cuff volume are one row — and
+  there is no way to ask "how much rotator work am I doing?" without reading movement names. **Fix**: a new
+  `MuscleGroup` value for the rotators, inserted after `SHOULDERS` so every picker, search match and statistic
+  that iterates the taxonomy picks it up with no second list, and stored **by name** like every other value, so
+  nothing migrates and no row is re-labelled. It joins `SORE_MUSCLE_GROUPS` too — deliberately: it is a thing
+  that gets sore, and the recovery gate should be able to hold a rotator session on it (N377) — which adds it to
+  the readiness form's picker as a visible consequence. The seed tags the movements it already has for it
+  (`dumbbell-rotator-raise`, `rotator-cable-to-side`, `rotator-cable-up`, and the face pull's secondaries) and
+  files them under a shoulder family rather than the lateral-raise family they sit in now. **The label is worth a
+  decision**: *Rotator cuff* is what a lifter says and *Shoulder rotators* is the ask; the enum name is
+  `SHOULDER_ROTATORS` either way. **Tests**: the value round-trips through a backup and a row read, the soreness
+  list carries it, search matches it, a set tagged with it lands in its own statistic row, and the seed's three
+  movements carry it. **Rejected**: reusing `SHOULDERS`, which is the thing the ask exists to undo — the
+  half-set-per-secondary rule (N122) would keep the two kinds of work merged; a free-text muscle, because the
+  taxonomy is a name-keyed enum everywhere; and retagging an installed library through a migration, which would
+  overwrite a lifter's own edits — the seed only runs on a fresh store, so an existing install is corrected by
+  hand, which is what N403 makes possible.
 
 ## Parked — deliberately not planned
 
