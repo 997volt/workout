@@ -430,6 +430,10 @@
     <string name="template_plan_remove">Remove planned set %1$d</string>
     <!-- And its delete names the role rather than a number the row does not show (N112). -->
     <string name="template_plan_remove_unnumbered">Remove %1$s</string>
+    <!-- The row's edit door, named like the delete beside it (ROADMAP N406): by number, or by role where the
+         row takes no number (N112). A bare tap is the same action and is named with the same words. -->
+    <string name="template_plan_edit">Edit planned set %1$d</string>
+    <string name="template_plan_edit_unnumbered">Edit %1$s</string>
     <string name="template_set_title">Planned set</string>
     <string name="template_set_title_new">Add a planned set</string>
     <string name="template_set_role">Role: %1$s</string>

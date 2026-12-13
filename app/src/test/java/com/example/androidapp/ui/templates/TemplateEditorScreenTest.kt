@@ -1596,6 +1596,77 @@ class TemplateEditorScreenTest {
             .assertTextContains("1 · Working", substring = true)
     }
 
+    @Test
+    fun everyPlannedSet_hasItsEditDoor_besideTheDelete() {
+        // N406: the plan row's only control was the bin, so the editor looked read-only. Both actions are
+        // now its own controls, one pair per set.
+        setScreen(state = twoOrdinarySets())
+        openBlock("te1")
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_EXERCISE_LIST)
+            .performScrollToNode(hasTestTag(TestTags.templatePlanEdit("ts1")))
+        composeTestRule.onNodeWithTag(TestTags.templatePlanEdit("ts1")).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(TestTags.templatePlanRemove("ts1")).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(TestTags.templatePlanEdit("ts2")).assertExists()
+    }
+
+    @Test
+    fun theEditDoor_opensThatSetsEditor() {
+        // N406: the door is not decoration — it opens the same dialog the row's tap does, on the set a
+        // lifter pointed at (the 100 kg row, not its 80 kg neighbour).
+        setScreen(state = twoOrdinarySets())
+        openBlock("te1")
+
+        composeTestRule.onNodeWithTag(TestTags.templatePlanEdit("ts1")).performClick()
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_WEIGHT).assertTextContains("100")
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MIN).assertExists()
+    }
+
+    @Test
+    fun theEditDoor_namesTheSet_andAWarmUpNamesItsRole() {
+        // N112, N406: a planned set is named by its number and a warm-up by its role — and the row's own tap
+        // carries the same words, so neither door is the unlabelled one.
+        setScreen(
+            state = twoExercises.copy(
+                exercises = listOf(
+                    twoExercises.exercises.first().copy(
+                        sets = listOf(
+                            TemplateSet(
+                                id = "ts0",
+                                templateExerciseId = "te1",
+                                setIndex = 0,
+                                role = SetType.WARMUP,
+                                targetWeightGrams = 60_000L,
+                                targetRepsMax = 5,
+                            ),
+                            TemplateSet(
+                                id = "ts1",
+                                templateExerciseId = "te1",
+                                setIndex = 1,
+                                targetWeightGrams = 140_000L,
+                                targetRepsMax = 2,
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        openBlock("te1")
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_EXERCISE_LIST)
+            .performScrollToNode(hasTestTag(TestTags.templatePlanSet("ts0")))
+        composeTestRule.onNodeWithContentDescription("Edit Warm-up").assertExists()
+        // The row's own tap carries the same words: `onClickLabel` is the click action's label, not a
+        // semantics property of its own.
+        val rowClick = composeTestRule.onNodeWithTag(TestTags.templatePlanSet("ts1"))
+            .fetchSemanticsNode()
+            .config[SemanticsActions.OnClick]
+        assertEquals("Edit planned set 1", rowClick.label)
+        composeTestRule.onNodeWithTag(TestTags.templatePlanEdit("ts1"))
+            .assertContentDescriptionEquals("Edit planned set 1")
+    }
+
     /**
      * A planned exercise's ⋮ opens the lift itself (ROADMAP N121).
      *

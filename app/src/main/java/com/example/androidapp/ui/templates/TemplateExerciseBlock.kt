@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -350,11 +351,15 @@ private fun PlanSetRow(
     /** True on the rung that holds the run's value, which is the one worth naming it on (N79). */
     holdsTheRunValue: Boolean = false,
 ) {
+    // One action, two signs (N406): the row's own tap is named with the words the button uses, so neither
+    // door is the unlabelled one. A warm-up names its role instead of a number it does not show (N112).
+    val editLabel = number?.let { stringResource(R.string.template_plan_edit, it) }
+        ?: stringResource(R.string.template_plan_edit_unnumbered, set.role.label)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .testTag(TestTags.templatePlanSet(set.id))
-            .clickable(onClick = onEdit),
+            .clickable(onClickLabel = editLabel, onClick = onEdit),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -369,6 +374,16 @@ private fun PlanSetRow(
                 text = set.summary(unit, rungLoad, holdsTheRunValue),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        // The visible door (N406): the row is editable, and before this its only control was the bin.
+        IconButton(
+            onClick = onEdit,
+            modifier = Modifier.testTag(TestTags.templatePlanEdit(set.id)),
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Edit,
+                contentDescription = editLabel,
             )
         }
         IconButton(

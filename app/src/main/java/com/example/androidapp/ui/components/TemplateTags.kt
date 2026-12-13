@@ -189,6 +189,9 @@ internal interface TemplateTags {
 
     fun templatePlanSet(id: String) = "template_plan_set_$id"
 
+    /** The planned set's own edit door (ROADMAP N406), beside the delete it sits next to. */
+    fun templatePlanEdit(id: String) = "template_plan_edit_$id"
+
     fun templatePlanRemove(id: String) = "template_plan_remove_$id"
 
     fun templateSetRole(role: String) = "template_set_role_$role"
