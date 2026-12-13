@@ -137,3 +137,22 @@ private fun appendRpe(plan: String, rpeHalves: Int?): String {
 /** A weight and its unit, or an empty string when the source named none. */
 internal fun weightWithUnit(grams: Long?, unit: WeightUnit, label: String): String =
     grams?.let { Weight.format(it, unit) + " " + label }.orEmpty()
+
+/**
+ * A load and its unit, stating assistance the way a field does — `-20 kg` (N15, B258).
+ *
+ * Both halves travel or neither does: a plan or a session states *one* load, so formatting only the weight
+ * half answered an assisted movement with a stated `0 kg` — the number the split exists to avoid. Empty
+ * when the source named neither half.
+ */
+internal fun loadWithUnit(
+    weightGrams: Long?,
+    assistanceGrams: Long?,
+    unit: WeightUnit,
+    label: String,
+): String =
+    if (weightGrams == null && assistanceGrams == null) {
+        ""
+    } else {
+        Weight.display(weightGrams ?: 0L, assistanceGrams ?: 0L, unit) + " " + label
+    }

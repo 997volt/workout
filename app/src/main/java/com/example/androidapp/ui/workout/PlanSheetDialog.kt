@@ -96,18 +96,22 @@ private fun PlanSheetLine(place: PlanSheetRow, rowId: String, unit: WeightUnit) 
 /**
  * The numbers one place asks for, in the exercise's own unit.
  *
- * A hold states its seconds (N242), a counted set its reps and its load, and a rung whose anchor has not
- * been lifted says what it takes off rather than a weight (N79).
+ * A hold states its seconds (N242), and a weighted one its load too, the way its fields state both; a
+ * counted set states its reps and its load; a rung whose anchor has not been lifted says what it takes
+ * off rather than a weight (N79). **The load is both halves** (N15): an assisted movement states `-20 kg`
+ * and never a `0 kg` beside it, because the help is the entire load.
  */
 @Composable
 private fun targetText(target: PlannedTarget, unit: WeightUnit): String {
     val unitLabel = stringResource(
         if (unit == WeightUnit.KILOGRAMS) R.string.suggestion_unit_kg else R.string.suggestion_unit_lb,
     )
-    val weight = weightWithUnit(target.weightGrams, unit, unitLabel)
-    val duration = target.durationSeconds
+    val weight = loadWithUnit(target.weightGrams, target.assistanceGrams, unit, unitLabel)
+    val duration = target.durationSeconds?.let { DurationFormat.ofSeconds(it.toLong()) }
     return when {
-        duration != null -> DurationFormat.ofSeconds(duration.toLong())
+        // A hold's number is the time, and a weighted hold's fields state a load beside it (N376).
+        duration != null && weight.isEmpty() -> duration
+        duration != null -> stringResource(R.string.suggestion_hold_at, duration, weight)
         // A rung carries no reps of its own: they are the same place's last performance, so the sheet
         // names the load and says what it comes off rather than inventing a count (N79).
         target.role?.isRung == true -> {

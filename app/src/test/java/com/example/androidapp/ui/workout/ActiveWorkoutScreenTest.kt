@@ -2046,6 +2046,37 @@ class ActiveWorkoutScreenTest {
     }
 
     @Test
+    fun theSheetStatesAnAssistedLoad_andAWeightedHold_asTheirFieldsDo() {
+        // N15, B153, N376: the sheet's row is the numbers the fields will hold. An assisted movement's load
+        // is the help it states ("-20 kg"), never a 0 kg beside it, and a weighted hold states its time and
+        // its load — the row must not print the weight half alone.
+        val row = plannedRow(logged = 0, planned = 2).copy(
+            planRows = listOf(
+                PlanSheetRow(
+                    place = 1,
+                    position = 1,
+                    role = SetType.NORMAL,
+                    target = PlannedTarget(reps = 8, weightGrams = 0, assistanceGrams = 20_000),
+                ),
+                PlanSheetRow(
+                    place = 2,
+                    position = 2,
+                    role = SetType.NORMAL,
+                    target = PlannedTarget(reps = null, weightGrams = 40_000, durationSeconds = 45),
+                ),
+            ),
+        )
+
+        setScreen(state(isFinished = false).copy(exercises = listOf(row)))
+
+        composeTestRule.onNodeWithTag(TestTags.exerciseMenu("se1")).performClick()
+        composeTestRule.onNodeWithTag(TestTags.exercisePlan("se1")).performClick()
+
+        composeTestRule.onNodeWithText("1. Working · 8 × -20 kg").assertExists()
+        composeTestRule.onNodeWithText("2. Working · 0:45 · 40 kg").assertExists()
+    }
+
+    @Test
     fun aMovementWithNothingLeftInThePlan_offersNoPlanEntry() {
         val row = plannedRow(logged = 3, planned = 3)
 
@@ -2057,7 +2088,7 @@ class ActiveWorkoutScreenTest {
 
     @Test
     fun theSheetNumbersTheSetsThatStandOnTheirOwn() {
-        // N112, N400: a warm-up takes no number, and the dated rows are the places the line above the fields
+        // N112, N400: a warm-up takes no number, and the numbered rows are the places the line above the fields
         // speaks in — two series would have the sheet call the first working set "2" while the notice calls it
         // "Set 1 of 2". The tag stays the row's own position, so a warm-up is addressable.
         val row = plannedRow(logged = 0, planned = 2).copy(

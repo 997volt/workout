@@ -20,6 +20,7 @@ class PlanSheetTest {
         index: Int,
         role: SetType = SetType.NORMAL,
         weightGrams: Long? = 80_000L,
+        assistanceGrams: Long? = null,
         reps: Int? = 8,
         dropValueGrams: Long? = null,
     ) = TemplateSet(
@@ -30,6 +31,7 @@ class PlanSheetTest {
         targetRepsMin = reps,
         targetRepsMax = reps,
         targetWeightGrams = weightGrams,
+        targetAssistanceGrams = assistanceGrams,
         dropValueGrams = dropValueGrams,
     )
 
@@ -134,5 +136,32 @@ class PlanSheetTest {
         val rows = planSheetRows(planned = plan, loggedSets = listOf(logged(0), logged(1)), nextIndex = 2)
 
         assertThat(rows.map { it.place }).containsExactly(3, 4, 5).inOrder()
+    }
+
+    @Test
+    fun aClusterOverAnAssistedAnchor_keepsTheWholeLoad() {
+        // B153, N15: a cluster repeats its anchor exactly, and the whole load can be the machine's help — the
+        // sheet's target carries both halves, so the row can state "-20 kg" rather than a 0 kg beside it.
+        val assisted = TemplateExercise(
+            id = "te1",
+            templateId = "t1",
+            exerciseId = "assisted-pull-up",
+            position = 0,
+            exerciseName = "Assisted Pull-up",
+            primaryMuscle = null,
+            equipment = null,
+            sets = listOf(
+                plannedSet(0, weightGrams = 0L, assistanceGrams = 20_000L),
+                plannedSet(1, role = SetType.CLUSTER, weightGrams = null),
+            ),
+        )
+        val performed = listOf(
+            SetRow(id = "s0", number = 1, reps = 8, weightGrams = 0, assistanceGrams = 20_000),
+        )
+
+        val rows = planSheetRows(planned = assisted, loggedSets = performed, nextIndex = 1)
+
+        assertThat(rows.single().target.weightGrams).isEqualTo(0L)
+        assertThat(rows.single().target.assistanceGrams).isEqualTo(20_000L)
     }
 }
