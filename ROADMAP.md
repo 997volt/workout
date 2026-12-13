@@ -1,8 +1,9 @@
 # Workout — Roadmap
 
-> **What is planned, not what happened.** *Next* is the ordered batch while one is open — there is none at
-> the moment, because N399 has shipped — *Parked* is decided against until a named trigger fires, and the
-> non-goals are lines this app does not cross.
+> **What is planned, not what happened.** *Next* is the ordered batch while one is open — N400–N402 are the
+> current batch, telling the session where it stands in the plan and what the run it is about to start asks —
+> *Parked* is decided against until a named trigger fires, and the non-goals are lines this app does not
+> cross.
 > Shipped work is [CHANGELOG.md](CHANGELOG.md), how a release is cut is [RELEASING.md](RELEASING.md), and the
 > settled rules are [DECISIONS.md](DECISIONS.md) with their argument in
 > [DECISIONS-EVIDENCE.md](DECISIONS-EVIDENCE.md).
@@ -15,6 +16,46 @@ backlog, `R#.#` releases) are stable and go in commit messages. They were assign
 work was planned, so they do not always run in order — and an id this file does not list has
 shipped, with its entry in [CHANGELOG.md](CHANGELOG.md) for the current line or
 [CHANGELOG-1.x.md](CHANGELOG-1.x.md) for the 1.x releases.
+
+## Next — The set in hand, and the plan around it
+
+Three changes from one question. Mid-workout the screen states the next set, a count of what is left, and
+nothing else about the plan — so "how far through this exercise am I" and "what does the run I am about to
+start ask" are both unanswerable while the fields are in front of you. The batch leaves this file when it
+ships.
+
+- **N400 — The plan's notice states the set's place, not just the remainder.** `PlanProgressNotice` says *"2
+  planned sets left"*, which answers how much is left and not where the lifter is — the one fact that tells a
+  ramp from a straight run. **Fix**: state *"Set 3 of 4"* from the two numbers the row already carries
+  (`workingSetsLogged`, `plannedSetCount`), keeping the finished sentence and the two tags N70 split.
+  **Tests**: the place on a partly logged plan, the finished sentence, and a row with no plan still drawing
+  nothing. **Rejected**: a second line naming the total — one fact, one line.
+- **N401 — A run's ladder is stated before its first rung.** A rung hangs off the set above it and its load is
+  derived from what that anchor *actually* lifted (`runAt`, `rungLoadAt`), so the whole ladder is known the
+  moment the anchor is logged — yet the app only ever states one rung, in the fields, when that rung's turn
+  comes. **Fix**: when the pending set is a rung, the pending header states the run: its role, how many rungs
+  remain, and each one's derived load — *"Drop set · 2 left — 70 kg, then 60 kg · from your 80 kg"* — read
+  from a new pure `rungPreviewAt` beside `runAt`, so the preview and the field cannot disagree. A cluster or
+  partial-reps run says it repeats the anchor's load; a run whose load cannot be derived (an assisted or
+  bodyweight anchor, or a run naming no value) says the rung takes its load from the set above rather than
+  printing a number. **Tests**: a drop ladder, a cluster, an underivable anchor, and a failed attempt above
+  the run not shifting the ladder by one. **Rejected**: leaving the ladder to the sheet alone, because the
+  decision it informs is taken at the fields; and naming a rung's reps, which come from its own place last
+  time rather than from the plan (N79).
+- **N402 — The exercise's whole prescription is a read-only sheet.** What the rest of the exercise asks is
+  unanswerable mid-workout without memory. **Fix**: a *Plan* entry in the exercise's own overflow — N53 put the
+  rare actions there because the header is read constantly mid-session — opening a read-only dialog on the
+  places still to come, in the plan's order: role, the numbers the field would prefill, the exercise's one
+  target RPE, and runs drawn as ladders under their anchor. The rows are built where the plan and the logged
+  sets are already in hand, from the same `plannedTargetFor` the field reads, so the sheet and the fields
+  cannot disagree; logged places are left out, because the sheet is what is left and they are on the screen
+  behind it. A rung's number appears once its anchor is logged; before that the row states the shape (*"2
+  drops of 10 kg after the top set"*) rather than a projection the prompt cannot keep. **Tests**: warm-ups, a
+  run and a hold in one plan; each row's state (logged, next, later); an anchor-less run stating its shape;
+  and the entry offered by the workout's menu and not the template editor's. **Rejected**: a link in the
+  header (N53's rule, and the menu is the header's own overflow); a per-tap repository read (the row already
+  carries the plan twice, so a read would be a third copy and a second chance to disagree); and projecting a
+  number from the plan's target for an anchor nobody has logged.
 
 ## Parked — deliberately not planned
 
