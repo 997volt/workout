@@ -3401,3 +3401,55 @@ soreness membership, the label), `ExerciseSearchTest` (found by the lifter's wor
 `MuscleSetsTest` (its own balance row, not the delts'), `SeedExercisesTest` (the family, the three movements
 filed under it, the face pull's secondary), and `SeedCatalogTest`, which keeps the import helper's catalog
 equal to the seed.
+
+## N405
+
+**What was read.** The auto note's *Edit* carried `{templateId, exerciseId}` — the session's plan and the
+plan entry — and the editor it pushed opened that block and stopped (N396). The prescribed range lives in
+the **set's** dialog, not the block: `PlanSetRow` opens `TemplateSetEditor`, which is where *Reps from* and
+*Reps to* are edited, and a save writes both ends. The note already knows the set: it reads back one row per
+prescribed set (N395) and its moved row is a `ProgressionPlanSet` with an id — `autoSets` had it in hand and
+dropped it to a plain `number`. So the fix is a hand-off that names the set, not a new editor.
+
+**Why the set rather than the block.** The button is attached to rows that name *Set 2 · 82.5 kg*, and what a
+lifter does with it is change that number. Opening the block one level above makes the promised number a
+second tap away, behind a row whose only visible control is the delete bin — the state the report named:
+"it sends me to template … I can't update the prescribed rep range there". The range was editable; nothing
+said so. A rung is never the target: it is derived from its anchor and never reports *Moved*, so the set the
+hand-off opens always has a range of its own.
+
+**Why once.** The editor owns an opened dialog, and a re-entry with the same id — a configuration change, or
+the list recomposing around the block — must not reopen what the lifter closed. The block focus already
+uses an applied-once flag (N396); the set focus uses the same rule, so the two halves of one hand-off cannot
+disagree about when they are spent. A note with no moved set, and a stale id whose row was deleted between
+the note and the tap, keep the block landing rather than opening a dialog for a row that is not there.
+
+**Why not the current target.** The plan stores one range and derives the current target from it (N74): a
+load step restarts the climb on the range's floor. Making the *current* target editable would add a second
+rep number to every planned set and a state the plan has never had. The note states the derived target, and
+the range is the authored fact the editor owns.
+
+**Covered by** `ActiveWorkoutViewModelTest` (the hand-off carries the moved set's id, and the note is
+consumed) and `TemplateEditorScreenTest` (the set's dialog opens on entry with its own numbers, a stale id
+opens nothing, and the focus opens the editor once even when it is delivered again).
+
+## N406
+
+**What was read.** `PlanSetRow` is a row with a `clickable` and, at its end, one `IconButton` — the delete.
+The tap opens the set editor and has done since N46, but the row carried no `onClickLabel`, so its action was
+unnamed for a screen reader, and the only visible sign of what a row could do was the bin. D4's tag gate had
+already made the gap mechanical by keeping the tag list honest; the report made it a lifter-visible one.
+
+**Why two signs for one action.** The row's tap is the target a thumb reaches, and the control is the sign a
+lifter can see and a screen reader can announce. Naming only the control leaves the unnamed tap in the
+accessibility tree; naming only the tap leaves the screen looking read-only — which is the reported state.
+Both open the same dialog, so there is still one editor and one write boundary.
+
+**Why not inline.** The dialog is where a set's whole prescription is validated and written (`TemplateSetEdit`
+carries every field), and an inline form per row would put that boundary on every row and turn a plan into as
+many forms as it has sets. **Why not a long press**: N117 already spends the long press on a head's stated
+facts, and a hold has no control to announce — the rule that made N117 name its hold action.
+
+**Covered by** `TemplateEditorScreenTest` (every row has the door beside its delete, the door opens that
+set's editor with its own numbers, the door and the row's tap are named by number, and a warm-up is named by
+its role).

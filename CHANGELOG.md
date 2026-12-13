@@ -33,6 +33,19 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   Cuff* family and the face pull names the group as a secondary; nothing migrates, and an existing library is
   corrected per movement through the new field.
 
+- **A planned set says it can be edited** (N406). A plan row's only control was the delete bin, so the plan
+  editor — the one place a plan changes — looked read-only, and its tap was unnamed for a screen reader. Each
+  row now carries an edit control beside the delete, named like it: *Edit planned set 2*, or *Edit Warm-up*
+  where the row takes no number, and the row's own tap carries the same words.
+
+### Fixed
+
+- **The auto note's Edit lands on the set it moved** (N405). *Edit plan* opened the template at the changed
+  lift and stopped at the exercise block, so the rep range the note named — *Reps from* / *Reps to* — was a
+  second tap away behind a row whose only visible control was the delete bin, and the screen read as
+  uneditable. The note now carries the set its batch moved and the editor opens that set's dialog on entry,
+  once; a note that moved no set, or whose row is gone, still lands on the block.
+
 ## [2.40] — 2026-12-13 (versionCode 62)
 
 ### Added

@@ -660,8 +660,11 @@ the rule; that one argues it.
   second write path: an auto step wrote the plan and a log row in one transaction, the note kept the log's ids,
   and taking a step back had to refuse once the plan had moved again — a guard that made the button fail
   exactly when a lifter had already tried to fix the target another way. *Edit* opens the session's plan in
-  the template editor at the lift the note names; the editor owns the targets, their validation and its own
-  write boundary, and the note consumes itself because the before → after it states is about to change. The
+  the template editor **at the lift and the set** the note names (N405, amending this); the editor owns the
+  targets, their validation and its own write boundary, and the note consumes itself because the before →
+  after it states is about to change. The note reads back one row per set (N395), so the hand-off carries
+  the moved set's id and the editor opens that set's dialog once on entry: the range the note changed is a
+  tap below the block, and landing on the block made the screen look read-only. The
   editor is **pushed**, so the session and its rest stay behind it and one back returns (N234). The note's
   write log, its undo transaction and its `progression_writes` table are deleted with the button — the log's
   only reader was the undo, and a table, a backup field and two guards kept for a control no screen offers
@@ -670,6 +673,17 @@ the rule; that one argues it.
   with no caller); editing inline in the note (a second plan editor duplicating the shared set dialog and
   the plan's write rules); the program-editor hand-off (it opens a deload/replace decision, not a neutral
   target edit, and needs the program id for a decision this button is not making).
+
+- **A planned set says it can be edited** (N406). The row's only control was the delete bin: its tap opened
+  the set editor — the door every planned set has had since N46 — but nothing on the row said so, and the
+  tap carried no `onClickLabel`, so a sighted lifter read the plan as read-only and a screen reader heard a
+  text row with a delete action. **One action, two signs**: the row's tap is named, and an edit control
+  beside the delete carries the same words — a number where the set has one, and the role where it does not
+  (N112) — and both open the same `TemplateSetEditor`, so there is one editor rather than two. Rejected: a
+  hint line above the rows (chrome on every plan screen saying once what a control says where it matters);
+  an inline editor (a form per set, and the dialog's one write boundary scattered across rows); and a long
+  press (N117 already spends it on a head's facts, it is invisible, and it has no control to announce).
+  ([evidence](DECISIONS-EVIDENCE.md#n406))
 
 - **A stall is an exercise, not one of its sets** (N304, amending N237). The prescription that has stopped
   moving is the fact a deload answers; which set missed and how is a detail that changes session to session —

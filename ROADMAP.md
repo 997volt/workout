@@ -1,9 +1,8 @@
 # Workout — Roadmap
 
-> **What is planned, not what happened.** *Next* is the ordered batch while one is open — N405 and N406 are the
-> current batch, making the auto-progression note's *Edit* land on the set it moved and giving a planned set a
-> visible edit door — *Parked* is decided against until a named trigger fires, and the non-goals are lines this
-> app does not cross.
+> **What is planned, not what happened.** *Next* is the ordered batch while one is open — there is none at the
+> moment, because N403–N406 have shipped — *Parked* is decided against until a named trigger fires, and the
+> non-goals are lines this app does not cross.
 > Shipped work is [CHANGELOG.md](CHANGELOG.md), how a release is cut is [RELEASING.md](RELEASING.md), and the
 > settled rules are [DECISIONS.md](DECISIONS.md) with their argument in
 > [DECISIONS-EVIDENCE.md](DECISIONS-EVIDENCE.md).
@@ -16,49 +15,6 @@ backlog, `R#.#` releases) are stable and go in commit messages. They were assign
 work was planned, so they do not always run in order — and an id this file does not list has
 shipped, with its entry in [CHANGELOG.md](CHANGELOG.md) for the current line or
 [CHANGELOG-1.x.md](CHANGELOG-1.x.md) for the 1.x releases.
-
-## Next — The note's edit lands on the set it moved
-
-Two changes, asked for from a session: the auto-progression note's *Edit plan* lands on the template and the
-prescribed rep range cannot be changed there. The batch leaves this file when it ships.
-
-- **N405 — The auto note's Edit opens the set the batch moved.** The note reads back one row per prescribed
-  set — *Set 2 · 82.5 kg* — and its *Edit* carries only the plan entry (N396), so the editor scrolls to the
-  exercise, folds its block open and stops. The prescribed range is one level further down: a block's rows
-  open `TemplateSetEditor`, which is where *Reps from* and *Reps to* live, and nothing on the row says the
-  row is the door. So the screen the note sends a lifter to is the one screen that looks read-only, and the
-  range is reported as uneditable. **Fix**: the note carries the **plan set id** of the first set it moved
-  (`AutoProgressionSet.setId`, filled from the prompt's planned set in `autoSets`), and the hand-off passes
-  it through `AutoEditTarget` and the `TemplateEditor` route to the editor, which opens that set's dialog
-  once on entry — the applied-once pattern `OpenFocusedBlock` already uses for the block, and after it, so
-  the block stands open behind the dialog. **A rung is never the target**: a drop, cluster or partial rung
-  is derived from its anchor and never reports `Moved`, so the set opened always has a range of its own.
-  A note with no moved set keeps today's block landing — and a stall-only note has no *Edit* at all (N392).
-  **Tests**: the ViewModel's target carries the moved set, and none for a block-only hand-off; the editor
-  opens that set's dialog on entry with the range fields present; it opens **once**, so a rotation or a
-  recomposition does not reopen it; a rung is never the id handed over. **Rejected**: opening the workout's
-  own *Plan* sheet, which is read-only by N402 and would answer the note with the one screen that cannot
-  change the number; sending to the program editor (`planEditorRouteFor`), which is the deload and replace
-  hand-off rather than the plan the batch wrote; deep-linking by the note's `number`, which is the *Done*
-  question's row rather than the plan row's id and shifts when a set above it is added or removed; and
-  making the *current target* an editable field, which would put a second rep number on every planned set
-  where the plan stores one range and derives the target from it (N74) — the range is the authored fact,
-  and the note names it as such.
-
-- **N406 — A planned set says it can be edited.** `PlanSetRow` is a bare `clickable` whose only visible
-  affordance is the delete bin, and its tap carries no `onClickLabel` — so a sighted lifter sees the bin and
-  nothing else, and a screen reader announces the row as text with a delete action. N112's rule is that a
-  control is named by what it does, and the one door into the editor is not named at all. **Fix**: a trailing
-  edit control before the delete — a pencil with a test tag and a content description naming the set (*Edit
-  set 2*, or the role where the row has no number, the wording the delete already uses, N112) — and the
-  row's own `clickable` gains the matching `onClickLabel`, so the tap is named as well as the button. Both
-  doors open the same `TemplateSetEditor`: one editor, two signs for it. **Tests**: the control exists on
-  every row and opens the dialog; its label names the set, and a warm-up's names the role; the range fields
-  are reachable from it, and the delete still names its own row. **Rejected**: a hint line above the rows,
-  which is chrome on every plan screen saying once what a control says where it matters; an inline editor in
-  the row, which would turn one plan into a form per set and scatter the write boundary the dialog holds;
-  and a long press for edit, which N117 already spends on a head's facts, is invisible, and has no control
-  to announce.
 
 ## Parked — deliberately not planned
 
