@@ -235,12 +235,12 @@ internal interface WorkoutTags {
      * The exercise's *Plan* entry, and the read-only sheet behind it (ROADMAP N402).
      *
      * The entry sits in the exercise's own overflow, which N53 made the home of the rare actions — the
-     * header is read constantly mid-session. The sheet's rows are tagged by place so a test can state that
-     * the second place is the second place.
+     * header is read constantly mid-session. The sheet's rows are tagged by **row**, not by the set's
+     * number, because a warm-up states no number (N112) and still has to be addressable.
      */
     fun exercisePlan(id: String) = "exercise_plan_$id"
 
-    fun exercisePlanRow(id: String, place: Int) = "exercise_plan_row_${id}_$place"
+    fun exercisePlanRow(id: String, row: Int) = "exercise_plan_row_${id}_$row"
 
     val EXERCISE_PLAN_SHEET: String get() = "exercise_plan_sheet"
 

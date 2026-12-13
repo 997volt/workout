@@ -76,18 +76,20 @@ internal fun PlanSheetDialog(row: SessionExerciseRow, onDismiss: () -> Unit) {
 /** One place: what it is, and what the field will hold when its turn comes. */
 @Composable
 private fun PlanSheetLine(place: PlanSheetRow, rowId: String, unit: WeightUnit) {
+    val number = place.place
     Text(
-        text = stringResource(
-            R.string.plan_sheet_row,
-            place.place,
-            place.role.label,
-            targetText(place.target, unit),
-        ),
+        // A warm-up carries no number (N112), so its row states what it is rather than a place it does not
+        // hold — the same blank the sets already logged show in the number column.
+        text = if (number == null) {
+            stringResource(R.string.plan_sheet_row_unnumbered, place.role.label, targetText(place.target, unit))
+        } else {
+            stringResource(R.string.plan_sheet_row, number, place.role.label, targetText(place.target, unit))
+        },
         style = MaterialTheme.typography.bodyMedium,
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp)
-            .testTag(TestTags.exercisePlanRow(rowId, place.place)),
+            .testTag(TestTags.exercisePlanRow(rowId, place.position)),
     )
 }
 

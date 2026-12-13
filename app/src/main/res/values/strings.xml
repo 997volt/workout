@@ -302,7 +302,11 @@
     <string name="plan_sheet_title">Plan · %1$s</string>
     <string name="plan_sheet_rpe">Target RPE %1$s</string>
     <string name="plan_sheet_empty">Nothing left in the plan — log extra sets if you want them.</string>
+    <!-- A place's number is the plan's own numbering of the sets that stand on their own (N112), which is
+         the series the notice above the fields speaks in (N400). -->
     <string name="plan_sheet_row">%1$d. %2$s · %3$s</string>
+    <!-- A warm-up takes no number (N112), so its row names what it is instead of a place it does not hold. -->
+    <string name="plan_sheet_row_unnumbered">%1$s · %2$s</string>
     <!-- A rung carries no reps of its own (its own place's last performance answers that, N79), so its row
          names the load and what it comes off — or, before the anchor is lifted, the shape alone. -->
     <string name="plan_sheet_run_at">%1$s from the set above</string>

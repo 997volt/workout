@@ -101,4 +101,38 @@ class PlanSheetTest {
     fun aMovementThePlanDoesNotName_hasNoSheet() {
         assertThat(planSheetRows(planned = null, loggedSets = listOf(logged(0)), nextIndex = 0)).isEmpty()
     }
+
+    @Test
+    fun aWarmUp_takesNoPlace_andTheWorkKeepsTheNoticeNumber() {
+        // N112, N400: the sheet's numbers are the working sets' places, not the rows' positions, so a ramp
+        // does not shift them — the first working set is 1, the same number the line above the fields states.
+        val ramped = TemplateExercise(
+            id = "te1",
+            templateId = "t1",
+            exerciseId = "back-squat",
+            position = 0,
+            exerciseName = "Back Squat",
+            primaryMuscle = null,
+            equipment = null,
+            sets = listOf(
+                plannedSet(0, role = SetType.WARMUP, weightGrams = 40_000L),
+                plannedSet(1),
+                plannedSet(2),
+            ),
+        )
+
+        val rows = planSheetRows(planned = ramped, loggedSets = emptyList(), nextIndex = 0)
+
+        assertThat(rows.map { it.place }).containsExactlyElementsIn(listOf<Int?>(null, 1, 2)).inOrder()
+        assertThat(rows.map { it.position }).containsExactly(1, 2, 3).inOrder()
+    }
+
+    @Test
+    fun aSheetOpenedMidPlan_namesThePlaceTheLineWould() {
+        // The numbers are counted from the top of the plan, not from the sheet's first row: a sheet opened on
+        // the third set says "3", not "1".
+        val rows = planSheetRows(planned = plan, loggedSets = listOf(logged(0), logged(1)), nextIndex = 2)
+
+        assertThat(rows.map { it.place }).containsExactly(3, 4, 5).inOrder()
+    }
 }

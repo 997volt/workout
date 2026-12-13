@@ -2015,11 +2015,13 @@ class ActiveWorkoutScreenTest {
             planRows = listOf(
                 PlanSheetRow(
                     place = 2,
+                    position = 2,
                     role = SetType.NORMAL,
                     target = PlannedTarget(reps = 8, weightGrams = 80_000),
                 ),
                 PlanSheetRow(
                     place = 3,
+                    position = 3,
                     role = SetType.DROP,
                     target = PlannedTarget(reps = null, weightGrams = null, role = SetType.DROP),
                 ),
@@ -2051,6 +2053,39 @@ class ActiveWorkoutScreenTest {
 
         composeTestRule.onNodeWithTag(TestTags.exerciseMenu("se1")).performClick()
         composeTestRule.onNodeWithTag(TestTags.exercisePlan("se1")).assertDoesNotExist()
+    }
+
+    @Test
+    fun theSheetNumbersTheSetsThatStandOnTheirOwn() {
+        // N112, N400: a warm-up takes no number, and the dated rows are the places the line above the fields
+        // speaks in — two series would have the sheet call the first working set "2" while the notice calls it
+        // "Set 1 of 2". The tag stays the row's own position, so a warm-up is addressable.
+        val row = plannedRow(logged = 0, planned = 2).copy(
+            planRows = listOf(
+                PlanSheetRow(
+                    place = null,
+                    position = 1,
+                    role = SetType.WARMUP,
+                    target = PlannedTarget(reps = 8, weightGrams = 40_000, role = SetType.WARMUP),
+                ),
+                PlanSheetRow(
+                    place = 1,
+                    position = 2,
+                    role = SetType.NORMAL,
+                    target = PlannedTarget(reps = 8, weightGrams = 80_000),
+                ),
+            ),
+        )
+
+        setScreen(state(isFinished = false).copy(exercises = listOf(row)))
+
+        composeTestRule.onNodeWithTag(TestTags.exerciseMenu("se1")).performClick()
+        composeTestRule.onNodeWithTag(TestTags.exercisePlan("se1")).performClick()
+
+        composeTestRule.onNodeWithText("Warm-up · 8 × 40 kg").assertExists()
+        composeTestRule.onNodeWithText("1. Working · 8 × 80 kg").assertExists()
+        composeTestRule.onNodeWithTag(TestTags.exercisePlanRow("se1", 1)).assertExists()
+        composeTestRule.onNodeWithTag(TestTags.exercisePlanRow("se1", 2)).assertExists()
     }
 
     @Test

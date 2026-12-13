@@ -3,16 +3,23 @@ package com.example.androidapp.ui.workout
 import com.example.androidapp.domain.Load
 import com.example.androidapp.domain.model.SetType
 import com.example.androidapp.domain.model.TemplateExercise
+import com.example.androidapp.domain.model.TemplateSet
 import com.example.androidapp.domain.model.runAt
 
 /**
  * One place of the plan as the read-only sheet states it (ROADMAP N402).
  *
- * [place] is the plan's own 1-based numbering, which is what the notice above the fields already speaks in
- * (N400) — so the sheet and the line agree about which set is being written.
+ * [place] is the plan's own numbering of the sets that stand on their own (N112), which is the series the
+ * notice above the fields already speaks in (N400) — so the sheet and the line name the same set the same
+ * number. A **warm-up takes no number**, exactly as it takes none there and in the plan editor, so its
+ * [place] is null and the row states its role instead.
+ *
+ * [position] is the row's 1-based place in the plan's own order, warm-ups included. It is what the sheet's
+ * test tag names, because it identifies a row whether or not that row carries a number.
  */
 data class PlanSheetRow(
-    val place: Int,
+    val place: Int?,
+    val position: Int,
     val role: SetType,
     /** What the fields would prefill for this place, or a rung's absent load where it cannot be derived. */
     val target: PlannedTarget,
@@ -44,18 +51,39 @@ internal fun planSheetRows(
     val lifted = loggedSets
         .filter { it.setType.occupiesAPlanPlace }
         .map { Load(it.weightGrams, it.assistanceGrams) }
+    // Numbered from the top of the plan rather than from the sheet's first row, so a sheet opened mid-plan
+    // names the place the line above the fields would (N400).
+    val places = runningPlaces(sets)
 
     return (nextIndex until sets.size).mapNotNull { index ->
-        val place = sets[index]
+        val set = sets[index]
         val anchor = sets.runAt(index)?.let { run -> lifted.getOrNull(run.anchorIndex) }
         val target = if (sets.runAt(index) != null && anchor == null) {
             // A rung with nothing lifted above it yet. `plannedTargetFor` would fall back to the plan's own
             // target for the anchor, which is the projection this sheet refuses: the row states the shape.
-            PlannedTarget(reps = null, weightGrams = null, role = place.role)
+            PlannedTarget(reps = null, weightGrams = null, role = set.role)
         } else {
             plannedTargetFor(planned = planned, nextIndex = index, anchorLoad = anchor)
                 ?: return@mapNotNull null
         }
-        PlanSheetRow(place = index + 1, role = place.role, target = target)
+        PlanSheetRow(
+            place = places[index],
+            position = index + 1,
+            role = set.role,
+            target = target,
+        )
     }
+}
+
+/**
+ * The number each of the plan's rows states, in the plan's order (N112, N400).
+ *
+ * A **warm-up takes no number**: it is preparation, and the three lists that number sets already agree on
+ * that. So a working set's number is the count of the sets that stand on their own down to it, and a rung
+ * keeps its number despite not being rated on its own (N79) — the same rule the notice above the fields
+ * reads off `workingSetsLogged` and `plannedSetCount`.
+ */
+private fun runningPlaces(sets: List<TemplateSet>): List<Int?> {
+    var numbered = 0
+    return sets.map { set -> if (set.role.isWork) ++numbered else null }
 }
