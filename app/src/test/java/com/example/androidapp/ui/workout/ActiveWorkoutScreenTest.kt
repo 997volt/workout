@@ -29,6 +29,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.example.androidapp.domain.Load
 import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.Activity
 import com.example.androidapp.domain.model.Joint
@@ -36,6 +37,7 @@ import com.example.androidapp.domain.model.JointPain
 import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.PendingProgression
 import com.example.androidapp.domain.model.PersonalRecordMoment
+import com.example.androidapp.domain.model.RungPreview
 import com.example.androidapp.domain.model.ProgressionDirection
 import com.example.androidapp.domain.model.ProgressionMiss
 import com.example.androidapp.domain.model.ProgressionOffer
@@ -1979,6 +1981,38 @@ class ActiveWorkoutScreenTest {
             "the notice stays inside the screen",
             notice.fetchSemanticsNode().boundsInRoot.bottom <= root.bottom,
         )
+    }
+
+    @Test
+    fun aPendingRung_statesTheRunBeforeItsFirstSetIsWritten() {
+        // N401: the ladder is stated while its first rung is in front of the lifter. The decision the line
+        // informs is whether to start the run at all, so one rung at a time is one set too late.
+        val row = plannedRow(logged = 1, planned = 3).copy(
+            suggestion = SetSuggestion(
+                reps = 5,
+                weightGrams = 80_000,
+                setType = SetType.DROP,
+                run = RungPreview(
+                    role = SetType.DROP,
+                    loads = listOf(Load(80_000, 0), Load(60_000, 0)),
+                    anchor = Load(100_000, 0),
+                ),
+            ),
+        )
+
+        setScreen(state(isFinished = false).copy(exercises = listOf(row)))
+
+        composeTestRule.onNodeWithTag(TestTags.exerciseRunPreview("se1")).assertExists()
+        composeTestRule.onNodeWithText("Drop · 2 rungs left · 80 kg, 60 kg · from your 100 kg").assertExists()
+    }
+
+    @Test
+    fun aStraightSet_statesNoRun() {
+        // The line exists only on a rung: a working set has no group to describe, and a line that said so
+        // would be chrome on every exercise.
+        setScreen(state(isFinished = false).copy(exercises = listOf(plannedRow(logged = 1, planned = 3))))
+
+        composeTestRule.onNodeWithTag(TestTags.exerciseRunPreview("se1")).assertDoesNotExist()
     }
 
     @Test

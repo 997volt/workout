@@ -10,6 +10,7 @@ import com.example.androidapp.domain.model.ProgressionPlanSet
 import com.example.androidapp.domain.model.ProgressionTargets
 import com.example.androidapp.domain.model.SessionExercise
 import com.example.androidapp.domain.model.progressionSets
+import com.example.androidapp.domain.model.rungPreviewAt
 import com.example.androidapp.domain.repository.TemplateRepository
 import com.example.androidapp.domain.repository.TemplateSetEdit
 
@@ -129,11 +130,18 @@ internal fun SessionExercise.suggestionFor(
 ): SetSuggestion {
     // A failed attempt is a row in the session but not a place in the plan (N329).
     val planIndex = loggedSets.count { it.setType.occupiesAPlanPlace }
+    // What the run's anchor actually lifted, read once: the field and the ladder below it are the same
+    // reading of the same bar (N79, N401).
+    val anchorLoad = loggedSets.anchorLoadForTheNextRung()
     val planned = plannedTargetFor(
         planned = plan.plannedEntry,
         nextIndex = planIndex,
-        anchorLoad = loggedSets.anchorLoadForTheNextRung(),
+        anchorLoad = anchorLoad,
     )
+    // N401: the run the pending set belongs to, stated whole while its first rung is in front of the lifter.
+    val run = plan.plannedEntry?.let { entry ->
+        entry.sets.sortedBy { it.setIndex }.rungPreviewAt(planIndex, anchorLoad)
+    }
     // A rung's reps come from what this same set did last time, matched by **place** rather than by the
     // stored index (B157): a soft delete leaves a hole in the indices, while the list's own order is the
     // position the plan counts.
@@ -149,6 +157,7 @@ internal fun SessionExercise.suggestionFor(
         bodyweight = isBodyweight,
         timed = isTimed,
         calibrationPending = calibration,
+        run = run,
     )
     // The line names the set the prefill read, which for a rung is its own place last time (N168). A
     // marked plan's first set reads the plan alone: its history is not the guide the field is asking from.

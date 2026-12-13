@@ -878,6 +878,14 @@ private fun NextSetHeader(row: SessionExerciseRow, unit: WeightUnit) {
             modifier = Modifier.testTag(TestTags.exerciseSuggestionReason(row.id)),
         )
     }
+    // N401: what the run asks, stated before its first rung rather than one rung at a time.
+    row.suggestion.run?.let { run ->
+        RunPreviewLine(
+            run = run,
+            unit = unit,
+            modifier = Modifier.testTag(TestTags.exerciseRunPreview(row.id)),
+        )
+    }
 }
 
 /**

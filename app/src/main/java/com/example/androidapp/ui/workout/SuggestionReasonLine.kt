@@ -135,5 +135,5 @@ private fun appendRpe(plan: String, rpeHalves: Int?): String {
 }
 
 /** A weight and its unit, or an empty string when the source named none. */
-private fun weightWithUnit(grams: Long?, unit: WeightUnit, label: String): String =
+internal fun weightWithUnit(grams: Long?, unit: WeightUnit, label: String): String =
     grams?.let { Weight.format(it, unit) + " " + label }.orEmpty()

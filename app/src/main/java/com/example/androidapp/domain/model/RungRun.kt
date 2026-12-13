@@ -156,3 +156,48 @@ fun List<TemplateSet>.runContinuesAfter(): Set<Int> {
     val ordered = sortedBy { it.setIndex }
     return ordered.indices.filter { ordered.continuesItsRunAt(it) }.toSet()
 }
+
+/**
+ * The run a pending set belongs to, as the header states it (ROADMAP N401).
+ *
+ * The whole remaining ladder rather than the one rung the fields state: a rung's load is the anchor's less
+ * the run's value per rung, so the rest of the run is knowable the moment the anchor's is — which is exactly
+ * when the first rung's turn comes.
+ */
+data class RungPreview(
+    val role: SetType,
+    /** Every rung still to write, in order: the pending one first. */
+    val loads: List<Load?>,
+    /**
+     * What the run hangs off, or null when its load is not known yet.
+     *
+     * Null is "nothing has been lifted above this run in the session", which is the one case the screen
+     * states as a shape rather than a number — the plan's own target for an anchor nobody has logged is a
+     * number the app would have to withdraw the moment the anchor was.
+     */
+    val anchor: Load?,
+)
+
+/**
+ * The run the set at [index] belongs to, or null when it is not a rung (ROADMAP N401).
+ *
+ * [anchorLoad] is what the anchor **actually** lifted this session — the same value the fields are
+ * prefilled from, so the preview and the next set's number cannot disagree. A rung whose load cannot be
+ * derived (an assisted or bodyweight anchor, or a run naming no value) carries null in [RungPreview.loads],
+ * which the screen states as the shape rather than a number, the same fallback the field makes.
+ */
+fun List<TemplateSet>.rungPreviewAt(index: Int, anchorLoad: Load? = null): RungPreview? {
+    val role = getOrNull(index)?.role ?: return null
+    if (runAt(index) == null) return null
+    // The run is contiguous and its members share a role (N79), so what is left of it is the places from
+    // here down that still hang off the same anchor.
+    val remaining = (index until size).takeWhile { at ->
+        getOrNull(at)?.role == role && isAnchoredAt(at, role)
+    }
+    if (remaining.isEmpty()) return null
+    return RungPreview(
+        role = role,
+        loads = remaining.map { at -> anchorLoad?.let { rungLoadAt(at, it) } },
+        anchor = anchorLoad,
+    )
+}

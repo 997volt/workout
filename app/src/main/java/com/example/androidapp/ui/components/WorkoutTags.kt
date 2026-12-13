@@ -223,6 +223,14 @@ internal interface WorkoutTags {
     /** The why-line under the next set's fields (P3.17). */
     fun exerciseSuggestionReason(id: String) = "exercise_suggestion_reason_$id"
 
+    /**
+     * The run a pending rung belongs to, stated whole before its first rung (ROADMAP N401).
+     *
+     * Its own line rather than part of the reason line: the reason says where the numbers came from and this
+     * says what the group asks, and one is read when the set is new while the other only exists on a rung.
+     */
+    fun exerciseRunPreview(id: String) = "exercise_run_preview_$id"
+
     /** The record just set (ROADMAP N23). */
     val PERSONAL_RECORD: String get() = "personal_record"
 

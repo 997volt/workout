@@ -3,11 +3,13 @@ package com.example.androidapp.ui.workout
 import com.example.androidapp.domain.Load
 import com.example.androidapp.domain.Weight
 import com.example.androidapp.domain.model.PreviousPerformance
+import com.example.androidapp.domain.model.RungPreview
 import com.example.androidapp.domain.model.RungRefusal
 import com.example.androidapp.domain.model.SetEntry
 import com.example.androidapp.domain.model.SetType
 import com.example.androidapp.domain.model.TemplateExercise
 import com.example.androidapp.domain.model.rungLoadAt
+import com.example.androidapp.domain.model.rungPreviewAt
 import com.example.androidapp.domain.model.rungRefusalFor
 
 /**
@@ -56,6 +58,14 @@ data class SetSuggestion(
      * recorded is still what the set was. A plan that names none leaves the field on 9.0.
      */
     val targetRpeHalves: Int? = null,
+    /**
+     * The run this pending set belongs to, or null when it is not a rung (ROADMAP N401).
+     *
+     * The whole remaining ladder rather than the one set the fields state: a rung's load is derived from its
+     * anchor, so the rest of the run is already knowable — and deciding whether to start a run is a decision
+     * about all of it.
+     */
+    val run: RungPreview? = null,
     /** Why these numbers, for the screen to state (P3.17). */
     val reason: SuggestionReason? = null,
 )
@@ -204,6 +214,8 @@ fun suggestionForNextSet(
     timed: Boolean = false,
     /** True for a plan whose weight is being found (N309): the first set has no number to start from. */
     calibrationPending: Boolean = false,
+    /** The run the pending set belongs to, or null when it is not a rung (N401). */
+    run: RungPreview? = null,
 ): SetSuggestion {
     val prefill = prefillFor(loggedSets, previous, bodyweight = bodyweight, timed = timed)
 
@@ -240,6 +252,7 @@ fun suggestionForNextSet(
         // as the role the session can write rather than arming a refusal.
         setType = (planned?.role ?: prefill.setType).armedFor(timed),
         targetRpeHalves = planned?.rpeHalves,
+        run = run,
         // The plan's hold wins over what the movement did last time, the way its reps do: a 45-second
         // carry prescribed for this set opens on 45 (ROADMAP N242).
         durationSeconds = planned?.durationSeconds ?: prefill.durationSeconds,
