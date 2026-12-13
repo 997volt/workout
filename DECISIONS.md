@@ -1192,6 +1192,36 @@ the rule; that one argues it.
   sides** (N112): a plan's ramp is preparation the plan did not ask to be finished, so four warm-ups and
   three working sets are a plan of three — the same working-set count the plan's own numbering uses
   (N112).
+- **The plan's line states the place, not the remainder** (N400, amending N70's wording). A remainder answers
+  how much is left and not where the lifter is, and the place is the fact that tells a ramp from a straight
+  run: *"Set 3 of 4"* is the same line's worth of space and one more fact, derived from the two numbers the row
+  already carries (`workingSetsLogged`, `plannedSetCount`). The finished sentence stays exactly as N52 wrote it,
+  and the two states stay two tags (N70). Rejected: a second line naming the total — one fact, one line.
+  ([evidence](DECISIONS-EVIDENCE.md#n400))
+
+- **A run's ladder is stated whole before its first rung** (N401). A rung hangs off the set above it and its
+  load is that anchor's less the run's value per rung (N79), so once the anchor is logged the **whole remaining
+  run** is known — and what the lifter decides when the first rung is in front of them is whether to start the
+  run at all. `rungPreviewAt` reads the remainder from the pending place down through the same `runAt` and
+  `rungLoadAt` the fields use, so the line and the next set's number cannot disagree; the header states the
+  role, how many rungs are left, each derived load and the bar they come off. A cluster or partial-reps run
+  repeats the anchor and says so; a run whose loads cannot be derived (an assisted or bodyweight anchor, a run
+  naming no value) states the shape rather than a number the app would have to withdraw. **A rung's reps are
+  not named**: they are its own place's last performance (N79), so a count invented here would be a claim the
+  plan does not make. ([evidence](DECISIONS-EVIDENCE.md#n401))
+
+- **The exercise's prescription is a read-only sheet behind its own overflow** (N402). The fields state one set,
+  so what the rest of the exercise asks was unanswerable mid-session without memory. A *Plan* entry opens the
+  places still to come in the plan's order — the numbers the fields will prefill, the exercise's one target RPE
+  (N59), and a rung naming what it takes off — and **nothing writes**: the fields are the editor, so the sheet's
+  only action closes it. Its rows are carried on the session row, built where the plan and the logged sets are
+  already in hand, from the same `plannedTargetFor` the fields read: one reading, so the two cannot disagree,
+  and no second database read to become a third copy. A logged place is left out rather than dimmed — the sheet
+  is what is left. **A rung whose anchor has not been lifted states the shape**, because `plannedTargetFor`
+  would fall back to the plan's target for that anchor and this is exactly the projection the sheet refuses.
+  The entry is in the exercise's overflow, not the header, for N53's reason; a template's own row is the plan
+  and gets no entry. ([evidence](DECISIONS-EVIDENCE.md#n402))
+
 - **A set's number, and the plan's remainder, count only the sets that stand on their own** (N112). The
   three lists that number sets — the plan's own, the workout's logged rows and the history detail's —
   read one rule, because they are three readings of one sequence: a **warm-up takes no number**, so an

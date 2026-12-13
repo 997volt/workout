@@ -3254,3 +3254,65 @@ cost is named rather than discovered: a miss on the week's last scheduled day is
 that the skip is keyed to the screen's own week; `WorkoutsHomeScreenTest`, which draws it on a rest day as well as
 a training day, checks it sits under Today's card, starts and skips the occurrence, and asserts it is absent when
 nothing was missed; and `ProgramStartGateViewModelTest`, where a start that answers the miss asks nothing.
+
+## N400
+
+**What was read.** `PlanProgressNotice` printed `"2 planned sets left"` from `plannedSetCount - workingSetsLogged`.
+Both numbers were already there, so the line was answering "how much" and withholding "where" — and only the
+second tells a ramp from a straight run, which is the shape a plan exists to express.
+
+**Why the place and not both.** The remainder is arithmetic on the place, so stating the place loses nothing and
+adds the one fact; a second line would spend the width that N390 already raised this block to `bodyMedium` for.
+`"Set 3 of 4"` is what the screen reads mid-set, and the finished sentence at zero is untouched because it says
+something the place cannot.
+
+**Covered by** `ActiveWorkoutScreenTest`: the place on a partly logged plan, that it is the set about to be
+written, the `bodyMedium` style it inherits (N390), and the largest-font-scale layout.
+
+## N401
+
+**What was read.** A rung's load is derived (`runAt`, `rungLoadAt`): a drop is the anchor's added weight less the
+run's value per rung, a cluster or partial-reps rung repeats the anchor exactly. Every number the rest of a run
+will ask for is therefore known as soon as the anchor's bar is — which is exactly when the first rung's fields
+appear. The screen stated one rung at a time, so the decision "do I start this run" was taken with one rung of
+information.
+
+**Why the header and not the sheet.** The decision is taken at the fields, and a sheet is a tap away from them.
+A line appears only while the pending set is a rung, so it is not chrome on every exercise: it is the group
+asking, at the moment the group starts.
+
+**Why the shape when it cannot be derived.** `rungLoadAt` answers null for an assisted or bodyweight anchor and
+for a run naming no value, and the same null is what the field falls back on — so the line states the shape
+rather than printing "0 kg" for a bar that was never loaded. A rung's reps are its own place's last performance
+(N79), so the line names no rep count: inventing one is the claim the boundary exists to prevent.
+
+**Covered by** `RungPreviewTest` (the whole ladder, what is left of it from a later rung, a non-rung having no
+run, an unlogged anchor stating no number, a cluster repeating the anchor) and `ActiveWorkoutScreenTest` (the
+line drawn for a rung and absent on a straight set).
+
+## N402
+
+**What was read.** The session states one set and a count; the plan's remaining places exist only in the plan, one
+screen away, so "what else does this exercise ask" had no answer mid-workout. The row already carries the plan
+twice (`suggestion`, `progression`), and `plannedTargetFor` is the one function that turns a place into the
+numbers the fields show.
+
+**Why the rows are built with the row.** A per-tap read would be a third copy of the same plan, and a second
+moment at which it could disagree with the fields. Building the sheet where the plan and the logged sets are
+already in hand makes the sheet and the fields one reading, and a logged set cannot drift from the sheet because
+both are recomputed together.
+
+**Why the rung case is refused rather than projected.** With no lifted anchor, `plannedTargetFor` falls back to
+the plan's own target for the anchor — a real number, and one the app would have to withdraw the moment the
+anchor was logged differently. The sheet states the shape instead; the cost is a row that reads less precisely
+before the first set, which is the smaller of the two failures.
+
+**Why the overflow.** N53 moved the rare per-exercise actions there because the header is read constantly
+mid-session, and a *Plan* link in every exercise's header is the cost that rule refused. The entry appears only
+while places remain, and a template's own row gets none: a template *is* the plan, and its editor is where it
+changes.
+
+**Covered by** `PlanSheetTest` (the sheet starting at the place still to be written, a rung taking its number
+from its own anchor's bar, an unlogged anchor stating no weight, a finished plan and a planless movement both
+stating nothing) and `ActiveWorkoutScreenTest` (the menu entry opening the sheet, its rows and the target RPE,
+the shape row for an unlifted rung, the entry absent when nothing is left, and the sheet closing).

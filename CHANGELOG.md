@@ -17,6 +17,12 @@ id a 1.x commit names is still looked up by it. This file carries the current re
 
 ### Added
 
+- **The session says where it stands in the plan** (N400, N401, N402). The line above the next set's fields now
+  reads *Set 3 of 4* rather than a remainder, and a rung states its whole ladder before the first one is
+  written — *Drop · 2 rungs left · 70 kg, 60 kg · from your 80 kg* — so starting a run is a decision about all
+  of it. A *Plan* entry in the exercise's own menu opens a read-only sheet of the places still to come, with the
+  numbers the fields will hold and the one target RPE; nothing on it writes.
+
 - **A missed workout is offered the next day** (N399). A weekly program's day that passed left home empty: the
   work was only reachable by starting something else and answering the missed-day question. Home now keeps the
   week's oldest miss under Today — the day it was scheduled, *Start* for the workout itself, and *Skip* to let
