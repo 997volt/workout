@@ -956,6 +956,11 @@ class ActiveWorkoutViewModelTest {
 
         assertEquals("the session's plan", "t1", viewModel.autoEdit.value?.templateId)
         assertEquals("at the row's own plan entry", row.planEntryId, viewModel.autoEdit.value?.exerciseId)
+        assertEquals(
+            "at the set the batch moved, so its range opens rather than the block (N405)",
+            "ts-0",
+            viewModel.autoEdit.value?.setId,
+        )
         assertNull("the note goes with the edit", viewModel.autoStep.value)
 
         viewModel.onAutoEditHandled()

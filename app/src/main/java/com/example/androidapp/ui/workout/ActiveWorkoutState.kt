@@ -98,6 +98,13 @@ data class AutoProgressionStep(
 data class AutoProgressionSet(
     /** The set's place in the *Done* question, 1-based (N373). */
     val number: Int,
+    /**
+     * The planned set this row is, or null when the row has no plan entry (ROADMAP N405).
+     *
+     * Carried so the note's *Edit* can open **this set's** editor rather than the block it lives in: the
+     * range the batch changed is a tap below the block, and the note already names the set.
+     */
+    val setId: String? = null,
     val outcome: AutoProgressionOutcome,
 )
 

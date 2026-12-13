@@ -87,6 +87,8 @@ internal fun TemplateExerciseBlock(
     onRemoveSet: (String) -> Unit,
     onSavePlan: (Int?, String?, Int?, Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    /** The planned set the auto note's Edit opens, or null (ROADMAP N405). */
+    focusSetId: String? = null,
     onToggleSuperset: (() -> Unit)? = null,
     /** Adds a ramp rounded to the unit's step (ROADMAP N64), or null when there is none. */
     onAddWarmUpSets: ((Long) -> Unit)? = null,
@@ -98,6 +100,8 @@ internal fun TemplateExerciseBlock(
     // rather than two flags that could disagree. It closes on the write's answer, not on the tap (B284): a
     // refusal — a rung boundary, a load the plan refuses — keeps the dialog and the values the lifter typed.
     var open by rememberSaveable { mutableStateOf<String?>(null) }
+    // The note's Edit names the set it moved (N405), so its editor opens on arrival.
+    OpenFocusedSet(focusSetId, exercise.sets) { open = it }
     val edited = exercise.sets.firstOrNull { it.id == open }
     val dismissSave by rememberUpdatedState(onDismissSetSave)
     LaunchedEffect(setSaveOutcome) {
@@ -159,6 +163,32 @@ internal fun TemplateExerciseBlock(
                 if (edited == null) onAddSet(edit) else onUpdateSet(edited.id, edit)
             },
         )
+    }
+}
+
+/**
+ * Opens the planned set the auto note's Edit named (ROADMAP N405).
+ *
+ * **Once**: a lifter who closes the editor must not have the next state change reopen it, so a saved flag
+ * makes the hand-off single-shot. The block that holds the set claims the id; every other block ignores it,
+ * which is what lets the screen hand the same id to the whole list.
+ *
+ * Its own composable because the block is at the length this project allows, and this rule reads on its own.
+ */
+@Composable
+private fun OpenFocusedSet(
+    focusSetId: String?,
+    sets: List<TemplateSet>,
+    onOpen: (String) -> Unit,
+) {
+    val openSet by rememberUpdatedState(onOpen)
+    var applied by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(focusSetId) {
+        val id = focusSetId ?: return@LaunchedEffect
+        if (!applied && sets.any { it.id == id }) {
+            openSet(id)
+            applied = true
+        }
     }
 }
 

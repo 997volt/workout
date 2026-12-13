@@ -98,6 +98,8 @@ fun TemplateEditorRoute(
     modifier: Modifier = Modifier,
     /** The plan entry to open on entry, or null for the ordinary editor (ROADMAP N396). */
     focusExerciseId: String? = null,
+    /** The planned set to open the editor on, or null for the block alone (ROADMAP N405). */
+    focusSetId: String? = null,
     viewModel: TemplateEditorViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -119,6 +121,7 @@ fun TemplateEditorRoute(
     TemplateEditorScreen(
         state = state,
         focusExerciseId = focusExerciseId,
+        focusSetId = focusSetId,
         onRename = viewModel::onRename,
         onRemoveExercise = viewModel::onRemoveExercise,
         onOpenExercise = onOpenExercise,
@@ -196,6 +199,8 @@ fun TemplateEditorScreen(
     modifier: Modifier = Modifier,
     /** The plan entry to open once the plan is loaded, or null (ROADMAP N396). */
     focusExerciseId: String? = null,
+    /** The planned set to open the editor on, or null (ROADMAP N405). */
+    focusSetId: String? = null,
     /** The versions kept of this plan, and what may be done with them (ROADMAP N134). */
     versionUi: TemplateVersionUi = TemplateVersionUi(),
     hiddenChange: Boolean? = null,
@@ -247,6 +252,7 @@ fun TemplateEditorScreen(
         TemplateEditorBody(
             state = state,
             focusExerciseId = focusExerciseId,
+            focusSetId = focusSetId,
             onRename = onRename,
             onRemoveExercise = onRemoveExercise,
             onOpenExercise = onOpenExercise,
@@ -461,6 +467,8 @@ private fun TemplateEditorBody(
     onToggleSuperset: (String) -> Unit,
     modifier: Modifier = Modifier,
     focusExerciseId: String? = null,
+    /** The planned set to open the editor on, or null (ROADMAP N405). */
+    focusSetId: String? = null,
 ) {
     if (state.isLoading) {
         TemplateEditorLoading(modifier)
@@ -492,6 +500,7 @@ private fun TemplateEditorBody(
                 itemsIndexed(items = state.exercises, key = { _, exercise -> exercise.id }) { index, exercise ->
                     TemplateExerciseBlock(
                         exercise = exercise,
+                        focusSetId = focusSetId,
                         appProgressionMode = state.appProgressionMode,
                         position = index + 1,
                         isFirst = index == 0,

@@ -157,6 +157,13 @@ data class TemplateEditor(
      * with many exercises does not hide the thing the note is about. Null is every other entry.
      */
     val exerciseId: String? = null,
+    /**
+     * A planned set to open the editor on, or null for the block alone (ROADMAP N405).
+     *
+     * The auto-progression note's *Edit* names the set its batch moved, so the plan opens where the range
+     * the note changed is edited rather than one level above it.
+     */
+    val setId: String? = null,
 )
 
 /**

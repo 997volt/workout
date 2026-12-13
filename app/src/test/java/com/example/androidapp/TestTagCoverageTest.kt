@@ -93,7 +93,6 @@ class TestTagCoverageTest {
             "TAB_BAR",
             "TEMPLATES_TITLE",
             "TEMPLATE_EDIT_TITLE",
-            "TEMPLATE_SET_CANCEL",
             "templateExerciseRow",
         )
     }

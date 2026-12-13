@@ -62,8 +62,11 @@ fun ActiveWorkoutRoute(
     onOpenExercise: (String) -> Unit,
     /** Where a stall decision goes (N310): the plan editor with the target it must open. */
     onOpenPlan: (PlanHandOff) -> Unit,
-    /** Where the auto-progression note's Edit goes (N396): the session's plan at the lift it changed. */
-    onEditPlan: (templateId: String, exerciseId: String?) -> Unit,
+    /**
+     * Where the auto-progression note's Edit goes (N396, N405): the session's plan at the lift the batch
+     * changed, and the set it moved — the editor opens that set's range.
+     */
+    onEditPlan: (templateId: String, exerciseId: String?, setId: String?) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ActiveWorkoutViewModel = hiltViewModel(),
 ) {
@@ -105,7 +108,7 @@ fun ActiveWorkoutRoute(
     LaunchedEffect(autoEdit) {
         autoEdit?.let {
             viewModel.onAutoEditHandled()
-            currentOnEditPlan(it.templateId, it.exerciseId)
+            currentOnEditPlan(it.templateId, it.exerciseId, it.setId)
         }
     }
     val recoveryHold by viewModel.recoveryHold.collectAsStateWithLifecycle()

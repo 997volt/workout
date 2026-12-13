@@ -1,5 +1,6 @@
 package com.example.androidapp.ui.templates
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -116,20 +117,25 @@ class TemplateEditorScreenTest {
     private val setSaveOutcome = mutableStateOf<WriteOutcome<String>?>(null)
     private val onDismissSetSave: () -> Unit = { setSaveOutcome.value = null }
 
-    private fun setScreen(
-        state: TemplateEditorUiState = twoExercises,
-        actions: Actions = Actions(),
+    /** The screen under test, shared with the tests that drive its focus state themselves (N405). */
+    @Composable
+    private fun Editor(
+        state: TemplateEditorUiState,
+        actions: Actions,
         openVersion: TemplateVersionPlan? = null,
         versionKept: Boolean = false,
         hiddenChange: Boolean? = null,
         focusExerciseId: String? = null,
+        focusSetId: String? = null,
+        setSaveOutcome: WriteOutcome<String>? = null,
+        onDismissSetSave: () -> Unit = {},
     ) {
-        composeTestRule.setContent {
             TemplateEditorScreen(
-                setSaveOutcome = setSaveOutcome.value,
+                setSaveOutcome = setSaveOutcome,
                 onDismissSetSave = onDismissSetSave,
                 state = state,
                 focusExerciseId = focusExerciseId,
+                focusSetId = focusSetId,
                 onRename = actions.onRename,
                 onRemoveExercise = actions.onRemoveExercise,
                 onOpenExercise = actions.onOpenExercise,
@@ -161,7 +167,80 @@ class TemplateEditorScreenTest {
                 onDismissHiddenNotice = actions.onDismissHiddenNotice,
                 onBack = {},
             )
+    }
+
+    private fun setScreen(
+        state: TemplateEditorUiState = twoExercises,
+        actions: Actions = Actions(),
+        openVersion: TemplateVersionPlan? = null,
+        versionKept: Boolean = false,
+        hiddenChange: Boolean? = null,
+        focusExerciseId: String? = null,
+        focusSetId: String? = null,
+    ) {
+        composeTestRule.setContent {
+            Editor(
+                state = state,
+                actions = actions,
+                openVersion = openVersion,
+                versionKept = versionKept,
+                hiddenChange = hiddenChange,
+                focusExerciseId = focusExerciseId,
+                focusSetId = focusSetId,
+                setSaveOutcome = setSaveOutcome.value,
+                onDismissSetSave = onDismissSetSave,
+            )
         }
+    }
+
+    @Test
+    fun theNotesEdit_opensTheSetsRange() {
+        // N405: the note names the set its batch moved, so the plan opens **that set's** editor — the
+        // *Reps from* / *Reps to* the range change needs — rather than stopping at the block above it.
+        setScreen(state = twoOrdinarySets(), focusExerciseId = "te1", focusSetId = "ts2")
+
+        // The second set's numbers, so this is the set the note named and not its neighbour.
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_WEIGHT).assertTextContains("80")
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MIN).assertExists()
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MAX).assertTextContains("5")
+    }
+
+    @Test
+    fun aSetIdNoBlockHolds_opensNothing() {
+        // The block claims the id only when it holds the set: a stale id — the row deleted between the note
+        // and the tap — lands on the plan rather than opening an editor for a set that is gone.
+        setScreen(state = twoOrdinarySets(), focusExerciseId = "te1", focusSetId = "ts-missing")
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MIN).assertDoesNotExist()
+    }
+
+    @Test
+    fun theSetFocus_opensTheEditorOnce() {
+        // The applied flag is what stops a re-entry reopening what the lifter closed: the focus arriving
+        // again — a restore, or the list recomposing around the block — must not reopen the dialog. Without
+        // the flag this test reopens on the second delivery.
+        val focus = mutableStateOf<String?>("ts2")
+        composeTestRule.setContent {
+            Editor(
+                state = twoOrdinarySets(),
+                actions = Actions(),
+                focusExerciseId = "te1",
+                focusSetId = focus.value,
+                setSaveOutcome = setSaveOutcome.value,
+                onDismissSetSave = onDismissSetSave,
+            )
+        }
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MIN).assertExists()
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_CANCEL).performClick()
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MIN).assertDoesNotExist()
+
+        focus.value = null
+        composeTestRule.waitForIdle()
+        focus.value = "ts2"
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MIN).assertDoesNotExist()
     }
 
     @Test

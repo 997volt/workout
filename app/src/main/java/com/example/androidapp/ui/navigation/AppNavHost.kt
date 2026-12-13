@@ -285,8 +285,8 @@ private fun NavGraphBuilder.workoutDestinations(navController: NavHostController
             },
             // The auto note's Edit (N396) is a push, so the session and its rest stay behind the plan and
             // one back returns. The exercise id opens the block the note named (N228's fold).
-            onEditPlan = { templateId, exerciseId ->
-                navController.navigate(TemplateEditor(templateId, exerciseId))
+            onEditPlan = { templateId, exerciseId, setId ->
+                navController.navigate(TemplateEditor(templateId, exerciseId, setId))
             },
         )
     }
@@ -342,6 +342,7 @@ private fun NavGraphBuilder.templateDestinations(navController: NavHostControlle
     composable<TemplateEditor> { entry ->
         TemplateEditorRoute(
             focusExerciseId = entry.toRoute<TemplateEditor>().exerciseId,
+            focusSetId = entry.toRoute<TemplateEditor>().setId,
             onAddExercise = { templateId ->
                 navController.navigate(ExercisePicker(templateId = templateId))
             },

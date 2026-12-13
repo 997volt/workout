@@ -145,6 +145,13 @@ data class PlanHandOff(
 data class AutoEditTarget(
     val templateId: String,
     val exerciseId: String? = null,
+    /**
+     * The planned set the batch moved, or null when the note moved none (ROADMAP N405).
+     *
+     * The editor opens this set's own dialog on entry, so *Edit* lands on the *Reps from* / *Reps to* the
+     * note changed rather than on the block that holds them.
+     */
+    val setId: String? = null,
 )
 
 /**
@@ -942,7 +949,9 @@ class ActiveWorkoutViewModel @Inject constructor(
                 set.direction != null -> AutoProgressionOutcome.NotWritten
                 else -> set.prompt.miss?.let { AutoProgressionOutcome.Unchanged(set.prompt, it) }
             }
-            outcome?.let { AutoProgressionSet(number = number, outcome = it) }
+            outcome?.let {
+                AutoProgressionSet(number = number, setId = set.prompt.planned?.setId, outcome = it)
+            }
         }
     }
 
@@ -1046,7 +1055,14 @@ class ActiveWorkoutViewModel @Inject constructor(
         val moment = _autoStep.value ?: return
         val templateId = uiState.value.sessionTemplateId ?: return
         advanceAutoStep(moment)
-        _autoEdit.value = AutoEditTarget(templateId = templateId, exerciseId = moment.planEntryId)
+        // The first set the batch moved: the note names one row per set, and the moved one is what the
+        // lifter came here to change (N405). A batch with no moved set keeps the block landing.
+        val movedSet = moment.sets.firstOrNull { it.outcome is AutoProgressionOutcome.Moved }?.setId
+        _autoEdit.value = AutoEditTarget(
+            templateId = templateId,
+            exerciseId = moment.planEntryId,
+            setId = movedSet,
+        )
     }
 
     /** The editor has opened, so the one request is spent (ROADMAP N396). */
