@@ -54,6 +54,10 @@ class ConvertersTest {
         // The whole point: a stored value must survive someone reordering the
         // enum. If this ever becomes a number, every existing row is at risk.
         assertEquals("QUADS", converters.fromMuscleGroup(MuscleGroup.QUADS))
+        // N404: a value inserted between two others still stores its name, which is what makes adding a
+        // muscle a change with no migration and no re-labelled row.
+        assertEquals("SHOULDER_ROTATORS", converters.fromMuscleGroup(MuscleGroup.SHOULDER_ROTATORS))
+        assertEquals(MuscleGroup.SHOULDER_ROTATORS, converters.toMuscleGroup("SHOULDER_ROTATORS"))
         assertEquals("BARBELL", converters.fromEquipment(Equipment.BARBELL))
         assertEquals("KNEE", converters.fromJoint(Joint.KNEE))
         assertEquals("LEFT", converters.fromSide(Side.LEFT))

@@ -210,6 +210,26 @@ class SeedExercisesTest {
     }
 
     @Test
+    fun theRotatorWork_isItsOwnGroup_filedUnderACuffFamily() {
+        // N404: the movements the seed has for it read the new group from a cuff family rather than the
+        // lateral-raise family they sat in — the seed's own rule is that a family holds the muscle and the
+        // movement states only its equipment (N110).
+        val family = SeedExercises.categories.single { it.id == "rotator-cuff-family" }
+        assertThat(family.primaryMuscle).isEqualTo(MuscleGroup.SHOULDER_ROTATORS)
+        assertThat(family.secondaryMuscles).isEmpty()
+
+        listOf("dumbbell-rotator-raise", "rotator-cable-to-side", "imp_14f403a0927f9f45").forEach { id ->
+            assertThat(SeedExercises.parentOf).containsEntry(id, "rotator-cuff-family")
+            assertThat(SeedExercises.all.single { it.id == id }.primaryMuscle).isNull()
+        }
+
+        // The face pull names it as a secondary: the cuff works through it, and the half-set rule credits
+        // it (N122).
+        assertThat(SeedExercises.all.single { it.id == "face-pull" }.secondaryMuscles)
+            .contains(MuscleGroup.SHOULDER_ROTATORS)
+    }
+
+    @Test
     fun theBehindTheBackCableCurl_readsTheCurlFamilysMuscles() {
         // N123: the movement states only its equipment, and the family it is filed under is what supplies
         // the rest — the link the seeder writes from `parentOf` and the resolution the library, the session

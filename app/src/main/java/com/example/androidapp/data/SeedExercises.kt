@@ -148,7 +148,14 @@ internal object SeedExercises {
         movement("rear-delt-fly", "Rear Delt Fly", Equipment.DUMBBELL),
         movement("reverse-pec-deck", "Reverse Pec Deck", Equipment.MACHINE),
         movement("band-pull-apart", "Band Pull-Apart", Equipment.BAND),
-        movement("face-pull", "Face Pull", Equipment.CABLE, MuscleGroup.SHOULDERS, listOf(MuscleGroup.UPPER_BACK)),
+        // N404: the cuff works through a face pull too, which is why the movement names it as a secondary.
+        movement(
+            "face-pull",
+            "Face Pull",
+            Equipment.CABLE,
+            MuscleGroup.SHOULDERS,
+            listOf(MuscleGroup.UPPER_BACK, MuscleGroup.SHOULDER_ROTATORS)
+        ),
 
         // ---- Arms ----
         movement("barbell-curl", "Barbell Curl", Equipment.BARBELL),
@@ -405,6 +412,15 @@ internal object SeedExercises {
             MuscleGroup.SHOULDERS,
             emptyList()
         ),
+        // N404: the rotator work leaves the lateral-raise family. A cuff rotation is not a lateral raise,
+        // and its muscle is a group of its own now — the family is what the movements below read it from.
+        SeedCategory(
+            "rotator-cuff-family",
+            "Rotator Cuff",
+            MovementPattern.ISOLATION,
+            MuscleGroup.SHOULDER_ROTATORS,
+            emptyList()
+        ),
         // The two families the knee isolation had no home in: a leg extension is quad work that *Squat*
         // would name wrongly, and a leg curl is knee flexion rather than the hinge *Deadlift* holds (N229).
         SeedCategory(
@@ -488,7 +504,7 @@ internal object SeedExercises {
         "imp_a43b06bb5ff803e4" to "upright-row",
         "imp_0ca33526f847d1cc" to "upright-row",
         "imp_b11e96fea4b809e6" to "upright-row",
-        "imp_14f403a0927f9f45" to "lateral-raise-family",
+        "imp_14f403a0927f9f45" to "rotator-cuff-family",
         "super-rom-dumbbell-lateral-raise" to "lateral-raise-family",
         "imp_b9a336270ec33085" to "core",
         "imp_cba361b70e024188" to "core",
@@ -564,8 +580,8 @@ internal object SeedExercises {
         "lateral-raise" to "lateral-raise-family",
         "cable-lateral-raise" to "lateral-raise-family",
         "machine-lateral-raise" to "lateral-raise-family",
-        "dumbbell-rotator-raise" to "lateral-raise-family",
-        "rotator-cable-to-side" to "lateral-raise-family",
+        "dumbbell-rotator-raise" to "rotator-cuff-family",
+        "rotator-cable-to-side" to "rotator-cuff-family",
         "rear-delt-fly" to "rear-delt",
         "reverse-pec-deck" to "rear-delt",
         "band-pull-apart" to "rear-delt",

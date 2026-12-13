@@ -82,6 +82,22 @@ class ExerciseSearchTest {
     }
 
     @Test
+    fun matchesTheShoulderRotators_byTheLiftersWord() {
+        // N404: the label is what a lifter types ("rotator"), the enum name is what a test — or another
+        // language — types, and search reads both (P1.1a).
+        val external = exercise(
+            id = "external-rotation",
+            name = "External Rotation",
+            muscle = MuscleGroup.SHOULDER_ROTATORS,
+            equipment = Equipment.CABLE,
+        )
+
+        assertTrue(external.matches("rotator"))
+        assertTrue(external.matches("SHOULDER_ROTATORS"))
+        assertFalse(external.matches("chest"))
+    }
+
+    @Test
     fun matchesTheMovementPattern() {
         assertTrue(squat.matches("isolation"))
     }

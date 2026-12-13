@@ -59,4 +59,15 @@ class ExerciseTaxonomyTest {
         assertTrue(MovementPattern.entries.contains(MovementPattern.LUNGE))
         assertTrue(MovementPattern.entries.contains(MovementPattern.SQUAT))
     }
+
+    @Test
+    fun theShoulderRotators_sitAfterTheShoulders_andAreASorenessGroup() {
+        // N404: inserted beside the delts rather than appended, because the list *is* the pickers' order —
+        // and a group a lifter can be sore in, which is what puts it in the readiness picker and the chart.
+        val muscles = MuscleGroup.entries.map { it.name }
+        assertEquals(muscles.indexOf("SHOULDERS") + 1, muscles.indexOf("SHOULDER_ROTATORS"))
+        assertTrue(MuscleGroup.SHOULDER_ROTATORS in SORE_MUSCLE_GROUPS)
+        // The label is the lifter's word; the enum name is the ask's (N404).
+        assertEquals("Rotator cuff", MuscleGroup.SHOULDER_ROTATORS.label)
+    }
 }

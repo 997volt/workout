@@ -31,6 +31,21 @@ enum class MuscleGroup(val label: String) {
     UPPER_BACK("Upper back"),
     LOWER_BACK("Lower back"),
     SHOULDERS("Shoulders"),
+
+    /**
+     * The rotator cuff: the small muscles that turn and steady the shoulder (ROADMAP N404).
+     *
+     * Its own group because rotator work is not delt work: a face pull's rear-delt volume and an external
+     * rotation's cuff volume shared one row, and "how much rotator work am I doing?" had no answer that was
+     * not a movement name. **The label is the lifter's word** — *Rotator cuff* is what somebody says in the
+     * gym, where the ask's *shoulder rotators* is the broader anatomy phrase — while the enum name keeps
+     * the ask ([SHOULDER_ROTATORS]), so a code reader still finds it by the word that was asked for.
+     *
+     * Inserted after [SHOULDERS] because the order is what a picker draws, not because storage cares: every
+     * value here is stored **by name**, so nothing migrates and no row is re-labelled.
+     */
+    SHOULDER_ROTATORS("Rotator cuff"),
+
     BICEPS("Biceps"),
     TRICEPS("Triceps"),
     FOREARMS("Forearms"),

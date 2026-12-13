@@ -552,6 +552,26 @@ class BackupCodecRoundTripTest {
     }
 
     @Test
+    fun anExerciseTaggedWithTheShoulderRotators_survivesTheCodec() {
+        // N404: the value travels by name like every other muscle, so a restore returns the same group
+        // rather than a neighbour — and adding it needed no migration because this row never held an
+        // ordinal to renumber.
+        val entity = ExerciseEntity(
+            id = "external-rotation",
+            name = "External Rotation",
+            primaryMuscle = MuscleGroup.SHOULDER_ROTATORS,
+            secondaryMuscles = listOf(MuscleGroup.SHOULDERS),
+            equipment = Equipment.CABLE,
+            movementPattern = MovementPattern.ISOLATION,
+            createdAt = 1_600_000_000_000L,
+            updatedAt = 1_600_000_000_001L,
+            deletedAt = null,
+        )
+
+        assertThat(entity.toDto().toEntity()).isEqualTo(entity)
+    }
+
+    @Test
     fun aTemplate_survivesTheCodec() {
         // B145: this file exists to fail when a column is not wired, and `versionOf` is the one N134 added — a
         // dropped link would turn a kept version back into a live template.

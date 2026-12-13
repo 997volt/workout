@@ -216,6 +216,27 @@ class MuscleSetsTest {
     }
 
     @Test
+    fun theShoulderRotators_areTheirOwnRow_ratherThanTheDelts() {
+        // N404: the whole point of the group — a cuff set and a delt set no longer share one number.
+        val library = listOf(
+            movement("rotation", MuscleGroup.SHOULDER_ROTATORS),
+            movement("press", MuscleGroup.SHOULDERS),
+        )
+
+        val balance = muscleBalance(
+            planned = listOf(row("r1", "rotation", SetType.NORMAL), row("r2", "press", SetType.NORMAL)),
+            library = library,
+        )
+
+        // Equal counts, so the order is the taxonomy's: the shoulders' row before the rotators', beside
+        // which the new group was inserted.
+        assertThat(balance).containsExactly(
+            MuscleSets(MuscleGroup.SHOULDERS, 2),
+            MuscleSets(MuscleGroup.SHOULDER_ROTATORS, 2),
+        ).inOrder()
+    }
+
+    @Test
     fun theBiggestSharesComeFirst_andTiesFollowTheTaxonomy() {
         val library = listOf(
             movement("squat", MuscleGroup.QUADS),
