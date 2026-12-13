@@ -1,0 +1,104 @@
+package com.example.androidapp.ui.workout
+
+import com.example.androidapp.domain.model.SetType
+import com.example.androidapp.domain.model.TemplateExercise
+import com.example.androidapp.domain.model.TemplateSet
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+
+/**
+ * The places the read-only sheet states (ROADMAP N402).
+ *
+ * Built from the same `plannedTargetFor` the fields read, so what matters here is that the sheet starts at
+ * the place still to be written rather than at the top of the plan, and that a rung's number comes from its
+ * own anchor's bar — or is absent where that anchor has not been lifted, because a projection would be a
+ * claim to withdraw later.
+ */
+class PlanSheetTest {
+
+    private fun plannedSet(
+        index: Int,
+        role: SetType = SetType.NORMAL,
+        weightGrams: Long? = 80_000L,
+        reps: Int? = 8,
+        dropValueGrams: Long? = null,
+    ) = TemplateSet(
+        id = "ts$index",
+        templateExerciseId = "te1",
+        setIndex = index,
+        role = role,
+        targetRepsMin = reps,
+        targetRepsMax = reps,
+        targetWeightGrams = weightGrams,
+        dropValueGrams = dropValueGrams,
+    )
+
+    /** Three working sets, the last one dropping twice by 10 kg. */
+    private val plan = TemplateExercise(
+        id = "te1",
+        templateId = "t1",
+        exerciseId = "back-squat",
+        position = 0,
+        exerciseName = "Back Squat",
+        primaryMuscle = null,
+        equipment = null,
+        sets = listOf(
+            plannedSet(0),
+            plannedSet(1),
+            plannedSet(2),
+            plannedSet(3, role = SetType.DROP, weightGrams = null, dropValueGrams = 10_000L),
+            plannedSet(4, role = SetType.DROP, weightGrams = null),
+        ),
+    )
+
+    private fun logged(index: Int, weightGrams: Long = 80_000L) = SetRow(
+        id = "set$index",
+        number = index + 1,
+        reps = 8,
+        weightGrams = weightGrams,
+    )
+
+    @Test
+    fun theSheet_startsAtThePlaceStillToBeWritten() {
+        val rows = planSheetRows(planned = plan, loggedSets = listOf(logged(0), logged(1)), nextIndex = 2)
+
+        assertThat(rows.map { it.place }).containsExactly(3, 4, 5).inOrder()
+        assertThat(rows.first().target.reps).isEqualTo(8)
+        assertThat(rows.first().target.weightGrams).isEqualTo(80_000L)
+    }
+
+    @Test
+    fun aRung_takesItsNumberFromItsOwnAnchorsBar() {
+        // N79: a drop comes off the bar in front of you, not off the plan's number for the anchor.
+        val rows = planSheetRows(
+            planned = plan,
+            loggedSets = listOf(logged(0), logged(1), logged(2, 90_000L)),
+            nextIndex = 3,
+        )
+
+        assertThat(rows.map { it.target.weightGrams }).containsExactly(80_000L, 70_000L).inOrder()
+    }
+
+    @Test
+    fun aRungWhoseAnchorIsNotLifted_statesNoWeight() {
+        // The sheet may be opened before the anchor exists; the plan's target for it is a projection, and a
+        // number the app would have to withdraw is worse than the shape.
+        val rows = planSheetRows(planned = plan, loggedSets = listOf(logged(0), logged(1)), nextIndex = 2)
+
+        assertThat(rows[1].role).isEqualTo(SetType.DROP)
+        assertThat(rows[1].target.weightGrams).isNull()
+        assertThat(rows[2].target.weightGrams).isNull()
+    }
+
+    @Test
+    fun aPlanWithNothingLeft_statesNoPlaces() {
+        val all = (0..4).map { logged(it) }
+
+        assertThat(planSheetRows(planned = plan, loggedSets = all, nextIndex = 5)).isEmpty()
+    }
+
+    @Test
+    fun aMovementThePlanDoesNotName_hasNoSheet() {
+        assertThat(planSheetRows(planned = null, loggedSets = listOf(logged(0)), nextIndex = 0)).isEmpty()
+    }
+}

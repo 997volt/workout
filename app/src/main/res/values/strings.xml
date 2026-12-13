@@ -296,6 +296,21 @@
     <!-- Opens the lift's own screen from a plan's row (ROADMAP N121). It names no lift, because this menu's
          entries do not: the ⋮ sits inside one exercise's block. -->
     <string name="exercise_menu_open">Open exercise</string>
+    <!-- The exercise's plan, read-only, opened from its own overflow (ROADMAP N402). The sheet is a look:
+         the fields are the editor (N59), so nothing here writes and the only action closes it. -->
+    <string name="exercise_menu_plan">Plan</string>
+    <string name="plan_sheet_title">Plan · %1$s</string>
+    <string name="plan_sheet_rpe">Target RPE %1$s</string>
+    <string name="plan_sheet_empty">Nothing left in the plan — log extra sets if you want them.</string>
+    <string name="plan_sheet_row">%1$d. %2$s · %3$s</string>
+    <!-- A rung carries no reps of its own (its own place's last performance answers that, N79), so its row
+         names the load and what it comes off — or, before the anchor is lifted, the shape alone. -->
+    <string name="plan_sheet_run_at">%1$s from the set above</string>
+    <string name="plan_sheet_run_shape">load from the set above</string>
+    <plurals name="plan_sheet_reps">
+        <item quantity="one">%1$d rep</item>
+        <item quantity="other">%1$d reps</item>
+    </plurals>
     <string name="exercise_menu_move_down">Move down</string>
     <!-- The rest an exercise prescribes, shown as a fixed label when the timer is switched off
          (ROADMAP N44): the same value the countdown would have used, with nothing running. -->

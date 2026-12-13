@@ -9,7 +9,6 @@ import com.example.androidapp.domain.model.SetEntry
 import com.example.androidapp.domain.model.SetType
 import com.example.androidapp.domain.model.TemplateExercise
 import com.example.androidapp.domain.model.rungLoadAt
-import com.example.androidapp.domain.model.rungPreviewAt
 import com.example.androidapp.domain.model.rungRefusalFor
 
 /**

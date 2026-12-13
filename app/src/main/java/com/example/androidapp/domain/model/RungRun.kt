@@ -188,16 +188,18 @@ data class RungPreview(
  */
 fun List<TemplateSet>.rungPreviewAt(index: Int, anchorLoad: Load? = null): RungPreview? {
     val role = getOrNull(index)?.role ?: return null
-    if (runAt(index) == null) return null
     // The run is contiguous and its members share a role (N79), so what is left of it is the places from
     // here down that still hang off the same anchor.
-    val remaining = (index until size).takeWhile { at ->
-        getOrNull(at)?.role == role && isAnchoredAt(at, role)
+    val remaining = if (runAt(index) == null) {
+        emptyList()
+    } else {
+        (index until size).takeWhile { at -> getOrNull(at)?.role == role && isAnchoredAt(at, role) }
     }
-    if (remaining.isEmpty()) return null
-    return RungPreview(
-        role = role,
-        loads = remaining.map { at -> anchorLoad?.let { rungLoadAt(at, it) } },
-        anchor = anchorLoad,
-    )
+    return remaining.takeIf { it.isNotEmpty() }?.let { rungs ->
+        RungPreview(
+            role = role,
+            loads = rungs.map { at -> anchorLoad?.let { rungLoadAt(at, it) } },
+            anchor = anchorLoad,
+        )
+    }
 }

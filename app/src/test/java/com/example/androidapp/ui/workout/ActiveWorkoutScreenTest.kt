@@ -37,7 +37,6 @@ import com.example.androidapp.domain.model.JointPain
 import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.PendingProgression
 import com.example.androidapp.domain.model.PersonalRecordMoment
-import com.example.androidapp.domain.model.RungPreview
 import com.example.androidapp.domain.model.ProgressionDirection
 import com.example.androidapp.domain.model.ProgressionMiss
 import com.example.androidapp.domain.model.ProgressionOffer
@@ -47,6 +46,7 @@ import com.example.androidapp.domain.model.ProgressionPrompt
 import com.example.androidapp.domain.model.ProgressionSetPrompt
 import com.example.androidapp.domain.model.ProgressionStep
 import com.example.androidapp.domain.model.RecoveryHold
+import com.example.androidapp.domain.model.RungPreview
 import com.example.androidapp.domain.model.SetType
 import com.example.androidapp.domain.model.Side
 import com.example.androidapp.domain.model.VolumeReason
@@ -2004,6 +2004,53 @@ class ActiveWorkoutScreenTest {
 
         composeTestRule.onNodeWithTag(TestTags.exerciseRunPreview("se1")).assertExists()
         composeTestRule.onNodeWithText("Drop · 2 rungs left · 80 kg, 60 kg · from your 100 kg").assertExists()
+    }
+
+    @Test
+    fun thePlanEntry_opensTheReadOnlySheet() {
+        // N402: the places still to come are a look, not an editor. The entry lives in the exercise's own
+        // overflow because N53 keeps the header to what is read constantly mid-session.
+        val row = plannedRow(logged = 1, planned = 3).copy(
+            suggestion = SetSuggestion(reps = 8, weightGrams = 80_000, targetRpeHalves = 16),
+            planRows = listOf(
+                PlanSheetRow(
+                    place = 2,
+                    role = SetType.NORMAL,
+                    target = PlannedTarget(reps = 8, weightGrams = 80_000),
+                ),
+                PlanSheetRow(
+                    place = 3,
+                    role = SetType.DROP,
+                    target = PlannedTarget(reps = null, weightGrams = null, role = SetType.DROP),
+                ),
+            ),
+        )
+
+        setScreen(state(isFinished = false).copy(exercises = listOf(row)))
+
+        composeTestRule.onNodeWithTag(TestTags.exerciseMenu("se1")).performClick()
+        composeTestRule.onNodeWithTag(TestTags.exercisePlan("se1")).performClick()
+
+        composeTestRule.onNodeWithTag(TestTags.EXERCISE_PLAN_SHEET).assertExists()
+        composeTestRule.onNodeWithTag(TestTags.exercisePlanRow("se1", 2)).assertExists()
+        composeTestRule.onNodeWithText("Target RPE 8").assertExists()
+        composeTestRule.onNodeWithText("2. Working · 8 × 80 kg").assertExists()
+        // A rung before its anchor is lifted names what it takes off rather than a number (N79, N402).
+        composeTestRule.onNodeWithText("3. Drop · load from the set above").assertExists()
+
+        composeTestRule.onNodeWithTag(TestTags.EXERCISE_PLAN_SHEET_CLOSE).performClick()
+
+        composeTestRule.onNodeWithTag(TestTags.EXERCISE_PLAN_SHEET).assertDoesNotExist()
+    }
+
+    @Test
+    fun aMovementWithNothingLeftInThePlan_offersNoPlanEntry() {
+        val row = plannedRow(logged = 3, planned = 3)
+
+        setScreen(state(isFinished = false).copy(exercises = listOf(row)))
+
+        composeTestRule.onNodeWithTag(TestTags.exerciseMenu("se1")).performClick()
+        composeTestRule.onNodeWithTag(TestTags.exercisePlan("se1")).assertDoesNotExist()
     }
 
     @Test

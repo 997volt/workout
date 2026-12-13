@@ -231,6 +231,21 @@ internal interface WorkoutTags {
      */
     fun exerciseRunPreview(id: String) = "exercise_run_preview_$id"
 
+    /**
+     * The exercise's *Plan* entry, and the read-only sheet behind it (ROADMAP N402).
+     *
+     * The entry sits in the exercise's own overflow, which N53 made the home of the rare actions — the
+     * header is read constantly mid-session. The sheet's rows are tagged by place so a test can state that
+     * the second place is the second place.
+     */
+    fun exercisePlan(id: String) = "exercise_plan_$id"
+
+    fun exercisePlanRow(id: String, place: Int) = "exercise_plan_row_${id}_$place"
+
+    val EXERCISE_PLAN_SHEET: String get() = "exercise_plan_sheet"
+
+    val EXERCISE_PLAN_SHEET_CLOSE: String get() = "exercise_plan_sheet_close"
+
     /** The record just set (ROADMAP N23). */
     val PERSONAL_RECORD: String get() = "personal_record"
 

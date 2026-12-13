@@ -243,6 +243,12 @@ private fun SessionExercise.toRow(
             performed = loggedSets.map { it.toProgressionPerformance() },
             stepGrams = Weight.stepGramsFor(stepGrams, plan.unit),
         ),
+        // The plan's places still to come, for the sheet (N402): the same `plannedTargetFor` the fields use.
+        planRows = planSheetRows(
+            planned = plan.plannedEntry,
+            loggedSets = loggedSets,
+            nextIndex = loggedSets.count { it.setType.occupiesAPlanPlace },
+        ),
         // The taxonomy the recovery gate maps the day's soreness through (N377).
         primaryMuscle = primaryMuscle,
         secondaryMuscles = secondaryMuscles,

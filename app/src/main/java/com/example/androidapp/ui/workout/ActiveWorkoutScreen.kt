@@ -559,6 +559,13 @@ private fun WorkoutBody(
     restTimerEnabled: Boolean = true,
     defaultRestSeconds: Int = RestTimer.DEFAULT_SECONDS,
 ) {
+    // The exercise whose plan is being read (N402), by id rather than by row: the row carries lists, and a
+    // rotation must not close a sheet whose content is derived from the state that has them.
+    var planSheetId by rememberSaveable { mutableStateOf<String?>(null) }
+    state.exercises.firstOrNull { it.id == planSheetId }?.let { planSheet ->
+        PlanSheetDialog(row = planSheet, onDismiss = { planSheetId = null })
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
         // A hold is the latest news about this exercise and the one with no undo, so it comes first; the
         // auto note's own write (and its way back) now lives in the exercise it changed (N377, N299, N389).
@@ -620,6 +627,7 @@ private fun WorkoutBody(
                     onReopenExercise = onReopenExercise,
                     onOpenExercise = onOpenExercise,
                     onSubstituteExercise = onSubstituteExercise,
+                    onOpenPlan = { id -> planSheetId = id },
                     autoStep = autoStep,
                     onEditAutoStep = onEditAutoStep,
                     onDismissAutoStep = onDismissAutoStep,

@@ -94,6 +94,18 @@ data class OpenExerciseAction(
 )
 
 /**
+ * The *Plan* entry: a read-only look at the places still to come (ROADMAP N402).
+ *
+ * Offered by the workout's menu alone. A template's own row *is* the plan, and its editor is where that plan
+ * is changed; the session is the one place the plan is behind the fields, which is what the sheet answers.
+ */
+data class PlanAction(
+    val label: String,
+    val tag: String,
+    val onClick: () -> Unit,
+)
+
+/**
  * One exercise's rare actions, behind its own ⋮: order, pairing, and the destructive one last
  * (ROADMAP N53, N71).
  *
@@ -138,6 +150,8 @@ fun ExerciseActionsMenu(
     openExercise: OpenExerciseAction? = null,
     /** The *Substitute exercise* entry, or null when the row cannot be substituted (N291). */
     substitute: SubstituteAction? = null,
+    /** The *Plan* entry, or null where this screen has no sheet to open — which is a template's own (N402). */
+    plan: PlanAction? = null,
     /**
      * The *Replace exercise* entry, or null where this screen offers none — which is the workout's own (N378).
      *
@@ -169,6 +183,7 @@ fun ExerciseActionsMenu(
             addWarmUps = addWarmUps,
             openExercise = openExercise,
             substitute = substitute,
+            plan = plan,
             replace = replace,
             onToggleSuperset = onToggleSuperset,
             onMove = onMove,
@@ -210,6 +225,7 @@ private fun ExerciseMenuEntries(
     addWarmUps: WarmUpAction?,
     openExercise: OpenExerciseAction?,
     substitute: SubstituteAction?,
+    plan: PlanAction?,
     replace: ReplaceAction?,
     onToggleSuperset: () -> Unit,
     onMove: (Int) -> Unit,
@@ -260,6 +276,15 @@ private fun ExerciseMenuEntries(
         openExercise?.let { entry ->
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.exercise_menu_open)) },
+                onClick = menuClick(onDismiss, entry.onClick),
+                modifier = Modifier.testTag(entry.tag),
+            )
+        }
+        // Beside *Open exercise*, which is the other entry that looks rather than writes: reading the plan
+        // during a session changes nothing, and N53's order keeps that above the entries that do (N402).
+        plan?.let { entry ->
+            DropdownMenuItem(
+                text = { Text(entry.label) },
                 onClick = menuClick(onDismiss, entry.onClick),
                 modifier = Modifier.testTag(entry.tag),
             )

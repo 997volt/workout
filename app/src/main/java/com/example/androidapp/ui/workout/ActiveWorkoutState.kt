@@ -271,6 +271,14 @@ data class SessionExerciseRow(
      * plan — the rating is behind the same prompt — and it says "no plan" rather than inventing one.
      */
     val progression: ProgressionPrompt = ProgressionPrompt(),
+    /**
+     * The plan's places still to come, as the read-only sheet states them (ROADMAP N402).
+     *
+     * Carried on the row rather than read when the sheet opens: the plan and the logged sets are both in
+     * hand where this row is built, so the sheet and the fields are one reading of one plan. Empty for a
+     * movement the plan does not name.
+     */
+    val planRows: List<PlanSheetRow> = emptyList(),
     /** The plan row this occurrence follows, or null for a movement the plan does not name (B428). */
     val planEntryId: String? = null,
     /**

@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -52,6 +51,7 @@ import com.example.androidapp.ui.components.ExerciseActionsMenu
 import com.example.androidapp.ui.components.ExerciseMenuTags
 import com.example.androidapp.ui.components.ExerciseRatingSection
 import com.example.androidapp.ui.components.OpenExerciseAction
+import com.example.androidapp.ui.components.PlanAction
 import com.example.androidapp.ui.components.SetEdit
 import com.example.androidapp.ui.components.SetEntryDraft
 import com.example.androidapp.ui.components.SetEntryNumbers
@@ -156,6 +156,8 @@ internal fun ExerciseList(
     footer: (@Composable () -> Unit)? = null,
     /** One row's *Substitute exercise* action; no-op where the screen has no picker (N291). */
     onSubstituteExercise: (String) -> Unit = {},
+    /** Opens the read-only plan sheet for one row (ROADMAP N402); no-op where the screen has none. */
+    onOpenPlan: (String) -> Unit = {},
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize().testTag(TestTags.EXERCISE_LIST),
@@ -183,6 +185,7 @@ internal fun ExerciseList(
                     onReopenExercise = { onReopenExercise(row.id) },
                     onOpenExercise = { onOpenExercise(row.exerciseId) },
                     onSubstituteExercise = { onSubstituteExercise(row.id) },
+                    onOpenPlan = { onOpenPlan(row.id) },
                     // Only the exercise the batch names reads it back (N389); the moment carries the
                     // session exercise id rather than matching a display name two rows can share.
                     autoStep = autoStep?.takeIf { it.sessionExerciseId == row.id },
@@ -228,6 +231,7 @@ private fun ExerciseSection(
     onReopenExercise: () -> Unit,
     onOpenExercise: () -> Unit,
     onSubstituteExercise: () -> Unit,
+    onOpenPlan: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleSuperset: (() -> Unit)? = null,
     /** The auto-progression batch for this row, or null; it is matched by the caller (N389). */
@@ -263,6 +267,7 @@ private fun ExerciseSection(
                 onRemove = onRemoveExercise,
                 onOpenExercise = { onOpenExercise() },
                 onSubstitute = onSubstituteExercise,
+                onOpenPlan = onOpenPlan,
             )
         }
 
@@ -357,6 +362,7 @@ private fun WorkoutExerciseActions(
     /** Opens the exercise's own screen, which **pushes** so the session stays exactly as it is (N234). */
     onOpenExercise: (String) -> Unit,
     onSubstitute: () -> Unit,
+    onOpenPlan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ExerciseActionsMenu(
@@ -377,6 +383,17 @@ private fun WorkoutExerciseActions(
             tag = TestTags.exerciseOpenExercise(row.id),
             onClick = { onOpenExercise(row.exerciseId) },
         ),
+        // N402: a read-only look at the places still to come. Offered only when there are any, and only by
+        // the workout's menu — a template's own row is the plan, and its editor is where it changes.
+        plan = if (row.planRows.isNotEmpty()) {
+            PlanAction(
+                label = stringResource(R.string.exercise_menu_plan),
+                tag = TestTags.exercisePlan(row.id),
+                onClick = onOpenPlan,
+            )
+        } else {
+            null
+        },
         // A substitution replaces the movement before any set exists; once one is logged the values
         // describe the old movement, so the entry is not offered (N291).
         substitute = if (!row.isFinished && row.sets.isEmpty()) {
@@ -870,21 +887,24 @@ internal fun reseeded(
 /** What the block says above its fields: the plan's progress and why the next set opens how it does. */
 @Composable
 private fun NextSetHeader(row: SessionExerciseRow, unit: WeightUnit) {
-    PlanProgressNotice(row = row)
-    row.suggestion.reason?.let { reason ->
-        SuggestionReasonLine(
-            reason = reason,
-            unit = unit,
-            modifier = Modifier.testTag(TestTags.exerciseSuggestionReason(row.id)),
-        )
-    }
-    // N401: what the run asks, stated before its first rung rather than one rung at a time.
-    row.suggestion.run?.let { run ->
-        RunPreviewLine(
-            run = run,
-            unit = unit,
-            modifier = Modifier.testTag(TestTags.exerciseRunPreview(row.id)),
-        )
+    // One emitter at the top level, so the three lines are one block rather than three siblings.
+    Column {
+        PlanProgressNotice(row = row)
+        row.suggestion.reason?.let { reason ->
+            SuggestionReasonLine(
+                reason = reason,
+                unit = unit,
+                modifier = Modifier.testTag(TestTags.exerciseSuggestionReason(row.id)),
+            )
+        }
+        // N401: what the run asks, stated before its first rung rather than one rung at a time.
+        row.suggestion.run?.let { run ->
+            RunPreviewLine(
+                run = run,
+                unit = unit,
+                modifier = Modifier.testTag(TestTags.exerciseRunPreview(row.id)),
+            )
+        }
     }
 }
 
