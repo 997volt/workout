@@ -641,13 +641,16 @@ private fun NextSetEditor(
  */
 @Composable
 private fun PlanProgressNotice(row: SessionExerciseRow, modifier: Modifier = Modifier) {
+    val planned = row.plannedSetCount ?: return
     val left = row.plannedSetsLeft ?: return
 
     Text(
         text = if (left == 0) {
             stringResource(R.string.set_plan_done)
         } else {
-            pluralStringResource(R.plurals.set_plan_left, left, left)
+            // N400: which set this is, not only how many are left. A remainder answers "how much" and not
+            // "where", and the place is the fact that tells a ramp from a straight run.
+            stringResource(R.string.set_plan_position, row.workingSetsLogged + 1, planned)
         },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

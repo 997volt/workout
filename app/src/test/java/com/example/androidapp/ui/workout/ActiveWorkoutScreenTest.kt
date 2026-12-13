@@ -1923,25 +1923,25 @@ class ActiveWorkoutScreenTest {
     }
 
     @Test
-    fun withAPlannedSetStillToWrite_theLineStatesTheRemainder() {
-        // ROADMAP N70: the notice used to say nothing until the plan was complete, which left the part
-        // of the session the count would have been useful in completely silent.
+    fun withAPlannedSetStillToWrite_theLineStatesWhichSetThisIs() {
+        // N400: the notice states the place rather than the remainder. "How many are left" is derivable
+        // from it; "where am I" was not, and it is what tells a ramp from a straight run.
         setScreen(state(isFinished = false).copy(exercises = listOf(plannedRow(logged = 2, planned = 3))))
 
-        // The remainder answers to its own tag: one tag cannot mean "the plan is done" and "there is
-        // still work to write" at once (N70).
+        // The notice answers to its own tag: one tag cannot mean "the plan is done" and "there is still
+        // work to write" at once (N70).
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_PLAN_LEFT).assertExists()
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_PLAN_DONE).assertDoesNotExist()
-        composeTestRule.onNodeWithText("1 planned set left").assertExists()
+        composeTestRule.onNodeWithText("Set 3 of 3").assertExists()
         composeTestRule.onNodeWithText("Log set").assertExists()
     }
 
     @Test
-    fun severalPlannedSetsLeft_areCountedInThePlural() {
+    fun thePlace_isTheSetAboutToBeWritten() {
         setScreen(state(isFinished = false).copy(exercises = listOf(plannedRow(logged = 1, planned = 3))))
 
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_PLAN_LEFT).assertExists()
-        composeTestRule.onNodeWithText("2 planned sets left").assertExists()
+        composeTestRule.onNodeWithText("Set 2 of 3").assertExists()
     }
 
     @Test
@@ -1956,7 +1956,7 @@ class ActiveWorkoutScreenTest {
         )
         assertEquals(
             Typography.bodyMedium.fontSize,
-            textLayout("2 planned sets left").layoutInput.style.fontSize,
+            textLayout("Set 2 of 3").layoutInput.style.fontSize,
         )
     }
 
@@ -1972,7 +1972,7 @@ class ActiveWorkoutScreenTest {
         )
 
         composeTestRule.onNodeWithText("Back Squat").assertIsDisplayed()
-        val notice = composeTestRule.onNodeWithText("2 planned sets left")
+        val notice = composeTestRule.onNodeWithText("Set 2 of 3")
         notice.assertIsDisplayed()
         val root = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
         assertTrue(
