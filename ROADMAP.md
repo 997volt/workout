@@ -1,8 +1,8 @@
 # Workout — Roadmap
 
-> **What is planned, not what happened.** *Next* is the ordered batch while one is open — there is none at
-> the moment, because N400–N402 have shipped — *Parked* is decided against until a named trigger fires, and the
-> non-goals are lines this app does not cross.
+> **What is planned, not what happened.** *Next* is the ordered batch while one is open — N403 is the current
+> one, letting a movement state its own secondary muscles — *Parked* is decided against until a named trigger
+> fires, and the non-goals are lines this app does not cross.
 > Shipped work is [CHANGELOG.md](CHANGELOG.md), how a release is cut is [RELEASING.md](RELEASING.md), and the
 > settled rules are [DECISIONS.md](DECISIONS.md) with their argument in
 > [DECISIONS-EVIDENCE.md](DECISIONS-EVIDENCE.md).
@@ -15,6 +15,36 @@ backlog, `R#.#` releases) are stable and go in commit messages. They were assign
 work was planned, so they do not always run in order — and an id this file does not list has
 shipped, with its entry in [CHANGELOG.md](CHANGELOG.md) for the current line or
 [CHANGELOG-1.x.md](CHANGELOG-1.x.md) for the 1.x releases.
+
+## Next — A movement can state its own secondary muscles
+
+One change, asked for because the library draws a *Secondary muscles* row that nothing can edit. The batch leaves
+this file when it ships.
+
+- **N403 — The exercise form states its own secondary muscles.** The detail screen draws them as a read-only fact —
+  the **effective** list, its own when it states one and otherwise the nearest family's (N103, N110) — and the form
+  deliberately omits the field: `ExerciseEdit` exists because "the form edits the attributes a user can change, and
+  secondary muscles are not among them", `withEdit` never names it, and `onSave` keeps the stored list. A seeded
+  movement whose secondaries the lifter disagrees with therefore skews their muscle volume (N122 counts half a set
+  per secondary), their recovery gate (N377) and their plan volume, with **no route to fix it short of hand-editing
+  a backup file** — which is the whole complaint. **Fix**: the form gains a chip field over `MuscleGroup.entries`
+  (minus the draft's primary), with a leading inherit chip labelled with what it inherits — *"Not stated — reads
+  Glutes, Core from Upper/Lower"*, or plain *Not stated* where nothing above states one — following
+  `ProgressionModeField`'s shape because the screen is at its function ceiling. **Empty means inherit**, the rule a
+  null primary muscle already follows, so nothing new is stored: `secondaryMuscles` is a stored column and the backup
+  already carries it, which makes this one draft field, one `ExerciseEdit` field, `withEdit`, and **the rotation
+  saver** — the wiring that fails silently, leaving a selection that vanishes on rotation. Selections are stored in
+  canonical enum order and the primary is dropped on save, so the two fields cannot disagree. **The read view keeps
+  the effective list** and gains no attribution: the form is where own-versus-inherited is stated. **The edit is
+  retroactive by construction** — half-sets, the gate and search are read from the current taxonomy — so the decision
+  says so rather than leaving it to be discovered. **Tests**: the draft's round-trip and the saver's own, the field's
+  pick, clear and toggle and the primary's absence, a save that writes the list, one that preserves it untouched, and
+  one that clears it to inherit; the read row still showing the effective list. **Rejected**: a third *state none*,
+  which would need a model change for a state this app has never had — *Other* is the answer the primary field
+  already gives; allowing it only on custom movements, which leaves the seeded library, the actual complaint,
+  uncorrectable; attribution on the read row, which answers a question the form answers; and making the family's own
+  facts editable, which stays read-only (N117) and is the one hole this leaves: a wrong inherited list is fixed per
+  movement or not at all.
 
 ## Parked — deliberately not planned
 
