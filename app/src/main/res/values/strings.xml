@@ -301,7 +301,6 @@
     <string name="exercise_menu_plan">Plan</string>
     <string name="plan_sheet_title">Plan · %1$s</string>
     <string name="plan_sheet_rpe">Target RPE %1$s</string>
-    <string name="plan_sheet_empty">Nothing left in the plan — log extra sets if you want them.</string>
     <!-- A place's number is the plan's own numbering of the sets that stand on their own (N112), which is
          the series the notice above the fields speaks in (N400). -->
     <string name="plan_sheet_row">%1$d. %2$s · %3$s</string>

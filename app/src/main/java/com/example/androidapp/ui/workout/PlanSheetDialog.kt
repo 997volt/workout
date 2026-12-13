@@ -51,12 +51,8 @@ internal fun PlanSheetDialog(row: SessionExerciseRow, onDismiss: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (row.planRows.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.plan_sheet_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+                // No empty state: the entry is offered only while places remain (N402), and that guard is
+                // the whole reason a lifter cannot open a plan sheet with nothing left to state.
                 row.planRows.forEach { place ->
                     PlanSheetLine(place = place, rowId = row.id, unit = row.weightUnit)
                 }
