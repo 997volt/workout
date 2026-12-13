@@ -146,17 +146,7 @@ class WorkoutsHomeViewModelTest {
     fun aMissedDay_reachesTheState() = runTest(dispatcher) {
         // N399: home draws its catch-up card from the same pending query the start gate asks, so the two
         // cannot disagree about which day is outstanding.
-        programs.pending = listOf(
-            PendingOccurrence(
-                slotId = "slot-missed",
-                templateId = "t-missed",
-                templateName = "Push",
-                weekday = DayOfWeek.TUESDAY,
-                date = LocalDate.of(2026, 10, 6),
-                programName = "Upper/Lower",
-                exerciseCount = 4,
-            ),
-        )
+        programs.pending = listOf(missedDay())
         val viewModel = viewModel()
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
@@ -188,6 +178,53 @@ class WorkoutsHomeViewModelTest {
         assertThat(result).isInstanceOf(DataResult.Success::class.java)
         assertThat(programs.skips).containsExactly(listOf("slot-missed") to LocalDate.of(2026, 10, 5))
     }
+
+    @Test
+    fun aLandedSkip_takesTheCardAway_atOnce() = runTest(dispatcher) {
+        // N399: the card must go when the answer is given. The schedule is one suspended read rather than a
+        // live query, so a skip that did not re-ask left its own card on the screen until the day rolled over
+        // — which is the one thing *Skip* exists to prevent.
+        programs.pending = listOf(missedDay())
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.catchUp?.plan?.slotId).isEqualTo("slot-missed")
+
+        viewModel.skipOccurrence("slot-missed")
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.catchUp).isNull()
+    }
+
+    @Test
+    fun aResume_reReadsWhatIsStillOwed() = runTest(dispatcher) {
+        // The other way the card goes stale: a session finished while home was away settles the day, and
+        // the screen comes back to the same date it left. The day is unchanged, so the schedule is what the
+        // resume has to re-ask for.
+        programs.pending = listOf(missedDay())
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.catchUp).isNotNull()
+
+        // The workout that settled it landed on another screen, so no write of this ViewModel's saw it.
+        programs.pending = emptyList()
+        viewModel.onResume()
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.catchUp).isNull()
+    }
+
+    /** One missed occurrence, as the pending query answers it (ROADMAP N399). */
+    private fun missedDay() = PendingOccurrence(
+        slotId = "slot-missed",
+        templateId = "t-missed",
+        templateName = "Push",
+        weekday = DayOfWeek.TUESDAY,
+        date = LocalDate.of(2026, 10, 6),
+        programName = "Upper/Lower",
+        exerciseCount = 4,
+    )
 
     @Test
     fun aBlocksMark_neverRaisesTheExemptBanner() = runTest(dispatcher) {

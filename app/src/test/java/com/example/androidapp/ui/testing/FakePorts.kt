@@ -236,7 +236,9 @@ internal class FakeProgramRepository : ProgramRepository {
      * The week's missed days, for the screens that offer them (ROADMAP N399).
      *
      * Empty is the ordinary day, and it is the default because most orchestrations have nothing to miss
-     * against — home reads this port now, so a fake that threw here failed every home test at once.
+     * against — home reads this port now, so a fake that threw here failed every home test at once. A
+     * landed skip takes its occurrence out of this list, the way the real query stops naming a skipped
+     * day: a fake that kept it could not tell a screen that re-reads from one that never does.
      */
     var pending: List<PendingOccurrence> = emptyList()
 
@@ -361,6 +363,8 @@ internal class FakeProgramRepository : ProgramRepository {
         weekStart: LocalDate,
     ): DataResult<Unit> {
         skips += slotIds to weekStart
+        // The write settles the day, so the next read does not name it — the real query's own answer.
+        pending = pending.filterNot { it.slotId in slotIds }
         return DataResult.Success(Unit)
     }
 

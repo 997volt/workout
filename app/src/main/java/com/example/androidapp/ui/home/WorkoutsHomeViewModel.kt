@@ -497,19 +497,30 @@ class WorkoutsHomeViewModel @Inject constructor(
     )
 
     /**
+     * What makes [catchUp] re-read besides the day itself (ROADMAP N399).
+     *
+     * The read is not a live query — it is one suspended question — so nothing about a **write** would
+     * refresh it: a skipped day left its card on the screen until the day rolled over, which is the one
+     * thing *Skip* exists to prevent (N399). A counter rather than a boolean, so two refreshes in a row
+     * are two reads rather than one conflated value.
+     */
+    private val catchUpRefresh = MutableStateFlow(0)
+
+    /**
      * The week's oldest miss, read per screen day rather than on a ticker (ROADMAP N399).
      *
      * `pendingOccurrences` is the gate's own question, asked here so home can draw its answer: a suspended
-     * read, so it re-asks when the day rolls over and when the programs change underneath it. **A failed
-     * read is no card**, the same way the gate proceeds on one — a schedule lookup must not be able to take
-     * the screen's day away.
+     * read, so it re-asks when the day rolls over, when the screen resumes, and after a skip writes the
+     * day off. **A failed read is no card**, the same way the gate proceeds on one — a schedule lookup must
+     * not be able to take the screen's day away.
      */
-    private val catchUp: Flow<CatchUpPlan?> = screenDay.flatMapLatest { screen ->
-        flow {
-            val result = programRepository.pendingOccurrences(screen.date, screen.zone)
-            emit((result as? DataResult.Success)?.data?.let(::catchUpFor))
+    private val catchUp: Flow<CatchUpPlan?> =
+        combine(screenDay, catchUpRefresh) { screen, _ -> screen }.flatMapLatest { screen ->
+            flow {
+                val result = programRepository.pendingOccurrences(screen.date, screen.zone)
+                emit((result as? DataResult.Success)?.data?.let(::catchUpFor))
+            }
         }
-    }
 
     private val programsPart: Flow<ProgramsPart> =
         combine(
@@ -615,12 +626,20 @@ class WorkoutsHomeViewModel @Inject constructor(
      * A block's session happens once, so this is the only way past one that cannot be trained — the
      * week-keyed *Continue* is the weekly program's answer and means nothing to a sequence.
      */
-    /** Re-reads the device day after a resume; a no-op until the date actually changes. */
+    /**
+     * Re-reads the device day after a resume, and with it what is still owed (N286, N399).
+     *
+     * The day is a no-op until the date actually changes, as it always was; the schedule is re-read
+     * either way, because a session finished or a program edited while this screen was away is exactly
+     * what a catch-up card is about — and a card that outlived its own workout would be the nag the
+     * feature exists not to be.
+     */
     fun onResume() {
         screenDay.update {
             val zone = zoneSource.zone()
             ScreenDay(timeSource.now().atZone(zone).toLocalDate(), zone)
         }
+        catchUpRefresh.update { reads -> reads + 1 }
     }
 
     suspend fun skipBlockSession(slotId: String): DataResult<Unit> =
@@ -632,10 +651,12 @@ class WorkoutsHomeViewModel @Inject constructor(
      *
      * The same write the gate's *Continue* makes for a whole week, for the one day the card offered. The week
      * is the one [screenDay] falls in — the day the card was drawn for — so a card pressed just after
-     * midnight still settles the week it named.
+     * midnight still settles the week it named. A landed skip re-reads the week at once: the card must go
+     * when the answer is given, not at the next resume (N399).
      */
     suspend fun skipOccurrence(slotId: String): DataResult<Unit> =
         programRepository.skipOccurrences(slotIds = listOf(slotId), weekStart = weekStart)
+            .also { skipped -> if (skipped is DataResult.Success) catchUpRefresh.update { it + 1 } }
 
     suspend fun setSubstitution(slotId: String, templateId: String?): DataResult<Unit> =
         programRepository.setSubstitution(
