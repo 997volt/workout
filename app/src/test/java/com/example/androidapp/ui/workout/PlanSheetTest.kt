@@ -11,8 +11,8 @@ import org.junit.Test
  *
  * Built from the same `plannedTargetFor` the fields read, so what matters here is that the sheet starts at
  * the place still to be written rather than at the top of the plan, and that a rung's number comes from its
- * own anchor's bar — or is absent where that anchor has not been lifted, because a projection would be a
- * claim to withdraw later.
+ * own anchor's bar — the plan's target for that anchor where nothing has been lifted yet, the lifted bar
+ * once there is one (N407).
  */
 class PlanSheetTest {
 
@@ -82,14 +82,37 @@ class PlanSheetTest {
     }
 
     @Test
-    fun aRungWhoseAnchorIsNotLifted_statesNoWeight() {
-        // The sheet may be opened before the anchor exists; the plan's target for it is a projection, and a
-        // number the app would have to withdraw is worse than the shape.
+    fun aRungWhoseAnchorIsNotLifted_statesThePlansNumber() {
+        // N407: the sheet states the plan's own number for a rung before its anchor is lifted — the plan
+        // editor shows the same number, and the lifted bar replaces it the moment it exists (the test above).
         val rows = planSheetRows(planned = plan, loggedSets = listOf(logged(0), logged(1)), nextIndex = 2)
 
         assertThat(rows[1].role).isEqualTo(SetType.DROP)
+        assertThat(rows[1].target.weightGrams).isEqualTo(70_000L)
+        assertThat(rows[2].target.weightGrams).isEqualTo(60_000L)
+    }
+
+    @Test
+    fun aRungAboveAnAnchorThePlanGivesNoLoad_statesTheShape() {
+        // N79: an anchor the plan gives no load has no number for the rung to take a value off, so the row
+        // names what it comes off rather than printing a zero nobody planned.
+        val noLoad = TemplateExercise(
+            id = "te1",
+            templateId = "t1",
+            exerciseId = "back-squat",
+            position = 0,
+            exerciseName = "Back Squat",
+            primaryMuscle = null,
+            equipment = null,
+            sets = listOf(
+                plannedSet(0, weightGrams = null),
+                plannedSet(1, role = SetType.DROP, weightGrams = null, dropValueGrams = 10_000L),
+            ),
+        )
+
+        val rows = planSheetRows(planned = noLoad, loggedSets = emptyList(), nextIndex = 0)
+
         assertThat(rows[1].target.weightGrams).isNull()
-        assertThat(rows[2].target.weightGrams).isNull()
     }
 
     @Test

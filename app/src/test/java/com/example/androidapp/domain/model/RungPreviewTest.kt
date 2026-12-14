@@ -85,28 +85,4 @@ class RungPreviewTest {
         assertThat(preview.role).isEqualTo(SetType.CLUSTER)
         assertThat(preview.loads).containsExactly(anchor, anchor).inOrder()
     }
-
-    @Test
-    fun theRunAfterAnAnchor_isStatedBeforeItsFirstRung() {
-        // N407: the anchor is the last moment to decide for the run, so the preview is read from the set
-        // above its first rung too. Nothing has been lifted above it yet, so no load is stated (N401).
-        val preview = drops.rungPreviewAfter(2)!!
-
-        assertThat(preview.role).isEqualTo(SetType.DROP)
-        assertThat(preview.loads).containsExactlyElementsIn(listOf(null, null)).inOrder()
-        assertThat(preview.anchor).isNull()
-    }
-
-    @Test
-    fun aSetThatAnchorsNoRun_hasNoRunAfterIt() {
-        // The reading is the run's own rule: an ordinary set with no rung below it, a rung inside a run,
-        // and a warm-up above a drop — which cannot anchor it (N79) — all state nothing after them.
-        assertThat(drops.rungPreviewAfter(1)).isNull()
-        assertThat(drops.rungPreviewAfter(3)).isNull()
-        val rampThenDrop = listOf(
-            set(0, role = SetType.WARMUP),
-            set(1, role = SetType.DROP, weightGrams = null, dropValueGrams = 20_000L),
-        )
-        assertThat(rampThenDrop.rungPreviewAfter(0)).isNull()
-    }
 }

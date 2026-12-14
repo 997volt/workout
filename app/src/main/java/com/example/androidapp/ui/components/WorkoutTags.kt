@@ -232,6 +232,14 @@ internal interface WorkoutTags {
     fun exerciseRunPreview(id: String) = "exercise_run_preview_$id"
 
     /**
+     * The place after the pending set, stated with its role and numbers (ROADMAP N407).
+     *
+     * Its own tag because a test has to tell the line about the following set from the place line naming
+     * the pending one — both carry numbers now.
+     */
+    fun exerciseNextPlace(id: String) = "exercise_next_place_$id"
+
+    /**
      * The exercise's *Plan* entry, and the read-only sheet behind it (ROADMAP N402).
      *
      * The entry sits in the exercise's own overflow, which N53 made the home of the rare actions — the

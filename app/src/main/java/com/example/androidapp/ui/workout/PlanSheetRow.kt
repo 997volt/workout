@@ -30,9 +30,10 @@ data class PlanSheetRow(
  *
  * Built where the plan and the logged sets are both in hand, from the **same [plannedTargetFor]** the next
  * set's fields read, so the sheet cannot promise a number the fields then contradict. A rung's load comes
- * from its own anchor's bar where that anchor has been lifted, and is absent otherwise: the plan's target
- * for an anchor nobody has trained is a projection the app would have to withdraw, so the row states the
- * shape instead (N79).
+ * from the bar its anchor actually lifted where there is one, and from **the plan's own target for that
+ * anchor** before it has been lifted (N407): the plan editor already states that number, and the bar
+ * replaces it the moment it exists. A rung above an anchor the plan gives no load (a bodyweight or assisted
+ * movement, a run naming no value) still states the shape, because there is no number to take it from (N79).
  *
  * A logged place is left out rather than dimmed. The sheet is what is left; the sets already written are on
  * the screen behind it, and a list of them would be the one thing the sheet is not for.
@@ -57,10 +58,13 @@ internal fun planSheetRows(
 
     return (nextIndex until sets.size).mapNotNull { index ->
         val set = sets[index]
-        val anchor = sets.runAt(index)?.let { run -> lifted.getOrNull(run.anchorIndex) }
-        val target = if (sets.runAt(index) != null && anchor == null) {
-            // A rung with nothing lifted above it yet. `plannedTargetFor` would fall back to the plan's own
-            // target for the anchor, which is the projection this sheet refuses: the row states the shape.
+        val run = sets.runAt(index)
+        // The bar the rung comes off: what its anchor lifted, else what the plan asked the anchor for
+        // (N407). Neither is the shape — the plan gave no load to take a value from (N79).
+        val anchor = run?.let { rung ->
+            lifted.getOrNull(rung.anchorIndex) ?: sets.planLoadAt(rung.anchorIndex)
+        }
+        val target = if (run != null && anchor == null) {
             PlannedTarget(reps = null, weightGrams = null, role = set.role)
         } else {
             plannedTargetFor(planned = planned, nextIndex = index, anchorLoad = anchor)
@@ -72,6 +76,22 @@ internal fun planSheetRows(
             role = set.role,
             target = target,
         )
+    }
+}
+
+/**
+ * The load the plan names for the set at [index], or null when it names neither half (ROADMAP N407).
+ *
+ * Null is *unstated*, not zero: a plan naming no weight has no number a rung can take a value off, and a
+ * cluster above it has nothing to repeat. A stated `0` is a real answer (a bodyweight target), which is why
+ * the two halves are tested for absence rather than for value.
+ */
+private fun List<TemplateSet>.planLoadAt(index: Int): Load? {
+    val set = getOrNull(index) ?: return null
+    return if (set.targetWeightGrams == null && set.targetAssistanceGrams == null) {
+        null
+    } else {
+        Load(set.targetWeightGrams ?: 0L, set.targetAssistanceGrams ?: 0L)
     }
 }
 

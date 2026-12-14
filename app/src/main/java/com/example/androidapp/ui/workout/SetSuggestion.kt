@@ -65,14 +65,6 @@ data class SetSuggestion(
      * about all of it.
      */
     val run: RungPreview? = null,
-    /**
-     * The run whose anchor is this pending set, or null when none follows it (ROADMAP N407).
-     *
-     * Stated before the anchor is done, because its rungs follow it without a rest (N79) and the anchor is
-     * the last moment the lifter can decide for them. Its loads are absent until the anchor is lifted, the
-     * rule [run] already holds, so the line states the role, the rungs left and the shape.
-     */
-    val runAfter: RungPreview? = null,
     /** Why these numbers, for the screen to state (P3.17). */
     val reason: SuggestionReason? = null,
 )

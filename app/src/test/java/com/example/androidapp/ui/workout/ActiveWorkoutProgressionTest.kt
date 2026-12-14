@@ -9,10 +9,10 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 /**
- * What the next set's suggestion carries about the plan (ROADMAP N401, N407).
+ * What the next set's suggestion carries about the plan (ROADMAP N401).
  *
- * N401 made the run the pending set belongs to a fact the header can state; N407 adds the run whose
- * **anchor** the pending set is, so a drop or cluster is known before the set it must follow.
+ * The run a pending **rung** belongs to is a fact the header states; N407's place and next-place lines
+ * read the plan's places instead, so this pins only the run the suggestion still carries.
  */
 class ActiveWorkoutProgressionTest {
 
@@ -66,28 +66,14 @@ class ActiveWorkoutProgressionTest {
     }
 
     @Test
-    fun theRunAfterTheAnchor_isStatedWhileTheAnchorIsPending() {
-        // N407: the pending set is the third working set, the last one before the run. The run is not the
-        // set's own (N401 leaves that null), it is what comes next — and no load is stated yet, because
-        // nothing has been lifted above it.
-        val suggestion = exercise().suggestionFor(loggedSets = logged(2), previous = null, plan = plan())
-
-        assertThat(suggestion.run).isNull()
-        assertThat(suggestion.runAfter?.role).isEqualTo(SetType.DROP)
-        assertThat(suggestion.runAfter?.loads).containsExactlyElementsIn(listOf(null, null)).inOrder()
-        assertThat(suggestion.runAfter?.anchor).isNull()
-    }
-
-    @Test
     fun onceTheAnchorIsLogged_theRunIsTheNextSetsOwn() {
-        // N401, N407: after the anchor the run belongs to the pending set itself, with the ladder derived
-        // from the bar that was actually lifted — and nothing is stated "after" it any more.
+        // N401: the run is stated whole while its first rung is pending, with the ladder derived from the
+        // bar that was actually lifted.
         val suggestion = exercise().suggestionFor(loggedSets = logged(3), previous = null, plan = plan())
 
         assertThat(suggestion.run?.role).isEqualTo(SetType.DROP)
         assertThat(suggestion.run?.loads)
             .containsExactly(Load(80_000L, 0L), Load(60_000L, 0L)).inOrder()
         assertThat(suggestion.run?.anchor).isEqualTo(Load(100_000L, 0L))
-        assertThat(suggestion.runAfter).isNull()
     }
 }

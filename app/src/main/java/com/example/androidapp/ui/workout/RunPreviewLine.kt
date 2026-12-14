@@ -24,17 +24,12 @@ import com.example.androidapp.domain.model.RungPreview
  * lifted a bar states every rung's load; a cluster (or partial-reps) run repeats the anchor and says so; and
  * a run whose loads cannot be derived — an assisted or bodyweight anchor, a run naming no value — states the
  * shape, because a number the app would have to withdraw is worse than none.
- *
- * **[follows] says the run starts after the pending set** (ROADMAP N407): while the anchor is pending the line
- * describes what comes next rather than the set on screen, so it is led by *Next:* — otherwise *Drop* could be
- * read as the role of the fields below it.
  */
 @Composable
 internal fun RunPreviewLine(
     run: RungPreview,
     unit: WeightUnit,
     modifier: Modifier = Modifier,
-    follows: Boolean = false,
 ) {
     val unitLabel = stringResource(
         if (unit == WeightUnit.KILOGRAMS) R.string.suggestion_unit_kg else R.string.suggestion_unit_lb,
@@ -59,9 +54,8 @@ internal fun RunPreviewLine(
         )
     }
     val left = pluralStringResource(R.plurals.run_preview_left, run.loads.size, run.loads.size)
-    val line = "${run.role.label} · $left · $detail"
     Text(
-        text = if (follows) stringResource(R.string.run_preview_next, line) else line,
+        text = "${run.role.label} · $left · $detail",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.padding(top = 4.dp),

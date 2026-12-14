@@ -657,17 +657,27 @@ private fun NextSetEditor(
  * for something the lifter may simply read and walk past.
  */
 @Composable
-private fun PlanProgressNotice(row: SessionExerciseRow, modifier: Modifier = Modifier) {
+private fun PlanProgressNotice(row: SessionExerciseRow, unit: WeightUnit, modifier: Modifier = Modifier) {
     val planned = row.plannedSetCount ?: return
     val left = row.plannedSetsLeft ?: return
+    // N407: the place states the numbers the fields hold — *Set 3 of 4 · 5 × 100 kg* — when the pending
+    // place is one the plan numbers. A warm-up takes no number (N112), so its pending set is not called
+    // "set 1" with a warm-up's numbers beside it.
+    val numbered = row.planRows.firstOrNull()?.place != null
+    val numbers = numbersFor(row.suggestion, unit).takeIf { numbered && left > 0 }
 
     Text(
-        text = if (left == 0) {
-            stringResource(R.string.set_plan_done)
-        } else {
+        text = when {
+            left == 0 -> stringResource(R.string.set_plan_done)
+            numbers != null -> stringResource(
+                R.string.set_plan_position_target,
+                row.workingSetsLogged + 1,
+                planned,
+                numbers,
+            )
             // N400: which set this is, not only how many are left. A remainder answers "how much" and not
             // "where", and the place is the fact that tells a ramp from a straight run.
-            stringResource(R.string.set_plan_position, row.workingSetsLogged + 1, planned)
+            else -> stringResource(R.string.set_plan_position, row.workingSetsLogged + 1, planned)
         },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -887,9 +897,15 @@ internal fun reseeded(
 /** What the block says above its fields: the plan's progress and why the next set opens how it does. */
 @Composable
 private fun NextSetHeader(row: SessionExerciseRow, unit: WeightUnit) {
-    // One emitter at the top level, so the three lines are one block rather than three siblings.
+    // One emitter at the top level, so the lines are one block rather than siblings.
     Column {
-        PlanProgressNotice(row = row)
+        PlanProgressNotice(row = row, unit = unit)
+        // N407: the place after this one, stated with its role and numbers before its turn.
+        NextPlaceLine(
+            row = row,
+            unit = unit,
+            modifier = Modifier.testTag(TestTags.exerciseNextPlace(row.id)),
+        )
         row.suggestion.reason?.let { reason ->
             SuggestionReasonLine(
                 reason = reason,
@@ -902,16 +918,6 @@ private fun NextSetHeader(row: SessionExerciseRow, unit: WeightUnit) {
             RunPreviewLine(
                 run = run,
                 unit = unit,
-                modifier = Modifier.testTag(TestTags.exerciseRunPreview(row.id)),
-            )
-        }
-        // N407: the run whose anchor this set is, stated before the anchor is done — the same line, led
-        // by *Next:* so it cannot be read as the role of the fields below it.
-        row.suggestion.runAfter?.let { run ->
-            RunPreviewLine(
-                run = run,
-                unit = unit,
-                follows = true,
                 modifier = Modifier.testTag(TestTags.exerciseRunPreview(row.id)),
             )
         }

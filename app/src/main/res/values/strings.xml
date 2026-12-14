@@ -1039,6 +1039,14 @@
          (N400); at zero it says the plan's own work is done and the next set is extra (N52).
          Nothing closes, and accepting it is the exercise's own Done (N7, N69). -->
     <string name="set_plan_position">Set %1$d of %2$d</string>
+    <!-- The place with the numbers its fields hold (ROADMAP N407): *Set 3 of 4 · 5 × 100 kg*. The numbers
+         are the same shape the plan sheet prints, reps then load, so one set reads one way in both. -->
+    <string name="set_plan_position_target">Set %1$d of %2$d · %3$s</string>
+    <!-- The plan's place after the pending set (ROADMAP N407): *Next · Drop · 5 × 80 kg*, or the role alone
+         where the plan names no number for it. The line is read before its set exists, so it is the plan
+         speaking, not the session. -->
+    <string name="set_next_role">Next · %1$s</string>
+    <string name="set_next_role_target">Next · %1$s · %2$s</string>
     <!-- A run's ladder, stated before its first rung is written (ROADMAP N401). The count is a plural
          because a rung is a thing ("2 rungs left"); the detail is one of three shapes, chosen by what is
          known rather than by the role — every rung's load, the anchor repeated, or the shape alone. -->
@@ -1049,9 +1057,6 @@
     <string name="run_preview_loads">%1$s · from your %2$s</string>
     <string name="run_preview_repeats">repeats your %1$s</string>
     <string name="run_preview_shape">takes its load from the set above</string>
-    <!-- A run whose anchor is the pending set (ROADMAP N407): the word says the run comes after the set on
-         screen rather than being its own role. -->
-    <string name="run_preview_next">Next: %1$s</string>
     <string name="set_plan_done">Planned work done — log extra sets if you want them.</string>
     <string name="set_number">%1$d</string>
     <string name="set_summary">%1$s %2$s × %3$d</string>

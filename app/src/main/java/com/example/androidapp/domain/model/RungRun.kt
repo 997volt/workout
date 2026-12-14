@@ -171,9 +171,9 @@ data class RungPreview(
     /**
      * What the run hangs off, or null when its load is not known yet.
      *
-     * Null is "nothing has been lifted above this run in the session", which is the one case the screen
-     * states as a shape rather than a number — the plan's own target for an anchor nobody has logged is a
-     * number the app would have to withdraw the moment the anchor was.
+     * Null is "nothing has been lifted above this run in the session", and the preview then states the
+     * shape: it is the session's reading of the bar in front of the lifter. The plan's own number for the
+     * anchor is the plan's, and the place and next-place lines state it (N407).
      */
     val anchor: Load?,
 )
@@ -203,15 +203,3 @@ fun List<TemplateSet>.rungPreviewAt(index: Int, anchorLoad: Load? = null): RungP
         )
     }
 }
-
-/**
- * The run that starts after the set at [index], or null when the next place is not a rung of a run this
- * set anchors (ROADMAP N407).
- *
- * The anchor is the last moment a lifter can decide for the run — its rungs follow it with no rest (N79) —
- * so the header states the run while the anchor is pending too, with the preview the first rung will read.
- * **No loads yet**: nothing has been lifted above the run, and the plan's own target for an anchor nobody
- * has logged is the projection `rungPreviewAt` refuses (N401). The list is the plan's order, as there.
- */
-fun List<TemplateSet>.rungPreviewAfter(index: Int): RungPreview? =
-    if (getOrNull(index)?.role?.recordsEffort == true) rungPreviewAt(index + 1) else null

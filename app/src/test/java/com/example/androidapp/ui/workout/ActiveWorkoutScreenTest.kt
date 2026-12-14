@@ -2004,35 +2004,77 @@ class ActiveWorkoutScreenTest {
 
         composeTestRule.onNodeWithTag(TestTags.exerciseRunPreview("se1")).assertExists()
         composeTestRule.onNodeWithText("Drop · 2 rungs left · 80 kg, 60 kg · from your 100 kg").assertExists()
-        // N407: the pending set *is* a rung, so the line is its own role, not something coming next.
-        composeTestRule.onNodeWithText("Next: ", substring = true).assertDoesNotExist()
     }
 
     @Test
-    fun aRunFollowingThePendingSet_isStatedBeforeItsAnchor() {
-        // N407: the report — a plan whose fourth set is a drop said *Set 3 of 4* while the lifter was on the
-        // anchor and nothing named the drop that had to follow it. The line says the run comes *next* and
-        // withholds its loads until the anchor is lifted (N401).
+    fun thePlaceLine_statesTheNumbersTheFieldsHold() {
+        // N407: the report — the place said *Set 3 of 4* and nothing else about the set; it now names the
+        // set's numbers beside its place, the way the plan sheet prints them.
         val row = plannedRow(logged = 2, planned = 4).copy(
-            suggestion = SetSuggestion(
-                reps = 5,
-                weightGrams = 100_000,
-                setType = SetType.NORMAL,
-                runAfter = RungPreview(
-                    role = SetType.DROP,
-                    loads = listOf(null),
-                    anchor = null,
+            suggestion = SetSuggestion(reps = 5, weightGrams = 100_000),
+            planRows = listOf(
+                PlanSheetRow(
+                    place = 3,
+                    position = 3,
+                    role = SetType.NORMAL,
+                    target = PlannedTarget(reps = 5, weightGrams = 100_000),
                 ),
             ),
         )
 
         setScreen(state(isFinished = false).copy(exercises = listOf(row)))
 
-        composeTestRule.onNodeWithTag(TestTags.exerciseRunPreview("se1")).assertExists()
-        composeTestRule.onNodeWithText("Next: Drop · 1 rung left · takes its load from the set above")
-            .assertExists()
-        // It is not the pending set's own run: the fields below it are still the anchor's.
-        composeTestRule.onNodeWithText("Set 3 of 4").assertExists()
+        composeTestRule.onNodeWithText("Set 3 of 4 · 5 × 100 kg").assertExists()
+    }
+
+    @Test
+    fun theSetAfterThisOne_isStatedWithItsRoleAndNumbers() {
+        // N407: a plan whose fourth place is a drop said nothing about it while the lifter was on the
+        // anchor. The next place is now its own line — the role and the numbers the plan gives it: a drop's
+        // load comes off its anchor's target until the bar is lifted (N79), and a rung states the reps on
+        // screen because the plan names none (N79).
+        val row = plannedRow(logged = 2, planned = 4).copy(
+            suggestion = SetSuggestion(reps = 5, weightGrams = 100_000),
+            planRows = listOf(
+                PlanSheetRow(
+                    place = 3,
+                    position = 3,
+                    role = SetType.NORMAL,
+                    target = PlannedTarget(reps = 5, weightGrams = 100_000),
+                ),
+                PlanSheetRow(
+                    place = 4,
+                    position = 4,
+                    role = SetType.DROP,
+                    target = PlannedTarget(reps = null, weightGrams = 80_000, role = SetType.DROP),
+                ),
+            ),
+        )
+
+        setScreen(state(isFinished = false).copy(exercises = listOf(row)))
+
+        composeTestRule.onNodeWithTag(TestTags.exerciseNextPlace("se1")).assertExists()
+        composeTestRule.onNodeWithText("Next · Drop · 5 × 80 kg").assertExists()
+    }
+
+    @Test
+    fun theLastPlannedSet_statesNothingAfterIt() {
+        // No next place, no line: the header does not describe a set the plan does not name.
+        val row = plannedRow(logged = 2, planned = 3).copy(
+            suggestion = SetSuggestion(reps = 5, weightGrams = 100_000),
+            planRows = listOf(
+                PlanSheetRow(
+                    place = 3,
+                    position = 3,
+                    role = SetType.NORMAL,
+                    target = PlannedTarget(reps = 5, weightGrams = 100_000),
+                ),
+            ),
+        )
+
+        setScreen(state(isFinished = false).copy(exercises = listOf(row)))
+
+        composeTestRule.onNodeWithTag(TestTags.exerciseNextPlace("se1")).assertDoesNotExist()
     }
 
     @Test
