@@ -1,8 +1,8 @@
 # Workout — Roadmap
 
-> **What is planned, not what happened.** *Next* is the ordered batch while one is open — N408 is the current
-> batch, leaving a day off home once its workout has been trained — *Parked* is decided against until a named
-> trigger fires, and the non-goals are lines this app does not cross.
+> **What is planned, not what happened.** *Next* is the ordered batch while one is open — there is none at the
+> moment, because N408 has shipped — *Parked* is decided against until a named trigger fires, and the
+> non-goals are lines this app does not cross.
 > Shipped work is [CHANGELOG.md](CHANGELOG.md), how a release is cut is [RELEASING.md](RELEASING.md), and the
 > settled rules are [DECISIONS.md](DECISIONS.md) with their argument in
 > [DECISIONS-EVIDENCE.md](DECISIONS-EVIDENCE.md).
@@ -15,27 +15,6 @@ backlog, `R#.#` releases) are stable and go in commit messages. They were assign
 work was planned, so they do not always run in order — and an id this file does not list has
 shipped, with its entry in [CHANGELOG.md](CHANGELOG.md) for the current line or
 [CHANGELOG-1.x.md](CHANGELOG-1.x.md) for the 1.x releases.
-
-## Next — The day leaves home once it is trained
-
-One change, reported from a session: after today's workout was finished, home still offered it as today's plan —
-*Today · Monday* with *Start* — until midnight. The batch leaves this file when it ships.
-
-- **N408 — An occurrence a finished session settled is no longer offered as today's plan.** Home's Today list
-  is the schedule's answer (`todaysPlanFor`, the sequence's own card, a built deload week's days), and it never
-  asked whether the day had already been trained: finishing the workout that *was* today's plan left its card
-  on the screen as something still to do. **Fix**: the day's weekly occurrences are read through the adherence
-  repository's `occurrencesOn` — the same P3.3 matching the calendar scores, finished sessions by template,
-  date and substitution — and the ones in state `DONE` leave the Today list; a block's card and a built deload
-  day are not weekly occurrences and stay as they are. When nothing is left of a day that had a plan, home says
-  that *Today's training is done* (with the next session when one is scheduled) instead of *Rest day* or *No
-  workout planned today*. **Tests**: the pure rule (a done occurrence leaves the day, the other slot stays, a
-  block's card and a deload day are untouched, an empty day is not done); the view model reads today's done
-  occurrences and drops the card; the screen draws the done line rather than the no-plan line. **Rejected**:
-  hiding the whole Today block whenever any session was finished today (a hand-started workout or a second
-  program's session would take the scheduled work off the screen); matching by template name instead of the
-  schedule's own occurrence (a rename would un-done the day); and leaving the card and marking it done (the
-  question home answers is what am I doing today, and the report asked for it not to be offered as a to-do).
 
 ## Parked — deliberately not planned
 

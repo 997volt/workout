@@ -1271,6 +1271,21 @@ the rule; that one argues it.
   place line, which would leave one line carrying two sets.
   ([evidence](DECISIONS-EVIDENCE.md#n407))
 
+- **The day leaves home once a finished session has settled it** (N408). Home's Today list is the schedule's
+  answer (`todaysPlanFor`, a block's own next session, a built deload week's days) and never asked whether the
+  day had already been trained: finishing the workout that *was* today's plan left its card on the screen with
+  *Start* until midnight, and there is nothing a lifter could do with it. The day's weekly occurrences are now
+  read through the adherence repository's `occurrencesOn` — the same P3.3 matching the calendar scores, finished
+  sessions by template, date and substitution — and the ones in state `DONE` leave the Today list; a block's
+  card and a built deload day are not weekly occurrences and stay. When nothing is left of a day that had a
+  plan, home says *Today’s training is done* (with the next session when one is known) rather than *Rest day*
+  or *No workout planned today*, because the work happened: an empty day is not a rest day. Rejected: hiding
+  the whole Today block whenever any session was finished today, which would take the scheduled work off the
+  screen after a hand-started workout or another program's session; matching by template name rather than the
+  schedule's own occurrence, which a rename would un-done; and keeping the card and marking it done, because
+  the question home answers is what am I doing today and the report asked for it not to be offered as a to-do.
+  ([evidence](DECISIONS-EVIDENCE.md#n408))
+
 - **A set's number, and the plan's remainder, count only the sets that stand on their own** (N112). The
   three lists that number sets — the plan's own, the workout's logged rows and the history detail's —
   read one rule, because they are three readings of one sequence: a **warm-up takes no number**, so an

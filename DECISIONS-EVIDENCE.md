@@ -3485,3 +3485,33 @@ number, the lifted bar, the shape where the plan gives no load, and nothing afte
 `ActiveWorkoutScreenTest` (the place line unchanged, the next line with role and numbers, and no line after
 the last place), and `ActiveWorkoutProgressionTest` (the suggestion still carries the run on a pending rung,
 N401).
+
+## N408
+
+**What was read.** Home's Today list is `todaysPlanFor` — the active weekly programs' slots for the screen day
+(phase-aware, a built deload week replacing the week's days) plus `sequenceTodayPlans` — and it never consulted
+a finished session. `AdherenceRepository.occurrencesOn` already answers one day's occurrences with their state
+by P3.5's definitions: `DONE` when a finished session resolved the occurrence (P3.3 matching by template,
+date, substitution and the current phase), `PENDING`/`MISSED` otherwise, `DELOAD` for a built deload day. Home
+was the only surface reading the schedule without it.
+
+**Why the occurrence and not "a workout today".** A session started by hand records no template and resolves no
+occurrence (P3.3's inherited limit), and a second active program may have a session of its own today (P3.12):
+either would take the scheduled work off the screen if home hid the day on any finished session. Reading the
+day through `occurrencesOn` keeps home and the calendar on one definition — a card leaves the list exactly when
+adherence would score that occurrence done, and a session done early in the week settles the day it was due.
+
+**Why the day says it is done.** Removing the card alone leaves an empty day, and the two empty days home
+already tells apart (N126) are *rest* and *nothing followed* — neither is true here. The done line names the
+training and, where a program knows it, the next session, the same sentence a rest day gives (N177).
+
+**What it does not do.** A built deload week's day is keyed to its week rather than to a slot and has no
+occurrence for a session to settle, so it stays on the list; a block's card is its own next session, which
+already advances when a session is matched. A skipped occurrence is not filtered: the report is about done
+work, and today's skip is not something the prompt records (P3.1 only records a day behind).
+
+**Covered by** `WorkoutsHomePlanTest` (`todayPlanView`: a done occurrence leaves the day, the other slot stays,
+a block card and a deload day are not weekly occurrences, an empty day is not done, and a done day is not a
+rest day), `WorkoutsHomeViewModelTest` (the view model reads today's done occurrences and drops the card, and
+an undone occurrence stays), and `WorkoutsHomeScreenTest` (the done line, the next session, and no rest or
+no-plan line).

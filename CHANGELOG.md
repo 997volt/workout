@@ -26,6 +26,16 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   for a rung; a cluster or partial-reps set reads the same. The place line, the source line and the run's
   ladder are unchanged.
 
+### Fixed
+
+- **Home stops offering a day that has been trained** (N408). After today's workout was finished, home kept
+  *Today · Monday* with *Start* on screen until midnight, so the app kept asking for work that was already
+  done. Home now reads the day's occurrences the way the calendar scores them — a finished session settles
+  its occurrence by template, date and substitution — and leaves the settled ones out of the Today list; a
+  block's own card and a built deload day are not weekly occurrences and stay as they are. A day whose plan is
+  all done says *Today’s training is done*, with the next session when a program knows it, instead of *Rest
+  day* or *No workout planned today*.
+
 ## [2.41] — 2026-12-13 (versionCode 63)
 
 ### Added
