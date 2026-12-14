@@ -95,6 +95,75 @@ class WorkoutsHomePlanTest {
     }
 
     @Test
+    fun theDaysOccurrence_aFinishedSessionSettled_isNoLongerOffered() {
+        // N408: the report — after today's workout was finished, home still offered it as today's plan.
+        val today = listOf(
+            TodayPlan(id = "s1", templateId = "t1", name = "Push", exerciseCount = 3, slotId = "s1"),
+        )
+
+        val view = todayPlanView(today, doneSlotIds = setOf("s1"))
+
+        assertThat(view.plans).isEmpty()
+        assertThat(view.isDone).isTrue()
+    }
+
+    @Test
+    fun aDoneOccurrence_leavesTheDaysOtherSlot() {
+        val today = listOf(
+            TodayPlan(id = "s1", templateId = "t1", name = "Push", exerciseCount = 3, slotId = "s1"),
+            TodayPlan(id = "s2", templateId = "t2", name = "Pull", exerciseCount = 3, slotId = "s2"),
+        )
+
+        val view = todayPlanView(today, doneSlotIds = setOf("s1"))
+
+        assertThat(view.plans.map { it.id }).containsExactly("s2")
+        assertThat(view.isDone).isFalse()
+    }
+
+    @Test
+    fun aBlockCard_andADeloadDay_areNotWeeklyOccurrences() {
+        // Both carry ids a done set could name, and neither is a weekly occurrence: a block's card is its
+        // next session (which advances itself), and a deload day is keyed to its week rather than a slot.
+        val today = listOf(
+            TodayPlan(
+                id = "s9",
+                templateId = "t9",
+                name = "Block day",
+                exerciseCount = 4,
+                slotId = "s9",
+                isSequence = true,
+            ),
+            TodayPlan(id = "d1", templateId = "t8", name = "Deload", exerciseCount = 2, isDeload = true),
+        )
+
+        val view = todayPlanView(today, doneSlotIds = setOf("s9", "d1"))
+
+        assertThat(view.plans.map { it.id }).containsExactly("s9", "d1").inOrder()
+        assertThat(view.isDone).isFalse()
+    }
+
+    @Test
+    fun aDayWithNothingScheduled_isNotDone() {
+        val view = todayPlanView(emptyList(), doneSlotIds = setOf("s1"))
+
+        assertThat(view.plans).isEmpty()
+        assertThat(view.isDone).isFalse()
+    }
+
+    @Test
+    fun aDoneDay_isNotARestDay() {
+        // N408, N126: the empty day after training is not the rest-day line.
+        val done = WorkoutsHomeUiState(
+            isLoading = false,
+            todaysPlan = emptyList(),
+            todayDone = true,
+            hasActiveProgram = true,
+        )
+
+        assertThat(done.planIsRestDay).isFalse()
+    }
+
+    @Test
     fun aPhasedWeeklyProgram_plansOnlyTheWeekTheDateFallsIn() {
         // ROADMAP N292: the same weekday in two authored weeks is two different prescriptions, and
         // home draws the one the rotation is in — not both, and not the first one forever.

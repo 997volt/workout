@@ -47,6 +47,9 @@ internal interface HomeTags {
      */
     val HOME_NO_PLAN: String get() = "home_no_plan"
 
+    /** The line that says the day's plan was already trained (ROADMAP N408). */
+    val HOME_TODAY_DONE: String get() = "home_today_done"
+
     /**
      * The question a planned start asks while a workout is already running (ROADMAP N89), and its two
      * answers. Constants rather than a per-id helper: there is one of this dialog, whatever it is starting.

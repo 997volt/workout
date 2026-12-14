@@ -174,14 +174,22 @@ private fun LazyListScope.planItems(
     actions: TodayActions,
 ) {
     if (state.todaysPlan.isEmpty()) {
-        // No heading: an empty *Today · Monday* would be a promise the app cannot keep (N115), and the line
-        // names the day itself.
-        item(key = "no_plan") {
-            NoPlanLine(
-                restDay = state.planIsRestDay,
-                nextSession = state.nextSession,
-                finishedBlocks = state.finishedBlocks,
-            )
+        if (state.todayDone) {
+            // N408: the day's plan was trained, so it is no longer offered as something still to do — and
+            // the empty day says the training is done rather than that nothing was scheduled.
+            item(key = "today_done") {
+                TodayDoneLine(nextSession = state.nextSession)
+            }
+        } else {
+            // No heading: an empty *Today · Monday* would be a promise the app cannot keep (N115), and the
+            // line names the day itself.
+            item(key = "no_plan") {
+                NoPlanLine(
+                    restDay = state.planIsRestDay,
+                    nextSession = state.nextSession,
+                    finishedBlocks = state.finishedBlocks,
+                )
+            }
         }
     } else {
         item(key = "today") {
@@ -261,6 +269,40 @@ private fun NoPlanLine(
             // line exists for (B197).
             Text(
                 text = stringResource(R.string.home_block_finished, finishedBlocks.joinToString(", ")),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/**
+ * The day's own line once its plan has been trained (ROADMAP N408).
+ *
+ * Not the rest line and not the "nothing planned" line: the work happened, and the day is closed. The next
+ * session is named where a program knows it, for the same reason a rest day names it (N177) — the question
+ * after "done" is when the next one is.
+ */
+@Composable
+private fun TodayDoneLine(nextSession: NextSession?, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .testTag(TestTags.HOME_TODAY_DONE),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.home_today_done),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        nextSession?.let { next ->
+            Text(
+                text = stringResource(
+                    R.string.home_rest_day_next,
+                    next.weekday.longLabel(),
+                    next.name,
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

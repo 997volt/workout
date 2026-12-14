@@ -4,10 +4,18 @@ import com.example.androidapp.domain.DataError
 import com.example.androidapp.domain.DataResult
 import com.example.androidapp.domain.TimeSource
 import com.example.androidapp.domain.ZoneSource
+import com.example.androidapp.domain.model.AdherenceReport
+import com.example.androidapp.domain.model.BlockProgress
+import com.example.androidapp.domain.model.DayOccurrence
+import com.example.androidapp.domain.model.MonthlyRatio
+import com.example.androidapp.domain.model.OccurrenceState
 import com.example.androidapp.domain.model.PendingOccurrence
+import com.example.androidapp.domain.model.ProgramSlot
+import com.example.androidapp.domain.model.Streak
 import com.example.androidapp.domain.model.ProgramKind
 import com.example.androidapp.domain.model.WorkoutProgram
 import com.example.androidapp.domain.model.WorkoutSession
+import com.example.androidapp.domain.repository.AdherenceRepository
 import com.example.androidapp.ui.testing.FakeDeloadRepository
 import com.example.androidapp.ui.testing.FakeMeasurementRepository
 import com.example.androidapp.ui.testing.FakeProgramRepository
@@ -15,6 +23,8 @@ import com.example.androidapp.ui.testing.FakeTemplateRepository
 import com.example.androidapp.ui.testing.FakeWorkoutRepository
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -29,6 +39,7 @@ import java.io.IOException
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 
 /**
@@ -59,12 +70,16 @@ class WorkoutsHomeViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(deloads: FakeDeloadRepository = FakeDeloadRepository()) = WorkoutsHomeViewModel(
+    private fun viewModel(
+        deloads: FakeDeloadRepository = FakeDeloadRepository(),
+        adherence: FakeAdherenceRepository = FakeAdherenceRepository(),
+    ) = WorkoutsHomeViewModel(
         workoutRepository = workouts,
         templateRepository = FakeTemplateRepository(),
         programRepository = programs,
         deloadRepository = deloads,
         measurementRepository = FakeMeasurementRepository(),
+        adherenceRepository = adherence,
         timeSource = TimeSource { now },
         zoneSource = ZoneSource { ZoneId.of("UTC") },
     )
@@ -239,6 +254,108 @@ class WorkoutsHomeViewModelTest {
         advanceUntilIdle()
 
         assertThat(viewModel.uiState.value.isExemptWeek).isFalse()
+    }
+
+    @Test
+    fun aDayAFinishedSessionSettled_isNoLongerOffered() = runTest(dispatcher) {
+        // N408: the report — finishing today's workout left its card on home. The occurrence is read the way
+        // the calendar scores it (N408), and a done one leaves the day; the day says the training is done.
+        val wednesday = LocalDate.of(2026, 10, 7)
+        programs.activePrograms.value = listOf(weekly(id = "p1"))
+        programs.slots.value = listOf(
+            ProgramSlot(
+                id = "slot-1",
+                programId = "p1",
+                templateId = "t1",
+                position = 0,
+                weekday = DayOfWeek.WEDNESDAY,
+                templateName = "Push",
+                exerciseCount = 3,
+            ),
+        )
+        val adherence = FakeAdherenceRepository()
+        adherence.day = DataResult.Success(
+            listOf(
+                DayOccurrence(
+                    slotId = "slot-1",
+                    templateId = "t1",
+                    templateName = "Push",
+                    date = wednesday,
+                    weekStart = LocalDate.of(2026, 10, 5),
+                    state = OccurrenceState.DONE,
+                    canCorrect = false,
+                ),
+            ),
+        )
+        val viewModel = viewModel(adherence = adherence)
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.todaysPlan).isEmpty()
+        assertThat(viewModel.uiState.value.todayDone).isTrue()
+        assertThat(viewModel.uiState.value.planIsRestDay).isFalse()
+    }
+
+    @Test
+    fun anUndoneOccurrence_staysOnTheDaysList() = runTest(dispatcher) {
+        // The ordinary day: something scheduled is still to do, and no occurrence is done.
+        programs.activePrograms.value = listOf(weekly(id = "p1"))
+        programs.slots.value = listOf(
+            ProgramSlot(
+                id = "slot-1",
+                programId = "p1",
+                templateId = "t1",
+                position = 0,
+                weekday = DayOfWeek.WEDNESDAY,
+                templateName = "Push",
+                exerciseCount = 3,
+            ),
+        )
+        val viewModel = viewModel()
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.todaysPlan.map { it.id }).containsExactly("slot-1")
+        assertThat(viewModel.uiState.value.todayDone).isFalse()
+    }
+
+    /** The adherence port home reads for today's settled occurrences (N408); nothing else is read here. */
+    private class FakeAdherenceRepository : AdherenceRepository {
+        var day: DataResult<List<DayOccurrence>> = DataResult.Success(emptyList())
+
+        override suspend fun occurrencesOn(
+            date: LocalDate,
+            today: LocalDate,
+            zone: ZoneId,
+        ): DataResult<List<DayOccurrence>> = day
+
+        override fun observeBlockProgress(): Flow<List<BlockProgress>> = flowOf(emptyList())
+
+        override suspend fun monthAdherence(
+            month: YearMonth,
+            today: LocalDate,
+            zone: ZoneId,
+        ): DataResult<AdherenceReport> = error("not read")
+
+        override suspend fun setDeloadWeek(
+            programId: String,
+            weekStart: LocalDate,
+            marked: Boolean,
+        ): DataResult<Unit> = error("not written")
+
+        override suspend fun streak(today: LocalDate, zone: ZoneId): DataResult<Streak?> = error("not read")
+
+        override suspend fun ratioHistory(
+            months: Int,
+            today: LocalDate,
+            zone: ZoneId,
+        ): DataResult<List<MonthlyRatio>> = error("not read")
+
+        override suspend fun setOccurrenceSkipped(
+            slotId: String,
+            weekStart: LocalDate,
+            skipped: Boolean,
+        ): DataResult<Unit> = error("not written")
     }
 
     private fun weekly(id: String) = WorkoutProgram(id = id, name = id.uppercase(), isActive = true)

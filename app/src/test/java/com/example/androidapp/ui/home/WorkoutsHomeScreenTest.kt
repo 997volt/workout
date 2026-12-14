@@ -380,6 +380,34 @@ class WorkoutsHomeScreenTest {
     }
 
     @Test
+    fun aDayWhoseTrainingIsDone_isSaidDone_andNotOffered() {
+        // N408: the report — after today's workout was finished, home still offered it as today's plan.
+        setScreen(
+            WorkoutsHomeUiState(
+                isLoading = false,
+                todaysPlan = emptyList(),
+                todayDone = true,
+                hasActiveProgram = true,
+                nextSession = NextSession(
+                    date = LocalDate.of(2026, 10, 8),
+                    weekday = DayOfWeek.THURSDAY,
+                    name = "Pull",
+                ),
+            ),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.HOME_LIST)
+            .performScrollToNode(hasTestTag(TestTags.HOME_TODAY_DONE))
+
+        composeTestRule.onNodeWithTag(TestTags.HOME_TODAY_DONE).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Today’s training is done").assertExists()
+        composeTestRule.onNodeWithText("Next: Thursday · Pull").assertExists()
+        // Not the rest-day line and not the nothing-planned line: the day was trained.
+        composeTestRule.onNodeWithTag(TestTags.HOME_NO_PLAN).assertDoesNotExist()
+        composeTestRule.onNodeWithText("Rest day").assertDoesNotExist()
+    }
+
+    @Test
     fun withAWorkoutRunning_theBarHoldsOnlyTheResume() {
         // N124 kept the bar to the *Resume* pill, and N125 took the next-up rows out of the body: with a
         // workout open the bar carries the pill alone and the body carries the day's plan, nothing else.

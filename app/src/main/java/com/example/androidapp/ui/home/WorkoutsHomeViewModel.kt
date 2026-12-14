@@ -6,6 +6,7 @@ import com.example.androidapp.domain.DataResult
 import com.example.androidapp.domain.TimeSource
 import com.example.androidapp.domain.ZoneSource
 import com.example.androidapp.domain.model.DeloadWeek
+import com.example.androidapp.domain.model.OccurrenceState
 import com.example.androidapp.domain.model.PendingOccurrence
 import com.example.androidapp.domain.model.ProgramKind
 import com.example.androidapp.domain.model.ProgramPhases
@@ -17,6 +18,7 @@ import com.example.androidapp.domain.model.WorkoutProgram
 import com.example.androidapp.domain.model.WorkoutSession
 import com.example.androidapp.domain.model.WorkoutTemplate
 import com.example.androidapp.domain.model.isDailyOn
+import com.example.androidapp.domain.repository.AdherenceRepository
 import com.example.androidapp.domain.repository.DeloadRepository
 import com.example.androidapp.domain.repository.MeasurementRepository
 import com.example.androidapp.domain.repository.ProgramRepository
@@ -233,6 +235,13 @@ data class WorkoutsHomeUiState(
      * two apart (N126), and the surface says which one it is.
      */
     val todaysPlan: List<TodayPlan> = emptyList(),
+    /**
+     * True when the day had a plan and a finished session has settled all of it (ROADMAP N408).
+     *
+     * The day's occurrences are read the way adherence reads them, so home stops offering what the calendar
+     * already counts as done. It is not a rest day: the work happened, so the empty day says so.
+     */
+    val todayDone: Boolean = false,
     /** Whether any program is followed, which is what makes an empty day a rest day (ROADMAP N126). */
     val hasActiveProgram: Boolean = false,
     /**
@@ -283,7 +292,7 @@ data class WorkoutsHomeUiState(
      * scheduled and never missed. With no program followed there is no schedule to be resting from, and a
      * line that could not tell the two apart would be wrong on one of them every single day.
      */
-    val planIsRestDay: Boolean get() = hasActiveProgram && todaysPlan.isEmpty()
+    val planIsRestDay: Boolean get() = hasActiveProgram && todaysPlan.isEmpty() && !todayDone
 }
 
 /**
@@ -294,6 +303,10 @@ data class WorkoutsHomeUiState(
  * catalogue in front of the thing the user came to do.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+// A ViewModel's constructor is its ports: one repository per read the screen makes, and the clock and zone
+// it captures. The report for N408 added the adherence port, which is the only home read of a finished
+// occurrence.
+@Suppress("LongParameterList")
 @HiltViewModel
 class WorkoutsHomeViewModel @Inject constructor(
     private val workoutRepository: WorkoutRepository,
@@ -301,6 +314,7 @@ class WorkoutsHomeViewModel @Inject constructor(
     private val programRepository: ProgramRepository,
     private val deloadRepository: DeloadRepository,
     private val measurementRepository: MeasurementRepository,
+    private val adherenceRepository: AdherenceRepository,
     private val timeSource: TimeSource,
     private val zoneSource: ZoneSource = ZoneSource { ZoneId.systemDefault() },
 ) : ViewModel() {
@@ -494,6 +508,8 @@ class WorkoutsHomeViewModel @Inject constructor(
         val schedules: Map<String, SequenceSchedule>,
         /** The week's oldest miss, or null when nothing was missed (ROADMAP N399). */
         val catchUp: CatchUpPlan? = null,
+        /** Today's weekly occurrences a finished session already settled (ROADMAP N408). */
+        val doneSlots: Set<String> = emptySet(),
     )
 
     /**
@@ -522,6 +538,32 @@ class WorkoutsHomeViewModel @Inject constructor(
             }
         }
 
+    /**
+     * Today's weekly occurrences already settled by a finished session (ROADMAP N408).
+     *
+     * A suspended read refreshed with the screen day, like [catchUp], because what changes it is a session
+     * finished while this screen was away. `occurrencesOn` is the adherence reading of the same occurrence
+     * (P3.3, P3.13), so the card home leaves out and the day the calendar scores cannot disagree; the date is
+     * passed as both the day asked about and today, so only today's own occurrences are read.
+     */
+    private val doneToday: Flow<Set<String>> =
+        combine(screenDay, catchUpRefresh) { screen, _ -> screen }.flatMapLatest { screen ->
+            flow {
+                val result = adherenceRepository.occurrencesOn(
+                    date = screen.date,
+                    today = screen.date,
+                    zone = screen.zone,
+                )
+                emit(
+                    (result as? DataResult.Success)?.data
+                        ?.filter { it.state == OccurrenceState.DONE }
+                        ?.map { it.slotId }
+                        ?.toSet()
+                        .orEmpty(),
+                )
+            }
+        }
+
     private val programsPart: Flow<ProgramsPart> =
         combine(
             combine(
@@ -543,7 +585,8 @@ class WorkoutsHomeViewModel @Inject constructor(
                 )
             },
             catchUp,
-        ) { part, missed -> part.copy(catchUp = missed) }
+            doneToday,
+        ) { part, missed, done -> part.copy(catchUp = missed, doneSlots = done) }
 
     val uiState: StateFlow<WorkoutsHomeUiState> = combine(
         activeWorkout,
@@ -556,19 +599,24 @@ class WorkoutsHomeViewModel @Inject constructor(
         screenDay,
     ) { workout, templates, programs, measurements, screen ->
         val weekday = screen.date.dayOfWeek
-        WorkoutsHomeUiState(
-            isLoading = false,
-            activeWorkout = workout,
-            today = weekday,
-            // N114: the day the row is about is this screen's own captured one, not a live reading.
-            todayIsMeasured = measurements.any { it.isDailyOn(screen.date, screen.zone) },
-            todaysPlan = todaysPlanFor(
+        val today = todayPlanView(
+            planned = todaysPlanFor(
                 programs = programs.programs,
                 slots = programs.slots,
                 deloadWeeks = programs.deloadWeeks,
                 date = screen.date,
                 zone = screen.zone,
             ) + programs.sequencePlans,
+            doneSlotIds = programs.doneSlots,
+        )
+        WorkoutsHomeUiState(
+            isLoading = false,
+            activeWorkout = workout,
+            today = weekday,
+            // N114: the day the row is about is this screen's own captured one, not a live reading.
+            todayIsMeasured = measurements.any { it.isDailyOn(screen.date, screen.zone) },
+            todaysPlan = today.plans,
+            todayDone = today.isDone,
             nextSession = earlierOf(
                 nextWeeklySession(
                     programs.programs,
@@ -787,6 +835,32 @@ internal fun todaysPlanFor(
             }
         }
     }
+
+/** Today's plan after the occurrences a finished session settled are left out, and whether the day is done. */
+internal data class TodayPlanView(
+    /** What is still to do today, in the schedule's order. */
+    val plans: List<TodayPlan>,
+    /** True when the day had a plan and none of it is left — the training is done, not that the day is empty. */
+    val isDone: Boolean,
+)
+
+/**
+ * Today's plan once the occurrences a finished session already settled are taken away (ROADMAP N408).
+ *
+ * [planned] is the day's schedule as [todaysPlanFor] and [sequenceTodayPlans] state it, and [doneSlotIds]
+ * the weekly occurrences adherence already counts as done — the same reading the calendar scores, so home
+ * and the record cannot disagree about whether today was trained. A **built deload day** and a **block's
+ * session** are not weekly occurrences and are left alone; a day with nothing scheduled is not "done".
+ *
+ * Pure, so the rule is tested without a database or a screen.
+ */
+internal fun todayPlanView(planned: List<TodayPlan>, doneSlotIds: Set<String>): TodayPlanView {
+    val remaining = planned.filterNot { plan ->
+        val slot = plan.slotId
+        !plan.isSequence && !plan.isDeload && slot != null && slot in doneSlotIds
+    }
+    return TodayPlanView(plans = remaining, isDone = planned.isNotEmpty() && remaining.isEmpty())
+}
 
 /**
  * The week's oldest miss, as the card that offers it, or null when nothing was missed (ROADMAP N399).
