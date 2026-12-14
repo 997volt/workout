@@ -26,7 +26,7 @@ import com.example.androidapp.domain.WeightUnit
  */
 @Composable
 internal fun NextPlaceLine(row: SessionExerciseRow, unit: WeightUnit, modifier: Modifier = Modifier) {
-    val next = row.planRows.getOrNull(1) ?: return
+    val next = row.nextPlace ?: return
     val numbers = nextPlaceNumbers(next, anchorReps = row.suggestion.reps, unit = unit)
     Text(
         text = if (numbers == null) {
@@ -38,33 +38,6 @@ internal fun NextPlaceLine(row: SessionExerciseRow, unit: WeightUnit, modifier: 
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.padding(top = 4.dp),
     )
-}
-
-/**
- * The numbers the pending set's fields hold, as the place line states them (ROADMAP N407).
- *
- * The suggestion rather than the plan: it is what the fields below actually show, history included where
- * the plan states nothing. Null when neither names a number — the place then stands alone.
- */
-@Composable
-internal fun numbersFor(suggestion: SetSuggestion, unit: WeightUnit): String? {
-    val unitLabel = stringResource(
-        if (unit == WeightUnit.KILOGRAMS) R.string.suggestion_unit_kg else R.string.suggestion_unit_lb,
-    )
-    // A plan finding its weight opens the fields empty (N309): a number the app is not going to log must
-    // not be printed as the set.
-    val weight = if (suggestion.weightKnown) {
-        loadWithUnit(suggestion.weightGrams, suggestion.assistanceGrams, unit, unitLabel)
-    } else {
-        ""
-    }
-    val duration = suggestion.durationSeconds?.let { DurationFormat.ofSeconds(it.toLong()) }
-    return when {
-        duration != null && weight.isEmpty() -> duration
-        duration != null -> stringResource(R.string.suggestion_hold_at, duration, weight)
-        weight.isEmpty() -> suggestion.reps.takeIf { it > 0 }?.let { repsText(it) }
-        else -> stringResource(R.string.suggestion_set_shape, suggestion.reps, weight)
-    }
 }
 
 /**

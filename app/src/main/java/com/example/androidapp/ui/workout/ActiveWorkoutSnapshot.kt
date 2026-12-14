@@ -212,6 +212,9 @@ private fun SessionExercise.toRow(
     // buttons move by the step the movement loads in (N77).
     val loggedSets = sets.loggedRowsFor(id, stepGrams)
         .map { it.copy(weightUnit = plan.unit) }
+    // The plan's next place, read once: the sheet states the places from it, and the header's Next line
+    // states the one after it (N402, N407).
+    val nextIndex = loggedSets.count { it.setType.occupiesAPlanPlace }
 
     return SessionExerciseRow(
         id = id,
@@ -247,7 +250,14 @@ private fun SessionExercise.toRow(
         planRows = planSheetRows(
             planned = plan.plannedEntry,
             loggedSets = loggedSets,
-            nextIndex = loggedSets.count { it.setType.occupiesAPlanPlace },
+            nextIndex = nextIndex,
+        ),
+        // The place after the pending one, for the header's Next line (N407): the plan's own number for a
+        // rung whose anchor is not lifted yet, where the sheet withholds it.
+        nextPlace = planNextRow(
+            planned = plan.plannedEntry,
+            loggedSets = loggedSets,
+            nextIndex = nextIndex,
         ),
         // The exercise's one target effort, read from the plan rather than from the pending set (N59, N402):
         // a rung states none of its own, and the sheet states the exercise's.

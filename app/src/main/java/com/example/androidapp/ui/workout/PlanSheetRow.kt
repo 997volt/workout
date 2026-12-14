@@ -30,10 +30,9 @@ data class PlanSheetRow(
  *
  * Built where the plan and the logged sets are both in hand, from the **same [plannedTargetFor]** the next
  * set's fields read, so the sheet cannot promise a number the fields then contradict. A rung's load comes
- * from the bar its anchor actually lifted where there is one, and from **the plan's own target for that
- * anchor** before it has been lifted (N407): the plan editor already states that number, and the bar
- * replaces it the moment it exists. A rung above an anchor the plan gives no load (a bodyweight or assisted
- * movement, a run naming no value) still states the shape, because there is no number to take it from (N79).
+ * from its own anchor's bar where that anchor has been lifted, and is absent otherwise: the plan's target
+ * for an anchor nobody has trained is a projection the app would have to withdraw, so the row states the
+ * shape instead (N79).
  *
  * A logged place is left out rather than dimmed. The sheet is what is left; the sets already written are on
  * the screen behind it, and a list of them would be the one thing the sheet is not for.
@@ -47,35 +46,68 @@ internal fun planSheetRows(
     // adjacency, so the ordered list is the one every read below uses.
     val sets = planned?.sets.orEmpty().sortedBy { it.setIndex }
     if (sets.isEmpty()) return emptyList()
-    // What each place actually lifted, where it was logged: a rung hangs off the set above it, and that
-    // set's bar is the number the ladder moves with (N79).
-    val lifted = loggedSets
-        .filter { it.setType.occupiesAPlanPlace }
-        .map { Load(it.weightGrams, it.assistanceGrams) }
     // Numbered from the top of the plan rather than from the sheet's first row, so a sheet opened mid-plan
     // names the place the line above the fields would (N400).
     val places = runningPlaces(sets)
 
-    return (nextIndex until sets.size).mapNotNull { index ->
-        val set = sets[index]
+    val rows = PlanRows(planned, sets, liftedLoads(loggedSets), places)
+
+    return (nextIndex until sets.size).mapNotNull { index -> rows.rowAt(index, planAnchorLoad = false) }
+}
+
+/**
+ * The place **after the pending one**, as the header's *Next* line states it (ROADMAP N407).
+ *
+ * The sheet's own row, with one difference: a rung whose anchor has not been lifted yet states the plan's
+ * target for that anchor, because the line names the plan's next set — the number the plan editor prints —
+ * while the sheet keeps its N402 reading of the session's bar. Null when the plan names no place after the
+ * pending one.
+ */
+internal fun planNextRow(
+    planned: TemplateExercise?,
+    loggedSets: List<SetRow>,
+    nextIndex: Int,
+): PlanSheetRow? {
+    val sets = planned?.sets.orEmpty().sortedBy { it.setIndex }
+    if (sets.isEmpty()) return null
+    val rows = PlanRows(planned, sets, liftedLoads(loggedSets), runningPlaces(sets))
+
+    return rows.rowAt(nextIndex + 1, planAnchorLoad = true)
+}
+
+/** What each place actually lifted, where it was logged: a rung's ladder moves with its anchor's bar (N79). */
+private fun liftedLoads(loggedSets: List<SetRow>): List<Load> = loggedSets
+    .filter { it.setType.occupiesAPlanPlace }
+    .map { Load(it.weightGrams, it.assistanceGrams) }
+
+/** The plan's sets with what their anchors lifted, so a row reads by place without recomputing either. */
+private class PlanRows(
+    private val planned: TemplateExercise?,
+    private val sets: List<TemplateSet>,
+    private val lifted: List<Load>,
+    private val places: List<Int?>,
+) {
+    /**
+     * The row at [index], or null where the plan has nothing to say about that place.
+     *
+     * [planAnchorLoad] is the one difference between the sheet and the next line: a rung above an unlifted
+     * anchor takes the plan's target for that anchor where the sheet states the shape (N407).
+     */
+    fun rowAt(index: Int, planAnchorLoad: Boolean): PlanSheetRow? {
+        val set = sets.getOrNull(index) ?: return null
         val run = sets.runAt(index)
-        // The bar the rung comes off: what its anchor lifted, else what the plan asked the anchor for
-        // (N407). Neither is the shape — the plan gave no load to take a value from (N79).
         val anchor = run?.let { rung ->
-            lifted.getOrNull(rung.anchorIndex) ?: sets.planLoadAt(rung.anchorIndex)
+            lifted.getOrNull(rung.anchorIndex)
+                ?: if (planAnchorLoad) sets.planLoadAt(rung.anchorIndex) else null
         }
         val target = if (run != null && anchor == null) {
             PlannedTarget(reps = null, weightGrams = null, role = set.role)
         } else {
             plannedTargetFor(planned = planned, nextIndex = index, anchorLoad = anchor)
-                ?: return@mapNotNull null
         }
-        PlanSheetRow(
-            place = places[index],
-            position = index + 1,
-            role = set.role,
-            target = target,
-        )
+        return target?.let {
+            PlanSheetRow(place = places.getOrNull(index), position = index + 1, role = set.role, target = it)
+        }
     }
 }
 

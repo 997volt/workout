@@ -173,7 +173,7 @@ data class RungPreview(
      *
      * Null is "nothing has been lifted above this run in the session", and the preview then states the
      * shape: it is the session's reading of the bar in front of the lifter. The plan's own number for the
-     * anchor is the plan's, and the place and next-place lines state it (N407).
+     * next place is the header's *Next* line instead (N407).
      */
     val anchor: Load?,
 )

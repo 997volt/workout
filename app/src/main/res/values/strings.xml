@@ -1039,9 +1039,6 @@
          (N400); at zero it says the plan's own work is done and the next set is extra (N52).
          Nothing closes, and accepting it is the exercise's own Done (N7, N69). -->
     <string name="set_plan_position">Set %1$d of %2$d</string>
-    <!-- The place with the numbers its fields hold (ROADMAP N407): *Set 3 of 4 · 5 × 100 kg*. The numbers
-         are the same shape the plan sheet prints, reps then load, so one set reads one way in both. -->
-    <string name="set_plan_position_target">Set %1$d of %2$d · %3$s</string>
     <!-- The plan's place after the pending set (ROADMAP N407): *Next · Drop · 5 × 80 kg*, or the role alone
          where the plan names no number for it. The line is read before its set exists, so it is the plan
          speaking, not the session. -->

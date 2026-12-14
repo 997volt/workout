@@ -287,6 +287,15 @@ data class SessionExerciseRow(
      */
     val planRows: List<PlanSheetRow> = emptyList(),
     /**
+     * The plan's place after the pending one, as the header's *Next* line states it (ROADMAP N407), or null
+     * when the plan names none.
+     *
+     * Built where the plan and the logged sets are in hand, like [planRows]. A rung's load comes off the
+     * lifted anchor where there is one and the plan's own target for that anchor otherwise — the number the
+     * plan editor prints, where the sheet states the shape (N402).
+     */
+    val nextPlace: PlanSheetRow? = null,
+    /**
      * The effort the exercise's plan asks for, in half-points, or null when it names none (ROADMAP N59, N402).
      *
      * The **exercise's** one target, not the pending set's: a rung carries no rating of its own (N79), so

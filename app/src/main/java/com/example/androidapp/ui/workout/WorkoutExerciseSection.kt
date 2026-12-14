@@ -657,27 +657,17 @@ private fun NextSetEditor(
  * for something the lifter may simply read and walk past.
  */
 @Composable
-private fun PlanProgressNotice(row: SessionExerciseRow, unit: WeightUnit, modifier: Modifier = Modifier) {
+private fun PlanProgressNotice(row: SessionExerciseRow, modifier: Modifier = Modifier) {
     val planned = row.plannedSetCount ?: return
     val left = row.plannedSetsLeft ?: return
-    // N407: the place states the numbers the fields hold — *Set 3 of 4 · 5 × 100 kg* — when the pending
-    // place is one the plan numbers. A warm-up takes no number (N112), so its pending set is not called
-    // "set 1" with a warm-up's numbers beside it.
-    val numbered = row.planRows.firstOrNull()?.place != null
-    val numbers = numbersFor(row.suggestion, unit).takeIf { numbered && left > 0 }
 
     Text(
-        text = when {
-            left == 0 -> stringResource(R.string.set_plan_done)
-            numbers != null -> stringResource(
-                R.string.set_plan_position_target,
-                row.workingSetsLogged + 1,
-                planned,
-                numbers,
-            )
+        text = if (left == 0) {
+            stringResource(R.string.set_plan_done)
+        } else {
             // N400: which set this is, not only how many are left. A remainder answers "how much" and not
             // "where", and the place is the fact that tells a ramp from a straight run.
-            else -> stringResource(R.string.set_plan_position, row.workingSetsLogged + 1, planned)
+            stringResource(R.string.set_plan_position, row.workingSetsLogged + 1, planned)
         },
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -899,7 +889,7 @@ internal fun reseeded(
 private fun NextSetHeader(row: SessionExerciseRow, unit: WeightUnit) {
     // One emitter at the top level, so the lines are one block rather than siblings.
     Column {
-        PlanProgressNotice(row = row, unit = unit)
+        PlanProgressNotice(row = row)
         // N407: the place after this one, stated with its role and numbers before its turn.
         NextPlaceLine(
             row = row,

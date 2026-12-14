@@ -30,8 +30,8 @@ import com.example.androidapp.ui.components.TestTags
  * numbers the fields will prefill when each set's turn arrives — with the exercise's one target RPE above
  * them (N59 makes that one number for the exercise, not one per set).
  *
- * A rung's row states the plan's own number for its anchor until that anchor has been lifted, and the bar
- * that was actually lifted once it has (N407): the plan names the value, and the session replaces it.
+ * A rung's row names what it takes off rather than a number where its anchor has not been lifted yet: the
+ * sheet may be opened before the anchor exists, and a projection would be a claim to withdraw later.
  */
 @Composable
 internal fun PlanSheetDialog(row: SessionExerciseRow, onDismiss: () -> Unit) {
