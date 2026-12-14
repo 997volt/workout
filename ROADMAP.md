@@ -1,8 +1,8 @@
 # Workout — Roadmap
 
-> **What is planned, not what happened.** *Next* is the ordered batch while one is open — there is none at the
-> moment, because N403–N406 have shipped — *Parked* is decided against until a named trigger fires, and the
-> non-goals are lines this app does not cross.
+> **What is planned, not what happened.** *Next* is the ordered batch while one is open — N407 is the current
+> batch, stating a run before its anchor so a drop or cluster is known before the set it follows — *Parked* is
+> decided against until a named trigger fires, and the non-goals are lines this app does not cross.
 > Shipped work is [CHANGELOG.md](CHANGELOG.md), how a release is cut is [RELEASING.md](RELEASING.md), and the
 > settled rules are [DECISIONS.md](DECISIONS.md) with their argument in
 > [DECISIONS-EVIDENCE.md](DECISIONS-EVIDENCE.md).
@@ -15,6 +15,27 @@ backlog, `R#.#` releases) are stable and go in commit messages. They were assign
 work was planned, so they do not always run in order — and an id this file does not list has
 shipped, with its entry in [CHANGELOG.md](CHANGELOG.md) for the current line or
 [CHANGELOG-1.x.md](CHANGELOG-1.x.md) for the 1.x releases.
+
+## Next — A run is stated before its anchor
+
+One change, asked for from a session: on a plan whose fourth set is a drop, the header says *Set 3 of 4* while
+the lifter is on the anchor, and nothing says the 4th is the drop that has to follow it straight after. The
+batch leaves this file when it ships.
+
+- **N407 — The header states the run before its anchor.** The run's line (N401) appears only once the first
+  rung is pending, so the anchor — the last moment a lifter can decide to start the run at all, and the set the
+  rungs hang off — is done without knowing one follows; the plan sheet (N402) lists the places, but behind the
+  overflow. **Fix**: the suggestion carries the run that starts **after** the pending set when the pending set
+  is its anchor (`rungPreviewAfter`), and the header states it with the same line N401 already uses, led by
+  *Next:* so it cannot be read as the pending set's own role — *Next: Drop · 1 rung left · takes its load from
+  the set above*. The loads are absent until the anchor is lifted, exactly as the plan sheet withholds them:
+  the plan's anchor target is a projection the lifter may change. A cluster or partial-reps run reads the same;
+  the rest already waits for the run to close (N79), so the line names the run whose sets follow each other.
+  **Tests**: the suggestion carries the following run at its anchor and its own run at a rung, and neither on a
+  straight set; the header's line reads *Next:* at the anchor and not at a rung. **Rejected**: naming the next
+  place in the *Set 3 of 4* notice (the role but not the rung count or where the load comes from, and two
+  lines would describe one run); the ladder's numbers from the plan's anchor target (the projection N401
+  refuses); making the plan sheet the answer (it says it once the lifter goes looking).
 
 ## Parked — deliberately not planned
 
