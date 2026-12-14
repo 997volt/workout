@@ -1253,21 +1253,23 @@ the rule; that one argues it.
   The entry is in the exercise's overflow, not the header, for N53's reason; a template's own row is the plan
   and gets no entry. ([evidence](DECISIONS-EVIDENCE.md#n402))
 
-- **The header states the set about to be written and the one after it, with their numbers** (N407, amending
-  N401 and N402). The report: a plan whose fourth place is a drop said *Set 3 of 4* on the anchor and nothing
-  else — the run's line (N401) appears only once the rung itself is pending, and the plan sheet that lists the
-  place (N402) is behind the overflow — so the one moment the drop had to be known was the moment the header
-  said nothing about it. The place line now carries the numbers the fields hold (*Set 3 of 4 · 5 × 100 kg*) and
-  the plan's next place is its own line (*Next · Drop · 5 × 80 kg*), whenever the plan names one. The next
-  place's numbers are the plan's: a rung's load comes off the plan's target for its anchor until the bar is
-  lifted, and the **plan sheet now states that same number** (N402 withheld it as a projection; the plan editor
-  already prints it, it is the prescription, and the lifted bar replaces it the moment it exists). A rung's reps
-  are the set above's, because the plan names none for a rung (N79); a place whose plan names neither a rep
-  count nor a load states its role alone. Rejected: the report's own first shape, a sentence about the run
-  with no numbers (*Next: Drop · 1 rung left · takes its load from the set above*) — it named the run but not
-  its load or reps, and the lifter asked to see the next set itself; naming the next place inside the *Set 3 of
-  4* notice, which would leave the place line carrying two sets; and leaving the plan sheet as the answer,
-  which says it only once the lifter goes looking. ([evidence](DECISIONS-EVIDENCE.md#n407))
+- **The header names the plan's next set, with its role and numbers** (N407). The report: a plan whose fourth
+  place is a drop said *Set 3 of 4* on the anchor and nothing else about it — the run's line (N401) appears
+  only once the rung itself is pending, and the plan sheet that lists the place (N402) is behind the overflow
+  — so the one moment the drop had to be known was the moment the header said nothing. **One line is added
+  under the place**: *Next · Drop · 5 × 80 kg*, the plan's next place with its role and the numbers the plan
+  gives it, whenever the plan names one after the pending set. The place line, the source line (P3.17) and the
+  run's ladder (N401) are kept as they were — the report asked for the new line in the old style, not a
+  rewrite of the header. A rung in that line takes its load off the **plan's** target for its anchor where no
+  bar has been lifted yet (the number the plan editor prints; the lifted bar replaces it), and its reps are
+  the set above's, because the plan names none for a rung (N79) — a place whose plan names neither states its
+  role alone. The plan sheet keeps its N402 withhold (a rung whose anchor is not lifted says what it takes
+  off): the sheet is the session's reading of the bar, the line is the plan's next set. Rejected: putting the
+  numbers on the place line (*Set 3 of 4 · 5 × 100 kg*, the first shape tried — it repeated the source line's
+  numbers and made one line carry two facts); a sentence about the run instead of the next set (role, rungs
+  left and the shape of the load, but not the next set's own numbers); and naming the next place inside the
+  place line, which would leave one line carrying two sets.
+  ([evidence](DECISIONS-EVIDENCE.md#n407))
 
 - **A set's number, and the plan's remainder, count only the sets that stand on their own** (N112). The
   three lists that number sets — the plan's own, the workout's logged rows and the history detail's —

@@ -17,14 +17,14 @@ id a 1.x commit names is still looked up by it. This file carries the current re
 
 ### Added
 
-- **The session states the set after this one, with its role and numbers** (N407). A plan whose fourth place
+- **The session names the set after this one, with its role and numbers** (N407). A plan whose fourth place
   was a drop said *Set 3 of 4* while the lifter was on the anchor, and nothing named the drop that had to
   follow it: the run's line appeared only once the drop itself was next, and the plan sheet that lists it was
-  behind the exercise's overflow. The place line now carries the numbers the fields hold — *Set 3 of 4 · 5 ×
-  100 kg* — and the plan's next place is its own line: *Next · Drop · 5 × 80 kg*, so the drop, its load and
-  its reps are known before the set it follows rather than after it. A rung's load comes off the plan's target
-  for its anchor until the bar is lifted (the plan sheet states the same number now), and its reps are the set
-  above's, because the plan names none for a rung; a cluster or partial-reps set reads the same.
+  behind the exercise's overflow. The header now adds one line under the place — *Next · Drop · 5 × 80 kg* —
+  giving the plan's next set, its role and the numbers the plan gives it. A rung's load comes off the plan's
+  target for its anchor until the bar is lifted, and its reps are the set above's, because the plan names none
+  for a rung; a cluster or partial-reps set reads the same. The place line, the source line and the run's
+  ladder are unchanged.
 
 ## [2.41] — 2026-12-13 (versionCode 63)
 

@@ -3460,32 +3460,28 @@ its role).
 **What was read.** The header states the plan's place (N400), the prefill's reason (P3.17) and, on a pending
 **rung**, the whole run (N401). On the **anchor** it said only *Set 3 of 4*: the fourth place being a drop was
 invisible until the drop itself was pending, and the plan sheet that lists it (N402) is behind the exercise's
-overflow. The first shape tried for this was a sentence about the run — *Next: Drop · 1 rung left · takes its
-load from the set above* — and it was rejected on the report that came back: the lifter asked to see the next
-set with its numbers, not to be told about a run with none.
+overflow. The rest rule already treats the anchor as the run's start (`continuesItsRunAt` → `runContinuesAfter`,
+N79), so "immediately" was the app's rule with nothing on screen saying so.
 
-**What the header says now.** The place line carries the numbers the fields hold (*Set 3 of 4 · 5 × 100 kg*)
-and the plan's next place is its own line, role and numbers, whenever the plan names one (*Next · Drop · 5 ×
-80 kg*). Reusing the plan sheet's `suggestion_set_shape` wording means the two screens print a set the same
-way. The place's numbers are the *suggestion* — what the fields below actually show — so a set filled from
-history says the same numbers the field does; the next place's numbers are the *plan's*, because that place has
-no fields yet.
+**What the header says now.** One line is added under the place: *Next · Drop · 5 × 80 kg* — the plan's next
+place, its role and the numbers the plan gives it. The place line, the source line and the run's ladder are
+unchanged; the report's first shape (a sentence about the run, *Next: Drop · 1 rung left · takes its load from
+the set above*, and numbers on the place line) was rejected on its own feedback: it named the run but not the
+next set's numbers, and it moved facts the header already stated.
 
-**Why the plan's number for a rung now.** N401 and N402 withheld a rung's load until its anchor was lifted,
-because the plan's target for an anchor nobody had logged was a projection. The report asks for the number, and
-the plan editor has always printed it: the plan *is* the prescription, the bar replaces the number the moment it
-exists, and a rung with no plan load above it (a bodyweight anchor, a run naming no value) still states the
-shape. N402's withhold is amended, not its rule that the fields and the sheet read one `plannedTargetFor`.
+**Where the next place's numbers come from.** `planNextRow` is the sheet's row builder with one difference: a
+rung above an anchor that has not been lifted states the plan's own target for that anchor — the number the
+plan editor prints — where the sheet keeps its N402 withhold (it is the session's reading of the bar). The
+lifted bar replaces the plan's number as soon as there is one. A rung's reps are the set above's, because the
+plan names none for a rung (N79); a place whose plan names neither a rep count nor a load states its role
+alone.
 
-**Why the rung's reps are the set above's.** A plan names no reps for a rung (N79): its count is its own
-place's last performance, else what was just done. While its anchor is pending, what was just done is the reps
-on screen, so the line states those — the same number the field will open on when its turn comes.
+**Why a line and not the place line.** The place line already names the pending set; putting the next place
+beside it made one line carry two sets and repeated the source line's numbers. Its own tag
+(`exerciseNextPlace`) lets a test tell the two lines apart.
 
-**Why a line and not the notice.** The place line already names the pending set; putting the next place beside
-it would make one line carry two sets and two numbers. Its own tag (`exerciseNextPlace`) also lets a test tell
-the two apart.
-
-**Covered by** `PlanSheetTest` (a rung before its anchor is lifted states the plan's number, the lifted bar
-wins over it, and an anchor the plan gives no load states the shape), `ActiveWorkoutScreenTest` (the place
-line with numbers, the next line with role and numbers, and no line after the last place), and
-`ActiveWorkoutProgressionTest` (the suggestion still carries the run on a pending rung, N401).
+**Covered by** `PlanSheetTest` (the sheet still withholds an unlifted rung, and the next row states the plan's
+number, the lifted bar, the shape where the plan gives no load, and nothing after the last place),
+`ActiveWorkoutScreenTest` (the place line unchanged, the next line with role and numbers, and no line after
+the last place), and `ActiveWorkoutProgressionTest` (the suggestion still carries the run on a pending rung,
+N401).
