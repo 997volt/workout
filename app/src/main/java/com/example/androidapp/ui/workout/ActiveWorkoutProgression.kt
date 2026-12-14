@@ -10,6 +10,7 @@ import com.example.androidapp.domain.model.ProgressionPlanSet
 import com.example.androidapp.domain.model.ProgressionTargets
 import com.example.androidapp.domain.model.SessionExercise
 import com.example.androidapp.domain.model.progressionSets
+import com.example.androidapp.domain.model.rungPreviewAfter
 import com.example.androidapp.domain.model.rungPreviewAt
 import com.example.androidapp.domain.repository.TemplateRepository
 import com.example.androidapp.domain.repository.TemplateSetEdit
@@ -139,9 +140,11 @@ internal fun SessionExercise.suggestionFor(
         anchorLoad = anchorLoad,
     )
     // N401: the run the pending set belongs to, stated whole while its first rung is in front of the lifter.
-    val run = plan.plannedEntry?.let { entry ->
-        entry.sets.sortedBy { it.setIndex }.rungPreviewAt(planIndex, anchorLoad)
-    }
+    // N407: and the run whose anchor this set is, stated before the anchor is done — the rungs follow it
+    // without a rest, so the anchor is the last moment to decide for them.
+    val sets = plan.plannedEntry?.sets?.sortedBy { it.setIndex }
+    val run = sets?.rungPreviewAt(planIndex, anchorLoad)
+    val runAfter = if (run == null) sets?.rungPreviewAfter(planIndex) else null
     // A rung's reps come from what this same set did last time, matched by **place** rather than by the
     // stored index (B157): a soft delete leaves a hole in the indices, while the list's own order is the
     // position the plan counts.
@@ -166,7 +169,7 @@ internal fun SessionExercise.suggestionFor(
     } else {
         suggestionReason(previous, planned, sameSetLastTime)
     }
-    return suggestion.copy(reason = reason)
+    return suggestion.copy(reason = reason, runAfter = runAfter)
 }
 
 /**

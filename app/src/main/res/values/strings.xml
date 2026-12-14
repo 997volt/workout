@@ -1049,6 +1049,9 @@
     <string name="run_preview_loads">%1$s · from your %2$s</string>
     <string name="run_preview_repeats">repeats your %1$s</string>
     <string name="run_preview_shape">takes its load from the set above</string>
+    <!-- A run whose anchor is the pending set (ROADMAP N407): the word says the run comes after the set on
+         screen rather than being its own role. -->
+    <string name="run_preview_next">Next: %1$s</string>
     <string name="set_plan_done">Planned work done — log extra sets if you want them.</string>
     <string name="set_number">%1$d</string>
     <string name="set_summary">%1$s %2$s × %3$d</string>

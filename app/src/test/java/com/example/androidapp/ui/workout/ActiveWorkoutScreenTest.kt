@@ -2004,6 +2004,35 @@ class ActiveWorkoutScreenTest {
 
         composeTestRule.onNodeWithTag(TestTags.exerciseRunPreview("se1")).assertExists()
         composeTestRule.onNodeWithText("Drop · 2 rungs left · 80 kg, 60 kg · from your 100 kg").assertExists()
+        // N407: the pending set *is* a rung, so the line is its own role, not something coming next.
+        composeTestRule.onNodeWithText("Next: ", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun aRunFollowingThePendingSet_isStatedBeforeItsAnchor() {
+        // N407: the report — a plan whose fourth set is a drop said *Set 3 of 4* while the lifter was on the
+        // anchor and nothing named the drop that had to follow it. The line says the run comes *next* and
+        // withholds its loads until the anchor is lifted (N401).
+        val row = plannedRow(logged = 2, planned = 4).copy(
+            suggestion = SetSuggestion(
+                reps = 5,
+                weightGrams = 100_000,
+                setType = SetType.NORMAL,
+                runAfter = RungPreview(
+                    role = SetType.DROP,
+                    loads = listOf(null),
+                    anchor = null,
+                ),
+            ),
+        )
+
+        setScreen(state(isFinished = false).copy(exercises = listOf(row)))
+
+        composeTestRule.onNodeWithTag(TestTags.exerciseRunPreview("se1")).assertExists()
+        composeTestRule.onNodeWithText("Next: Drop · 1 rung left · takes its load from the set above")
+            .assertExists()
+        // It is not the pending set's own run: the fields below it are still the anchor's.
+        composeTestRule.onNodeWithText("Set 3 of 4").assertExists()
     }
 
     @Test

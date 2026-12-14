@@ -905,6 +905,16 @@ private fun NextSetHeader(row: SessionExerciseRow, unit: WeightUnit) {
                 modifier = Modifier.testTag(TestTags.exerciseRunPreview(row.id)),
             )
         }
+        // N407: the run whose anchor this set is, stated before the anchor is done — the same line, led
+        // by *Next:* so it cannot be read as the role of the fields below it.
+        row.suggestion.runAfter?.let { run ->
+            RunPreviewLine(
+                run = run,
+                unit = unit,
+                follows = true,
+                modifier = Modifier.testTag(TestTags.exerciseRunPreview(row.id)),
+            )
+        }
     }
 }
 
