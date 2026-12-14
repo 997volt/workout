@@ -1253,6 +1253,20 @@ the rule; that one argues it.
   The entry is in the exercise's overflow, not the header, for N53's reason; a template's own row is the plan
   and gets no entry. ([evidence](DECISIONS-EVIDENCE.md#n402))
 
+- **A run is stated before its anchor, not only before its first rung** (N407, amending N401). N401 states the
+  run while its first rung is pending; the report shows what that leaves — on a plan whose fourth place is a
+  drop, the header says *Set 3 of 4* on the anchor and nothing says the drop follows it, so the last moment a
+  lifter can decide for the run — the anchor, whose rungs follow it with no rest (N79) — is the one moment the
+  line is absent. The pending set's suggestion now carries the run its **anchor** starts (`rungPreviewAfter`),
+  and the same line is led by ***Next:*** so it cannot be read as the role of the fields below it: *Next: Drop ·
+  1 rung left · takes its load from the set above*. The loads stay absent until the anchor is lifted, exactly
+  as the plan sheet withholds them: the plan's target for an anchor nobody has logged is a projection the
+  lifter may change with the fields. A cluster or partial-reps run reads the same. Rejected: naming the next
+  place in the *Set 3 of 4* notice (the role but not the rung count or where the load comes from, and two
+  lines would describe one run); the ladder's numbers from the plan's anchor target (N401's refused
+  projection); and leaving the plan sheet as the answer (it lists the places, but behind the overflow the
+  lifter does not look mid-set). ([evidence](DECISIONS-EVIDENCE.md#n407))
+
 - **A set's number, and the plan's remainder, count only the sets that stand on their own** (N112). The
   three lists that number sets — the plan's own, the workout's logged rows and the history detail's —
   read one rule, because they are three readings of one sequence: a **warm-up takes no number**, so an

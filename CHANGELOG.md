@@ -13,6 +13,18 @@ repeated here.
 **1.0–1.18 live in [CHANGELOG-1.x.md](CHANGELOG-1.x.md)**, kept whole rather than deleted because the
 id a 1.x commit names is still looked up by it. This file carries the current release.
 
+## [Unreleased]
+
+### Added
+
+- **The session says a run is coming before its anchor** (N407). A plan whose fourth place was a drop said
+  *Set 3 of 4* while the lifter was on the anchor, and nothing named the drop that had to follow it: the run's
+  line appeared only once the drop itself was next, and the plan sheet that lists it was behind the exercise's
+  overflow. The header now states the run while its anchor is pending, led by *Next:* so it is not read as the
+  pending set's own role — *Next: Drop · 1 rung left · takes its load from the set above*. The loads stay
+  withheld until the anchor is lifted, because the plan's target is a number the lifter may change in the
+  fields; a cluster or partial-reps run reads the same, and the rest already waits for the run to close.
+
 ## [2.41] — 2026-12-13 (versionCode 63)
 
 ### Added

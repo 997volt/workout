@@ -3454,3 +3454,34 @@ facts, and a hold has no control to announce — the rule that made N117 name it
 **Covered by** `TemplateEditorScreenTest` (every row has the door beside its delete, the door opens that
 set's editor with its own numbers, the door and the row's tap are named by number, and a warm-up is named by
 its role).
+
+## N407
+
+**What was read.** A plan's runs are read by adjacency (`runAt`, N79), and `rungPreviewAt` (N401) answers the
+run a pending **rung** belongs to. The header states the plan's place (N400), the prefill's reason (P3.17) and
+that run. On the **anchor** — the set above a run's first rung — `rungPreviewAt` returned null, so the header
+said only *Set 3 of 4*: the fourth place being a drop was invisible until the drop itself was pending, and the
+plan sheet that lists it (N402) is behind the exercise's overflow. The rest rule already treats the anchor as
+the run's start (`continuesItsRunAt` → `runContinuesAfter`, N79): the app withheld the rest after the anchor
+without showing why.
+
+**Why the anchor and not the notice.** *Set 3 of 4* is the plan's place (N400), and the place after it is one
+row of `planRows` (N402) — so the notice could name the next role. But the role alone is half of what the
+lifter holds a run for: how many rungs follow and where their load comes from are the rest, and the run's line
+already states all of it; two lines would then describe one run. The line N401 wrote is reused, with the
+*Next:* lead that says it is the following run rather than the fields' role.
+
+**Why no loads.** `rungPreviewAt` states no number while the anchor has not been lifted: the plan's target for
+an anchor nobody has logged is the projection N401 refuses, and the lifter may change it in the fields right
+before logging it. The anchor's preview therefore carries the shape (`takes its load from the set above`), the
+same answer the plan sheet gives the same row (N402).
+
+**Why the suggestion carries it.** The preview is built where the plan and the logged sets are in hand
+(`suggestionFor`), from the same `rungPreviewAfter` rule and the same ordered list `rungPreviewAt` reads, so
+the line cannot name a run the next set does not have. A straight set still attaches nothing: `rungPreviewAfter`
+needs the pending set to be a `recordsEffort` anchor with a rung directly below it.
+
+**Covered by** `RungPreviewTest` (the run after an anchor, and none after an ordinary set, a rung inside a run
+or a warm-up), `ActiveWorkoutProgressionTest` (the suggestion carries the following run at the anchor and its
+own run at a rung, with the ladder from the lifted bar), and `ActiveWorkoutScreenTest` (the *Next:* line at the
+anchor, and not at a rung).
