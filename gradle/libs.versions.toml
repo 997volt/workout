@@ -9,7 +9,7 @@
 # after a release build launches on a device. Dependabot is told to skip it in
 # .github/dependabot.yml so the weekly PR cannot put it back.
 agp = "9.4.1"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 coreKtx = "1.19.1"
 lifecycleRuntimeKtx = "2.11.0"
 activityCompose = "1.13.0"
