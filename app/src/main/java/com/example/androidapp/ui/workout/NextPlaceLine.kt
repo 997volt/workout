@@ -68,10 +68,9 @@ private fun nextPlaceNumbers(
         if (unit == WeightUnit.KILOGRAMS) R.string.suggestion_unit_kg else R.string.suggestion_unit_lb,
     )
     val weight = loadWithUnit(target.weightGrams, target.assistanceGrams, unit, unitLabel)
-    val inheritedDuration = anchorDurationSeconds.takeIf { timed && place.role.isRung }
-    val duration = (target.durationSeconds ?: inheritedDuration)
+    val duration = targetDurationSeconds(target, anchorDurationSeconds, timed, place.role.isRung)
         ?.let { DurationFormat.ofSeconds(it.toLong()) }
-    val reps = target.reps ?: anchorReps.takeIf { !timed && place.role.isRung }
+    val reps = target.reps ?: inheritedReps(anchorReps, timed, place.role.isRung)
     return when {
         duration != null && weight.isEmpty() -> duration
         duration != null -> stringResource(R.string.suggestion_hold_at, duration, weight)
@@ -81,6 +80,23 @@ private fun nextPlaceNumbers(
         else -> stringResource(R.string.suggestion_set_shape, reps, weight)
     }
 }
+
+/**
+ * The seconds the next place inherits from the set above, or the plan's own where it names a hold.
+ *
+ * Only a rung with no target of its own inherits, and only on a held movement: a counted movement's rung
+ * inherits reps instead.
+ */
+private fun targetDurationSeconds(
+    target: PlannedTarget,
+    anchorDurationSeconds: Int?,
+    timed: Boolean,
+    isRung: Boolean,
+): Int? = target.durationSeconds ?: anchorDurationSeconds.takeIf { timed && isRung }
+
+/** The reps a rung inherits from the set above; a held movement inherits a duration instead, so null. */
+private fun inheritedReps(anchorReps: Int, timed: Boolean, isRung: Boolean): Int? =
+    anchorReps.takeIf { !timed && isRung }
 
 /** A count of reps as a phrase: a set with no load still states one, and a bare `5` would read as a number. */
 @Composable
