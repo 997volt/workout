@@ -1262,9 +1262,10 @@ the rule; that one argues it.
   run's ladder (N401) are kept as they were — the report asked for the new line in the old style, not a
   rewrite of the header. A rung in that line takes its load off the **plan's** target for its anchor where no
   bar has been lifted yet (the number the plan editor prints; the lifted bar replaces it), and its reps are
-  the set above's, because the plan names none for a rung (N79) — a place whose plan names neither states its
-  role alone. The plan sheet keeps its N402 withhold (a rung whose anchor is not lifted says what it takes
-  off): the sheet is the session's reading of the bar, the line is the plan's next set. Rejected: putting the
+  the set above's, because the plan names none for a rung (N79) — a held movement inherits the set above's
+  duration instead (N220) — and a place whose plan names neither states its role alone. The plan sheet keeps
+  its N402 withhold (a rung whose anchor is not lifted says what it takes off): the sheet is the session's
+  reading of the bar, the line is the plan's next set. Rejected: putting the
   numbers on the place line (*Set 3 of 4 · 5 × 100 kg*, the first shape tried — it repeated the source line's
   numbers and made one line carry two facts); a sentence about the run instead of the next set (role, rungs
   left and the shape of the load, but not the next set's own numbers); and naming the next place inside the
@@ -1277,9 +1278,12 @@ the rule; that one argues it.
   *Start* until midnight, and there is nothing a lifter could do with it. The day's weekly occurrences are now
   read through the adherence repository's `occurrencesOn` — the same P3.3 matching the calendar scores, finished
   sessions by template, date and substitution — and the ones in state `DONE` leave the Today list; a block's
-  card and a built deload day are not weekly occurrences and stay. When nothing is left of a day that had a
-  plan, home says *Today’s training is done* (with the next session when one is known) rather than *Rest day*
-  or *No workout planned today*, because the work happened: an empty day is not a rest day. Rejected: hiding
+  card is its own next session and advances when its session is matched, so `SequenceSchedule.lastSession`
+  records the day a finished session (not a skip) settled it and a block day trained today still closes; a
+  built deload day is not a weekly occurrence and stays. When nothing is left of a day that had a plan — or
+  a block session was trained today with no weekly work left — home says *Today’s training is done* (with the
+  next session when one is known) rather than *Rest day* or *No workout planned today*, because the work
+  happened: an empty day is not a rest day. Rejected: hiding
   the whole Today block whenever any session was finished today, which would take the scheduled work off the
   screen after a hand-started workout or another program's session; matching by template name rather than the
   schedule's own occurrence, which a rename would un-done; and keeping the card and marking it done, because
@@ -1292,8 +1296,10 @@ the rule; that one argues it.
   the stored target through, clamped to the range. Moving an end instead also moves the ceiling the rep step
   stops at and the floor a load step restarts on, so the workaround changed the plan to change one number.
   The dialog now carries a **Reps target** field, shown where the set states reps and prefilled with the
-  number the next session will use; blank is *not stated* (the range's floor), a target equal to the fallback
-  stores nothing, and one outside the range is refused rather than silently clamped. Rejected: making the
+  number the next session will use; while no target is stored that value is the range's fallback and follows
+  the range when either end moves, while a stored or typed target stays put. Blank is *not stated* (the
+  range's floor), a target equal to the fallback stores nothing, and one outside the range is refused rather
+  than silently clamped at both the dialog and the template write boundary. Rejected: making the
   range's ends the target (the reported workaround: it moves the band's other facts with it); writing the
   target from the auto note's row (the plan editor is the one editor, N396); and clamping an out-of-range
   target on save, which would tell a lifter they set a number the plan does not hold.

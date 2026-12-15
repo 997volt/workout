@@ -23,8 +23,8 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   behind the exercise's overflow. The header now adds one line under the place — *Next · Drop · 5 × 80 kg* —
   giving the plan's next set, its role and the numbers the plan gives it. A rung's load comes off the plan's
   target for its anchor until the bar is lifted, and its reps are the set above's, because the plan names none
-  for a rung; a cluster or partial-reps set reads the same. The place line, the source line and the run's
-  ladder are unchanged.
+  for a rung; a cluster or partial-reps set reads the same, and a held movement's rung states the set above's
+  duration instead. The place line, the source line and the run's ladder are unchanged.
 
 ### Fixed
 
@@ -32,9 +32,10 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   *Today · Monday* with *Start* on screen until midnight, so the app kept asking for work that was already
   done. Home now reads the day's occurrences the way the calendar scores them — a finished session settles
   its occurrence by template, date and substitution — and leaves the settled ones out of the Today list; a
-  block's own card and a built deload day are not weekly occurrences and stay as they are. A day whose plan is
-  all done says *Today’s training is done*, with the next session when a program knows it, instead of *Rest
-  day* or *No workout planned today*.
+  block's own card advances when its session is matched, a block session trained today closes the day too (a
+  skip does not count as training), and a built deload day is not a weekly occurrence and stays. A day whose
+  plan is all done — including one whose only plan was a block session trained today — says *Today’s training
+  is done*, with the next session when a program knows it, instead of *Rest day* or *No workout planned today*.
 
 - **The plan's rep target is the lifter's to edit** (N409). Auto progression moves the rep count the next
   session prescribes — where the climb stands inside the plan's range — and the set dialog showed only *Reps
@@ -42,7 +43,9 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   count had to move the range instead, which also moves the ceiling the rep step stops at and the floor a load
   step restarts on. The dialog now has a *Reps target* field: the number the next session prescribes,
   prefilled with the climb and refused outside the range rather than silently clamped, so the auto note's
-  *Edit* can change it.
+  *Edit* can change it. A target the lifter has not set is only the range's fallback — changing the range
+  moves it, and a target equal to the fallback stores nothing — while a stored or typed target stays put, and
+  the template write boundary refuses one outside the range too.
 
 ## [2.41] — 2026-12-13 (versionCode 63)
 

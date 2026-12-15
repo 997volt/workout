@@ -3473,8 +3473,9 @@ next set's numbers, and it moved facts the header already stated.
 rung above an anchor that has not been lifted states the plan's own target for that anchor — the number the
 plan editor prints — where the sheet keeps its N402 withhold (it is the session's reading of the bar). The
 lifted bar replaces the plan's number as soon as there is one. A rung's reps are the set above's, because the
-plan names none for a rung (N79); a place whose plan names neither a rep count nor a load states its role
-alone.
+plan names none for a rung (N79); for a held movement the inherited value is the set above's duration, since
+its logged sets carry zero reps and its fields state seconds (N220); a place whose plan names neither a rep
+count nor a load states its role alone.
 
 **Why a line and not the place line.** The place line already names the pending set; putting the next place
 beside it made one line carry two sets and repeated the source line's numbers. Its own tag
@@ -3482,9 +3483,9 @@ beside it made one line carry two sets and repeated the source line's numbers. I
 
 **Covered by** `PlanSheetTest` (the sheet still withholds an unlifted rung, and the next row states the plan's
 number, the lifted bar, the shape where the plan gives no load, and nothing after the last place),
-`ActiveWorkoutScreenTest` (the place line unchanged, the next line with role and numbers, and no line after
-the last place), and `ActiveWorkoutProgressionTest` (the suggestion still carries the run on a pending rung,
-N401).
+`ActiveWorkoutScreenTest` (the place line unchanged, the next line with role and numbers, a timed rung's hold,
+and no line after the last place), and `ActiveWorkoutProgressionTest` (the suggestion still carries the run on
+a pending rung, N401, and the snapshot fills the next place from the plan).
 
 ## N408
 
@@ -3506,15 +3507,18 @@ already tells apart (N126) are *rest* and *nothing followed* — neither is true
 training and, where a program knows it, the next session, the same sentence a rest day gives (N177).
 
 **What it does not do.** A built deload week's day is keyed to its week rather than to a slot and has no
-occurrence for a session to settle, so it stays on the list; a block's card is its own next session, which
-already advances when a session is matched. A skipped occurrence is not filtered: the report is about done
-work, and today's skip is not something the prompt records (P3.1 only records a day behind).
+occurrence for a session to settle, so it stays on the list. A block's card is its own next session, which
+already advances when a session is matched; `SequenceSchedule.lastSession` separates the last finished
+session from `lastSettled`, which also moves on a skip, so a block day trained today closes the day while a
+skipped block session does not claim the training happened. A skipped occurrence is not filtered: the report
+is about done work, and today's skip is not something the prompt records (P3.1 only records a day behind).
 
-**Covered by** `WorkoutsHomePlanTest` (`todayPlanView`: a done occurrence leaves the day, the other slot stays,
-a block card and a deload day are not weekly occurrences, an empty day is not done, and a done day is not a
-rest day), `WorkoutsHomeViewModelTest` (the view model reads today's done occurrences and drops the card, and
-an undone occurrence stays), and `WorkoutsHomeScreenTest` (the done line, the next session, and no rest or
-no-plan line).
+**Covered by** `SequenceScheduleTest` (the block's last session ignores a skip), `WorkoutsHomePlanTest`
+(`todayPlanView`: a done occurrence leaves the day, the other slot stays, a block card and a deload day are
+not weekly occurrences, a block-trained day closes, a trained block leaves weekly work, an empty day is not
+done, and a done day is not a rest day), `WorkoutsHomeViewModelTest` (the view model reads today's done
+occurrences and drops the card, an undone occurrence stays, and a block session trained today closes the
+day), and `WorkoutsHomeScreenTest` (the done line, the next session, and no rest or no-plan line).
 
 ## N409
 
@@ -3532,12 +3536,16 @@ the plan to change one number.
 
 **What the field does.** Shows where the climb stands (the effective target, so a set never moved shows the
 range's floor); edits it as a stepper (N111); blank is *not stated*, and a number equal to the fallback
-stores nothing, so a plan saved untouched keeps no target it never had (N74); a number outside the range is
-refused rather than clamped, because a clamped save would say the lifter set a number the plan does not hold.
-The plan's own row keeps stating the range; the session's plan sheet already states the effective target
-(N402), and the auto note's *Edit* opens this dialog (N405).
+stores nothing, so a plan saved untouched keeps no target it never had (N74). A fallback is not a target: while
+no target is stored the displayed value follows the range when either end moves, so widening a range does not
+materialise the old floor and raising it does not leave the field invalid. A stored or typed target stays put,
+and a number outside the range is refused rather than clamped at both the dialog and `validateEffort`, because
+a clamped save would say the lifter set a number the plan does not hold. The plan's own row keeps stating the
+range; the session's plan sheet already states the effective target (N402), and the auto note's *Edit* opens
+this dialog (N405).
 
 **Covered by** `TemplateSetDialogTest` (the field opens on the climb; the stepper's change is what the save
 carries while the range's ends stay; a target outside the range refuses the save; a set with no reps has no
-field; an unmoved range saves with no stored target) and `TemplateSetDraftSaverTest` (the field survives a
-rotation).
+field; an unmoved range saves with no stored target; lowering, raising or widening a range leaves an unstated
+target unstored) and `TemplateSetDraftSaverTest` (the field and whether it was touched survive a rotation);
+`TemplateRepositoryTest` refuses a current rep below or above its range at the write boundary.
