@@ -451,12 +451,22 @@ class TemplateRepositoryTest {
         val zeroReps = repository.addSet(exercise, TemplateSetEdit(targetRepsMin = 0))
         val backwards = repository.addSet(exercise, TemplateSetEdit(targetRepsMin = 8, targetRepsMax = 3))
         val tooManyReps = repository.addSet(exercise, TemplateSetEdit(targetRepsMax = MAX_REPS + 1))
+        val belowRange = repository.addSet(
+            exercise,
+            TemplateSetEdit(targetRepsMin = 5, targetRepsMax = 8, targetRepsCurrent = 4),
+        )
+        val aboveRange = repository.addSet(
+            exercise,
+            TemplateSetEdit(targetRepsMin = 5, targetRepsMax = 8, targetRepsCurrent = 9),
+        )
         val tooLongHold = repository.addSet(exercise, TemplateSetEdit(targetDurationSeconds = 86_401))
 
         assertTrue("a negative weight", negative is DataResult.Failure)
         assertTrue("a zero-rep target", zeroReps is DataResult.Failure)
         assertTrue("a range that runs backwards", backwards is DataResult.Failure)
         assertTrue("a target above the rep ceiling", tooManyReps is DataResult.Failure)
+        assertTrue("a current rep below its range", belowRange is DataResult.Failure)
+        assertTrue("a current rep above its range", aboveRange is DataResult.Failure)
         assertTrue("a hold above a day", tooLongHold is DataResult.Failure)
         assertTrue(
             "nothing is stored when the plan is refused",

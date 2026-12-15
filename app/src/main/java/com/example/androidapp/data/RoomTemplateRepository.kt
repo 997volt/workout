@@ -990,6 +990,12 @@ private fun validateEffort(edit: TemplateSetEdit) {
         edit.targetRepsMin != null && edit.targetRepsMax != null &&
             edit.targetRepsMin > edit.targetRepsMax ->
             "The low end of a rep range cannot exceed the high end."
+        edit.targetRepsCurrent != null && edit.targetRepsMin != null &&
+            edit.targetRepsCurrent < edit.targetRepsMin ->
+            "The reps the session asks for cannot be below the plan's range."
+        edit.targetRepsCurrent != null && edit.targetRepsMax != null &&
+            edit.targetRepsCurrent > edit.targetRepsMax ->
+            "The reps the session asks for cannot be above the plan's range."
 
         else -> null
     }
