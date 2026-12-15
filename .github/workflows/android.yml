@@ -50,7 +50,7 @@ jobs:
       # and the helper's node tests are written against, so an image that moves its Node fails as a
       # Node problem rather than as a Kotlin task that cannot say why.
       - name: Set up Node 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
 
@@ -69,13 +69,13 @@ jobs:
           packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # F18. Verifies gradle-wrapper.jar against the checksum Gradle publishes, so a
       # tampered wrapper cannot ride in on a pull request. Cheap, and nothing else
       # in this workflow would notice.
       - name: Validate Gradle wrapper
-        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # N272. The wrapper checksum is checked by the wrapper itself; every dependency checksum is checked by
       # Gradle against the committed metadata. This step makes the dependency half explicit in CI, and resolves
@@ -214,7 +214,7 @@ jobs:
 
       # N279: the build job pins Node 22; this job must test the same generated core on the same major.
       - name: Set up Node 22
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
 
@@ -263,7 +263,7 @@ jobs:
           packages: 'platform-tools platforms;android-37.0 build-tools;36.0.0'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       # N30, and the answer to a year of flakiness. `/dev/kvm` *is* present on the hosted runner — the
       # emulator's own probe says so and names the problem: "This user doesn't have permissions to use KVM
