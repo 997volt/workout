@@ -138,6 +138,14 @@ internal interface TemplateTags {
 
     val TEMPLATE_SET_REPS_MAX: String get() = "template_set_reps_max"
 
+    /**
+     * The rep count the next session prescribes (ROADMAP N409).
+     *
+     * Its own field beside the range's two ends: the range is what the plan is written with, and this is
+     * where in it the lifter stands — the number the session's fields open on.
+     */
+    val TEMPLATE_SET_REPS_TARGET: String get() = "template_set_reps_target"
+
     val TEMPLATE_SET_HOLD: String get() = "template_set_hold"
 
     val TEMPLATE_SET_INCREASE_HOLD: String get() = "template_set_increase_hold"
@@ -172,6 +180,10 @@ internal interface TemplateTags {
     val TEMPLATE_SET_INCREASE_REPS_MAX: String get() = "template_set_increase_reps_max"
 
     val TEMPLATE_SET_DECREASE_REPS_MAX: String get() = "template_set_decrease_reps_max"
+
+    val TEMPLATE_SET_INCREASE_REPS_TARGET: String get() = "template_set_increase_reps_target"
+
+    val TEMPLATE_SET_DECREASE_REPS_TARGET: String get() = "template_set_decrease_reps_target"
 
     val TEMPLATE_REST_FIELD: String get() = "template_rest_field"
 

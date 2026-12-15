@@ -143,11 +143,14 @@ data class TemplateSetDraft(
     /** The hold this set prescribes, as typed (`m:ss`), or empty for a counted set (ROADMAP N242). */
     val holdText: String = "",
     /**
-     * Where in the range the lifter has climbed, passed through and clamped (ROADMAP N74).
+     * The reps the next session prescribes, as typed (ROADMAP N409).
      *
-     * Not edited here: the range is what the lifter authors, and this only follows it.
+     * Where in the range the lifter has climbed, which is the number the session's fields open on
+     * (`targetRepsCurrent ?: min ?: max`, N74). The range is the plan's band; this is the place inside it
+     * the next session stands at, and until N409 it was the app's alone to move. Empty is *not stated*,
+     * which reads the range's floor — the state a set that auto progression has never moved carries.
      */
-    val targetRepsCurrent: Int? = null,
+    val repsTargetText: String = "",
     val note: String = "",
     /** The unit this target is typed and shown in (ROADMAP N64). */
     val unit: WeightUnit = WeightUnit.KILOGRAMS,
@@ -174,7 +177,10 @@ data class TemplateSetDraft(
         repsMinText = edit.targetRepsMin?.toString().orEmpty(),
         repsMaxText = edit.targetRepsMax?.toString().orEmpty(),
         holdText = edit.targetDurationSeconds?.let { DurationFormat.ofSeconds(it.toLong()) }.orEmpty(),
-        targetRepsCurrent = edit.targetRepsCurrent,
+        // The number the next session will use, so the field opens on the climb rather than on a blank
+        // the lifter would have to translate (N409).
+        repsTargetText = (edit.targetRepsCurrent ?: edit.targetRepsMin ?: edit.targetRepsMax)
+            ?.toString().orEmpty(),
         note = edit.note.orEmpty(),
     )
 
@@ -185,6 +191,9 @@ data class TemplateSetDraft(
     val assistanceGrams: Long? get() = load?.assistanceGrams
     val repsMin: Int? get() = repsMinText.trim().ifEmpty { null }?.toIntOrNull()
     val repsMax: Int? get() = repsMaxText.trim().ifEmpty { null }?.toIntOrNull()
+
+    /** The target as typed, or null when the field is blank (N409). */
+    val repsTarget: Int? get() = repsTargetText.trim().ifEmpty { null }?.toIntOrNull()
 
     /**
      * The hold as typed, in **seconds** (ROADMAP N242).
@@ -216,6 +225,23 @@ data class TemplateSetDraft(
         }
 
     /**
+     * The target is a place in the range, or *not stated* (ROADMAP N409).
+     *
+     * A number below the floor or above the ceiling is not a place the climb can stand, so the dialog
+     * refuses it rather than clamping what was typed into a number the lifter did not enter.
+     */
+    val repsTargetIsValid: Boolean
+        get() {
+            if (repsTargetText.isBlank()) return true
+            val target = repsTarget ?: return false
+            val min = repsMin
+            val max = repsMax
+            return target in 1..MAX_REPS &&
+                (min == null || target >= min) &&
+                (max == null || target <= max)
+        }
+
+    /**
      * A drop that opens its run has to name the value it takes off (ROADMAP N79): without it there is
      * no ladder to load, and the write boundary refuses the row for the same reason.
      */
@@ -230,7 +256,9 @@ data class TemplateSetDraft(
         get() = holdText.isBlank() ||
             ((holdSeconds ?: 0) in 1..MAX_SET_SECONDS && repsMinText.isBlank() && repsMaxText.isBlank())
 
-    val isValid: Boolean get() = weightIsValid && repsAreValid && dropValueIsValid && prescriptionIsValid
+    val isValid: Boolean
+        get() = weightIsValid && repsAreValid && repsTargetIsValid &&
+            dropValueIsValid && prescriptionIsValid
 
     fun toEdit() = TemplateSetEdit(
         role = role,
@@ -241,30 +269,17 @@ data class TemplateSetDraft(
         targetAssistanceGrams = assistanceGrams?.takeIf { it > 0L && !role.isRung },
         targetRepsMin = repsMin.takeIf { !role.isRung },
         targetRepsMax = repsMax.takeIf { !role.isRung },
-        targetRepsCurrent = currentRepsWithinRange(),
+        // N409: the place inside the range the next session stands at, blank for *not stated* — and a
+        // number equal to the fallback is *not stated* too, so a set that has never been moved keeps no
+        // stored target (N74). A set that names no reps has no place to stand in at all.
+        targetRepsCurrent = repsTarget
+            .takeIf { repsTargetIsValid && (repsMin != null || repsMax != null) }
+            ?.takeIf { it != (repsMin ?: repsMax) },
         dropValueGrams = dropValueGrams.takeIf { writesTheRunValue },
         targetDurationSeconds = holdSeconds.takeIf { !role.isRung },
         note = note.trim().ifEmpty { null },
     )
 
-    /**
-     * The current rep target the save carries (ROADMAP N74).
-     *
-     * The range is what the editor edits and this only follows it: a target that has been climbed to
-     * is clamped into the range on screen, so narrowing the range is the one edit that moves it and
-     * widening it leaves the climb where it was. A set that has never been progressed carries nothing
-     * — null already means "the range's floor", and materializing it here would write a number on
-     * every edit of the note or the load.
-     */
-    private fun currentRepsWithinRange(): Int? {
-        val min = repsMin
-        val max = repsMax
-        // A set that names no reps, or has never been progressed, carries nothing: null already means
-        // "the range's floor", so materializing one here would write a number on every edit of the
-        // note or the load.
-        val stored = targetRepsCurrent?.takeIf { min != null || max != null }
-        return stored?.coerceAtLeast(min ?: 1)?.coerceAtMost(max ?: Int.MAX_VALUE)
-    }
 }
 
 /** The planned-set draft across a rotation (B376), the counterpart of the workout editor's saver. */
@@ -277,7 +292,7 @@ internal val TemplateSetDraftSaver = mapSaver(
             "repsMin" to draft.repsMinText,
             "repsMax" to draft.repsMaxText,
             "hold" to draft.holdText,
-            "current" to draft.targetRepsCurrent,
+            "current" to draft.repsTargetText,
             "note" to draft.note,
             "unit" to draft.unit.name,
             "holdsRun" to draft.holdsTheRunValue,
@@ -291,7 +306,7 @@ internal val TemplateSetDraftSaver = mapSaver(
             repsMinText = values["repsMin"] as? String ?: "",
             repsMaxText = values["repsMax"] as? String ?: "",
             holdText = values["hold"] as? String ?: "",
-            targetRepsCurrent = values["current"] as? Int,
+            repsTargetText = values["current"] as? String ?: "",
             note = values["note"] as? String ?: "",
             unit = (values["unit"] as? String)?.let(WeightUnit::valueOf) ?: WeightUnit.KILOGRAMS,
             holdsTheRunValue = values["holdsRun"] as? Boolean ?: true,
@@ -486,6 +501,11 @@ private fun RepsFields(
             isError = !draft.repsAreValid,
             onStep = { delta -> onChange(draft.copy(repsMaxText = steppedReps(draft.repsMax, delta))) },
         )
+        // N409: the place inside the range the next session stands at. Only where the set states reps —
+        // a set that names none has no place to stand in, and its range's ends are not a target.
+        if (draft.repsMin != null || draft.repsMax != null) {
+            RepsTargetField(draft = draft, onChange = onChange)
+        }
         // The hold this set prescribes, if it is held rather than counted (ROADMAP N242). One field with
         // its own ± pair, the same shape a hold's own field has on the session's set.
         NumberStepper(
@@ -503,6 +523,35 @@ private fun RepsFields(
             },
         )
     }
+}
+
+/**
+ * The rep count the next session prescribes, where auto progression's climb stands (ROADMAP N409).
+ *
+ * Blank is *not stated*: the target then reads the range's floor (or its ceiling where only one end is
+ * written), which is the state a set that has never been moved carries — so a plan saved untouched is not
+ * given a number it never had. Stepping starts from that same number rather than from an empty field.
+ */
+@Composable
+private fun RepsTargetField(
+    draft: TemplateSetDraft,
+    onChange: (TemplateSetDraft) -> Unit,
+) {
+    NumberStepper(
+        label = stringResource(R.string.template_set_reps_target),
+        testTag = TestTags.TEMPLATE_SET_REPS_TARGET,
+        increaseTag = TestTags.TEMPLATE_SET_INCREASE_REPS_TARGET,
+        decreaseTag = TestTags.TEMPLATE_SET_DECREASE_REPS_TARGET,
+        value = draft.repsTargetText,
+        onValueChange = { onChange(draft.copy(repsTargetText = it)) },
+        keyboardType = KeyboardType.Number,
+        isError = !draft.repsTargetIsValid,
+        supportingText = stringResource(R.string.template_set_reps_target_hint),
+        onStep = { delta ->
+            val current = draft.repsTarget ?: draft.repsMin ?: draft.repsMax
+            onChange(draft.copy(repsTargetText = steppedReps(current, delta)))
+        },
+    )
 }
 
 /**

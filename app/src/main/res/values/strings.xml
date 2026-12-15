@@ -449,6 +449,10 @@
     <string name="template_set_reps_min">Reps from</string>
     <string name="template_set_hold">Hold (m:ss)</string>
     <string name="template_set_reps_max">Reps to</string>
+    <!-- The rep count the next session prescribes — where auto progression's climb stands in the range
+         (ROADMAP N409). Blank is *not stated*, which reads the range's floor. -->
+    <string name="template_set_reps_target">Reps target</string>
+    <string name="template_set_reps_target_hint">The reps the next session prescribes.</string>
     <string name="template_set_note">Note</string>
     <string name="template_set_weight_value">%1$s %2$s</string>
     <plurals name="template_reps_range">

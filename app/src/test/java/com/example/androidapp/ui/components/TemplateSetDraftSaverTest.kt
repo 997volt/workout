@@ -22,7 +22,7 @@ class TemplateSetDraftSaverTest {
             repsMinText = "6",
             repsMaxText = "8",
             holdText = "1:30",
-            targetRepsCurrent = 7,
+            repsTargetText = "7",
             note = "belt",
             unit = WeightUnit.POUNDS,
             holdsTheRunValue = false,

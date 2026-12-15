@@ -257,6 +257,91 @@ class TemplateSetDialogTest {
     }
 
     @Test
+    fun theRepsTarget_opensOnTheClimb() {
+        // N409: the report — after auto progression the prescribed count for the next session could not
+        // be edited: the dialog showed the range's two ends and the target was the app's alone. It opens
+        // on the climb now.
+        show(
+            initial = TemplateSetEdit(targetRepsMin = 5, targetRepsMax = 8, targetRepsCurrent = 6),
+            isNew = false,
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_TARGET)
+            .assertTextContains("6", substring = true)
+    }
+
+    @Test
+    fun editingTheRepsTarget_isWhatTheSaveCarries() {
+        // N409: the count the next session prescribes is the lifter's to set — and the range's ends are
+        // not what moved.
+        show(
+            initial = TemplateSetEdit(targetRepsMin = 5, targetRepsMax = 8, targetRepsCurrent = 6),
+            isNew = false,
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_INCREASE_REPS_TARGET)
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_SAVE).performClick()
+
+        assertEquals(7, saved?.targetRepsCurrent)
+        assertEquals(5, saved?.targetRepsMin)
+        assertEquals(8, saved?.targetRepsMax)
+    }
+
+    @Test
+    fun theRepsTarget_stepsDownOnItsOwnPair() {
+        // N409: the target has its own ± pair, one rep a tap, like the range's ends (N111).
+        show(
+            initial = TemplateSetEdit(targetRepsMin = 5, targetRepsMax = 8, targetRepsCurrent = 7),
+            isNew = false,
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_DECREASE_REPS_TARGET)
+            .performScrollTo()
+            .performClick()
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_SAVE).performClick()
+
+        assertEquals(6, saved?.targetRepsCurrent)
+    }
+
+    @Test
+    fun aRepsTargetOutsideTheRange_isRefused() {
+        // N409: a target is a place in the range. A number outside it is refused rather than clamped into
+        // one the lifter did not type.
+        show(initial = TemplateSetEdit(targetRepsMin = 5, targetRepsMax = 8), isNew = false)
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_TARGET)
+            .performScrollTo()
+            .performTextClearance()
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_TARGET).performTextInput("9")
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_SAVE).assertIsNotEnabled()
+    }
+
+    @Test
+    fun aSetWithNoReps_hasNoRepsTarget() {
+        // N409: a target is a place in a range; a set that names no reps has no place to stand in.
+        show(initial = TemplateSetEdit(targetWeightGrams = 60_000L), isNew = false)
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_TARGET).assertDoesNotExist()
+    }
+
+    @Test
+    fun anUnmovedRange_keepsNoStoredTarget() {
+        // N74, N409: a set auto progression has never moved carries no current target — the field shows
+        // the floor, but saving without touching the target must not materialize a number the plan never
+        // had.
+        show(initial = TemplateSetEdit(targetRepsMin = 5, targetRepsMax = 8), isNew = false)
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_SAVE).performClick()
+
+        assertEquals(5, saved?.targetRepsMin)
+        assertEquals(8, saved?.targetRepsMax)
+        assertNull(saved?.targetRepsCurrent)
+    }
+
+    @Test
     fun aRangeSteppedBackwards_isRefused_ratherThanSwapped() {
         // The two ends do not police each other (N111): a max stepped under the min is the invalid
         // state typing it already was, and the save is what refuses it — swapping the ends here would
