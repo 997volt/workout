@@ -1,5 +1,6 @@
 package com.example.androidapp.ui.components
 
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -339,6 +340,59 @@ class TemplateSetDialogTest {
         assertEquals(5, saved?.targetRepsMin)
         assertEquals(8, saved?.targetRepsMax)
         assertNull(saved?.targetRepsCurrent)
+    }
+
+    @Test
+    fun aLoweredFloor_movesAnUnstatedTargetWithIt() {
+        // N409: the field shows the fallback, not a target the plan holds. Widening the range must not
+        // materialize the old floor as the new target.
+        show(initial = TemplateSetEdit(targetRepsMin = 5, targetRepsMax = 8), isNew = false)
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MIN)
+            .performScrollTo()
+            .performTextClearance()
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MIN).performTextInput("3")
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_SAVE).performClick()
+
+        assertEquals(3, saved?.targetRepsMin)
+        assertEquals(8, saved?.targetRepsMax)
+        assertNull("the old floor is not a stored target", saved?.targetRepsCurrent)
+    }
+
+    @Test
+    fun aRaisedFloor_leavesTheUnstatedTargetInsideTheRange() {
+        // N409: the fallback follows the range, so raising the floor does not leave the field on the old
+        // value and disable an ordinary range edit.
+        show(initial = TemplateSetEdit(targetRepsMin = 5, targetRepsMax = 8), isNew = false)
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MIN)
+            .performScrollTo()
+            .performTextClearance()
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MIN).performTextInput("6")
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_TARGET)
+            .performScrollTo()
+            .assertTextContains("6", substring = true)
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_SAVE).assertIsEnabled().performClick()
+
+        assertEquals(6, saved?.targetRepsMin)
+        assertNull(saved?.targetRepsCurrent)
+    }
+
+    @Test
+    fun changingAMaxOnlyRange_doesNotStoreTheOldCeiling() {
+        // N409: with no floor to fall back on, the ceiling is the fallback — and it must move with the
+        // range rather than becoming a stored target when the ceiling is widened.
+        show(initial = TemplateSetEdit(targetRepsMax = 8), isNew = false)
+
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MAX)
+            .performScrollTo()
+            .performTextClearance()
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_REPS_MAX).performTextInput("10")
+        composeTestRule.onNodeWithTag(TestTags.TEMPLATE_SET_SAVE).performClick()
+
+        assertEquals(10, saved?.targetRepsMax)
+        assertNull("the old ceiling is not a stored target", saved?.targetRepsCurrent)
     }
 
     @Test

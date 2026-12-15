@@ -149,8 +149,17 @@ data class TemplateSetDraft(
      * (`targetRepsCurrent ?: min ?: max`, N74). The range is the plan's band; this is the place inside it
      * the next session stands at, and until N409 it was the app's alone to move. Empty is *not stated*,
      * which reads the range's floor — the state a set that auto progression has never moved carries.
+     * While [repsTargetTouched] is false this text is only the range's fallback, not a stored couple.
      */
     val repsTargetText: String = "",
+    /**
+     * Whether the target is the lifter's (or progression's) own rather than the range's fallback (N409).
+     *
+     * A set that never stored a target shows the fallback in the field, but editing the range must move
+     * that fallback with it rather than materialise the old value as a target. A stored target and one
+     * the lifter typed — including a cleared field, which is *not stated* — stay as they were.
+     */
+    val repsTargetTouched: Boolean = false,
     val note: String = "",
     /** The unit this target is typed and shown in (ROADMAP N64). */
     val unit: WeightUnit = WeightUnit.KILOGRAMS,
@@ -181,6 +190,7 @@ data class TemplateSetDraft(
         // the lifter would have to translate (N409).
         repsTargetText = (edit.targetRepsCurrent ?: edit.targetRepsMin ?: edit.targetRepsMax)
             ?.toString().orEmpty(),
+        repsTargetTouched = edit.targetRepsCurrent != null,
         note = edit.note.orEmpty(),
     )
 
@@ -194,6 +204,31 @@ data class TemplateSetDraft(
 
     /** The target as typed, or null when the field is blank (N409). */
     val repsTarget: Int? get() = repsTargetText.trim().ifEmpty { null }?.toIntOrNull()
+
+    /** The number the range supplies when no target is stated (N74). */
+    private val fallbackRepsTarget: Int? get() = repsMin ?: repsMax
+
+    /**
+     * The draft after editing the range, moving an unstated target with it (ROADMAP N409).
+     *
+     * A stored or typed target is kept verbatim, so a range that leaves it outside the band makes the
+     * save refuse — never silently clamp. The fallback is not a target: a set that never stored one
+     * must not turn the old floor into a number the plan now holds.
+     */
+    internal fun withRepsRange(
+        minText: String = repsMinText,
+        maxText: String = repsMaxText,
+    ): TemplateSetDraft {
+        val next = copy(repsMinText = minText, repsMaxText = maxText)
+        return when {
+            // A set that names no reps has no place to stand in at all.
+            next.repsMin == null && next.repsMax == null ->
+                next.copy(repsTargetText = "", repsTargetTouched = false)
+
+            next.repsTargetTouched -> next
+            else -> next.copy(repsTargetText = next.fallbackRepsTarget?.toString().orEmpty())
+        }
+    }
 
     /**
      * The hold as typed, in **seconds** (ROADMAP N242).
@@ -273,8 +308,8 @@ data class TemplateSetDraft(
         // number equal to the fallback is *not stated* too, so a set that has never been moved keeps no
         // stored target (N74). A set that names no reps has no place to stand in at all.
         targetRepsCurrent = repsTarget
-            .takeIf { repsTargetIsValid && (repsMin != null || repsMax != null) }
-            ?.takeIf { it != (repsMin ?: repsMax) },
+            .takeIf { !role.isRung && repsTargetIsValid && (repsMin != null || repsMax != null) }
+            ?.takeIf { it != fallbackRepsTarget },
         dropValueGrams = dropValueGrams.takeIf { writesTheRunValue },
         targetDurationSeconds = holdSeconds.takeIf { !role.isRung },
         note = note.trim().ifEmpty { null },
@@ -293,6 +328,7 @@ internal val TemplateSetDraftSaver = mapSaver(
             "repsMax" to draft.repsMaxText,
             "hold" to draft.holdText,
             "current" to draft.repsTargetText,
+            "targetTouched" to draft.repsTargetTouched,
             "note" to draft.note,
             "unit" to draft.unit.name,
             "holdsRun" to draft.holdsTheRunValue,
@@ -307,6 +343,7 @@ internal val TemplateSetDraftSaver = mapSaver(
             repsMaxText = values["repsMax"] as? String ?: "",
             holdText = values["hold"] as? String ?: "",
             repsTargetText = values["current"] as? String ?: "",
+            repsTargetTouched = values["targetTouched"] as? Boolean ?: false,
             note = values["note"] as? String ?: "",
             unit = (values["unit"] as? String)?.let(WeightUnit::valueOf) ?: WeightUnit.KILOGRAMS,
             holdsTheRunValue = values["holdsRun"] as? Boolean ?: true,
@@ -485,10 +522,12 @@ private fun RepsFields(
             increaseTag = TestTags.TEMPLATE_SET_INCREASE_REPS_MIN,
             decreaseTag = TestTags.TEMPLATE_SET_DECREASE_REPS_MIN,
             value = draft.repsMinText,
-            onValueChange = { onChange(draft.copy(repsMinText = it)) },
+            onValueChange = { onChange(draft.withRepsRange(minText = it)) },
             keyboardType = KeyboardType.Number,
             isError = !draft.repsAreValid,
-            onStep = { delta -> onChange(draft.copy(repsMinText = steppedReps(draft.repsMin, delta))) },
+            onStep = { delta ->
+                onChange(draft.withRepsRange(minText = steppedReps(draft.repsMin, delta)))
+            },
         )
         NumberStepper(
             label = stringResource(R.string.template_set_reps_max),
@@ -496,10 +535,12 @@ private fun RepsFields(
             increaseTag = TestTags.TEMPLATE_SET_INCREASE_REPS_MAX,
             decreaseTag = TestTags.TEMPLATE_SET_DECREASE_REPS_MAX,
             value = draft.repsMaxText,
-            onValueChange = { onChange(draft.copy(repsMaxText = it)) },
+            onValueChange = { onChange(draft.withRepsRange(maxText = it)) },
             keyboardType = KeyboardType.Number,
             isError = !draft.repsAreValid,
-            onStep = { delta -> onChange(draft.copy(repsMaxText = steppedReps(draft.repsMax, delta))) },
+            onStep = { delta ->
+                onChange(draft.withRepsRange(maxText = steppedReps(draft.repsMax, delta)))
+            },
         )
         // N409: the place inside the range the next session stands at. Only where the set states reps —
         // a set that names none has no place to stand in, and its range's ends are not a target.
@@ -543,13 +584,18 @@ private fun RepsTargetField(
         increaseTag = TestTags.TEMPLATE_SET_INCREASE_REPS_TARGET,
         decreaseTag = TestTags.TEMPLATE_SET_DECREASE_REPS_TARGET,
         value = draft.repsTargetText,
-        onValueChange = { onChange(draft.copy(repsTargetText = it)) },
+        onValueChange = { onChange(draft.copy(repsTargetText = it, repsTargetTouched = true)) },
         keyboardType = KeyboardType.Number,
         isError = !draft.repsTargetIsValid,
         supportingText = stringResource(R.string.template_set_reps_target_hint),
         onStep = { delta ->
             val current = draft.repsTarget ?: draft.repsMin ?: draft.repsMax
-            onChange(draft.copy(repsTargetText = steppedReps(current, delta)))
+            onChange(
+                draft.copy(
+                    repsTargetText = steppedReps(current, delta),
+                    repsTargetTouched = true,
+                ),
+            )
         },
     )
 }
