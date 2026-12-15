@@ -498,6 +498,13 @@ class WorkoutsHomeViewModel @Inject constructor(
             }
         }
 
+    /** A followed block's cards, schedules and whether one of its sessions was trained today (N408). */
+    private data class SequencePart(
+        val plans: List<TodayPlan>,
+        val schedules: Map<String, SequenceSchedule>,
+        val doneToday: Boolean,
+    )
+
     /** The program-shaped sources the plan surface reads, kept together so the combine below stays flat. */
     private data class ProgramsPart(
         val programs: List<WorkoutProgram>,
@@ -506,6 +513,8 @@ class WorkoutsHomeViewModel @Inject constructor(
         val isExemptWeek: Boolean,
         val sequencePlans: List<TodayPlan>,
         val schedules: Map<String, SequenceSchedule>,
+        /** True when a followed block trained a session today (ROADMAP N408). */
+        val sequenceDoneToday: Boolean = false,
         /** The week's oldest miss, or null when nothing was missed (ROADMAP N399). */
         val catchUp: CatchUpPlan? = null,
         /** Today's weekly occurrences a finished session already settled (ROADMAP N408). */
@@ -572,7 +581,11 @@ class WorkoutsHomeViewModel @Inject constructor(
                 deloadWeeks,
                 exemptWeek,
                 combine(activePrograms, sequenceSchedules, screenDay) { programs, schedules, screen ->
-                    sequenceTodayPlans(programs, schedules, screen.date) to schedules
+                    SequencePart(
+                        plans = sequenceTodayPlans(programs, schedules, screen.date),
+                        schedules = schedules,
+                        doneToday = sequenceTrainedOn(programs, schedules, screen.date),
+                    )
                 },
             ) { programs, slots, deloads, exempt, sequences ->
                 ProgramsPart(
@@ -580,8 +593,9 @@ class WorkoutsHomeViewModel @Inject constructor(
                     slots = slots,
                     deloadWeeks = deloads,
                     isExemptWeek = exempt,
-                    sequencePlans = sequences.first,
-                    schedules = sequences.second,
+                    sequencePlans = sequences.plans,
+                    schedules = sequences.schedules,
+                    sequenceDoneToday = sequences.doneToday,
                 )
             },
             catchUp,
@@ -608,6 +622,7 @@ class WorkoutsHomeViewModel @Inject constructor(
                 zone = screen.zone,
             ) + programs.sequencePlans,
             doneSlotIds = programs.doneSlots,
+            sequenceTrained = programs.sequenceDoneToday,
         )
         WorkoutsHomeUiState(
             isLoading = false,
@@ -738,6 +753,21 @@ internal fun finishedBlockNames(
 ): List<String> = programs.filter { schedules[it.id]?.isComplete == true }.map { it.name }
 
 /**
+ * True when a followed block trained a session on [date] (ROADMAP N408).
+ *
+ * A block's card advances as soon as its session is matched, so it is gone by the next read; its
+ * schedule's [SequenceSchedule.lastSession] still says the day was trained. A skipped session moves the
+ * schedule but is not training, and is not counted.
+ */
+internal fun sequenceTrainedOn(
+    programs: List<WorkoutProgram>,
+    schedules: Map<String, SequenceSchedule>,
+    date: LocalDate,
+): Boolean = programs.any { program ->
+    program.kind == ProgramKind.SEQUENCE && schedules[program.id]?.lastSession == date
+}
+
+/**
  * A sequence's cards for today: its next session when it is due or overdue (ROADMAP N176).
  *
  * One card per followed block, and nothing before the start date or on a day the next session is not
@@ -849,17 +879,26 @@ internal data class TodayPlanView(
  *
  * [planned] is the day's schedule as [todaysPlanFor] and [sequenceTodayPlans] state it, and [doneSlotIds]
  * the weekly occurrences adherence already counts as done — the same reading the calendar scores, so home
- * and the record cannot disagree about whether today was trained. A **built deload day** and a **block's
- * session** are not weekly occurrences and are left alone; a day with nothing scheduled is not "done".
+ * and the record cannot disagree about whether today was trained. A **built deload day** is not a weekly
+ * occurrence and is left alone; a **block's session** advances itself, and [sequenceTrained] says when one
+ * was trained today so the empty day still closes. A day with nothing scheduled and no block trained is
+ * not "done".
  *
  * Pure, so the rule is tested without a database or a screen.
  */
-internal fun todayPlanView(planned: List<TodayPlan>, doneSlotIds: Set<String>): TodayPlanView {
+internal fun todayPlanView(
+    planned: List<TodayPlan>,
+    doneSlotIds: Set<String>,
+    sequenceTrained: Boolean = false,
+): TodayPlanView {
     val remaining = planned.filterNot { plan ->
         val slot = plan.slotId
         !plan.isSequence && !plan.isDeload && slot != null && slot in doneSlotIds
     }
-    return TodayPlanView(plans = remaining, isDone = planned.isNotEmpty() && remaining.isEmpty())
+    return TodayPlanView(
+        plans = remaining,
+        isDone = remaining.isEmpty() && (planned.isNotEmpty() || sequenceTrained),
+    )
 }
 
 /**

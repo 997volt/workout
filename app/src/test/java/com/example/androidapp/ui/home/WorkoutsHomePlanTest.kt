@@ -151,6 +151,28 @@ class WorkoutsHomePlanTest {
     }
 
     @Test
+    fun aTrainedBlockDay_closesTheEmptyDay() {
+        // N408: a block's card advances as soon as its session is matched, so the trained day was left
+        // looking like a rest day; the block's own last-session answer closes it.
+        val view = todayPlanView(emptyList(), doneSlotIds = emptySet(), sequenceTrained = true)
+
+        assertThat(view.plans).isEmpty()
+        assertThat(view.isDone).isTrue()
+    }
+
+    @Test
+    fun aTrainedBlock_doesNotCloseADayWithWeeklyWorkLeft() {
+        val today = listOf(
+            TodayPlan(id = "s1", templateId = "t1", name = "Push", exerciseCount = 3, slotId = "s1"),
+        )
+
+        val view = todayPlanView(today, doneSlotIds = emptySet(), sequenceTrained = true)
+
+        assertThat(view.plans.map { it.id }).containsExactly("s1")
+        assertThat(view.isDone).isFalse()
+    }
+
+    @Test
     fun aDoneDay_isNotARestDay() {
         // N408, N126: the empty day after training is not the rest-day line.
         val done = WorkoutsHomeUiState(

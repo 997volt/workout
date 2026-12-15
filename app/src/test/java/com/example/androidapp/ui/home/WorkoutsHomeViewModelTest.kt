@@ -12,6 +12,7 @@ import com.example.androidapp.domain.model.OccurrenceState
 import com.example.androidapp.domain.model.PendingOccurrence
 import com.example.androidapp.domain.model.ProgramKind
 import com.example.androidapp.domain.model.ProgramSlot
+import com.example.androidapp.domain.model.SequenceSchedule
 import com.example.androidapp.domain.model.Streak
 import com.example.androidapp.domain.model.WorkoutProgram
 import com.example.androidapp.domain.model.WorkoutSession
@@ -288,6 +289,32 @@ class WorkoutsHomeViewModelTest {
             ),
         )
         val viewModel = viewModel(adherence = adherence)
+        backgroundScope.launch { viewModel.uiState.collect {} }
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.todaysPlan).isEmpty()
+        assertThat(viewModel.uiState.value.todayDone).isTrue()
+        assertThat(viewModel.uiState.value.planIsRestDay).isFalse()
+    }
+
+    @Test
+    fun aBlockSessionTrainedToday_closesTheDay() = runTest(dispatcher) {
+        // N408: a block's card advances when its session is matched, so the day it was due would fall back
+        // to the rest line; the block's last session is what still says the training happened.
+        val wednesday = LocalDate.of(2026, 10, 7)
+        programs.activePrograms.value = listOf(
+            WorkoutProgram(id = "block", name = "Base", kind = ProgramKind.SEQUENCE, isActive = true),
+        )
+        programs.sequenceSchedule.value = SequenceSchedule(
+            next = null,
+            due = null,
+            isDue = false,
+            length = 1,
+            settled = 1,
+            isComplete = true,
+            lastSession = wednesday,
+        )
+        val viewModel = viewModel()
         backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
 

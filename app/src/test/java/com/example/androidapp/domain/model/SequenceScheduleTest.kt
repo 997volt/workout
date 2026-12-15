@@ -170,6 +170,8 @@ class SequenceScheduleTest {
         // N333: the block's last settled day is what the export ends on — the skip here, because a
         // skipped session still moved the block.
         assertThat(schedule.lastSettled).isEqualTo(start.plusDays(7))
+        // N408: home closes a block day only on a finished session, so a skip is not the last training.
+        assertThat(schedule.lastSession).isEqualTo(start.plusDays(4))
     }
 
     @Test

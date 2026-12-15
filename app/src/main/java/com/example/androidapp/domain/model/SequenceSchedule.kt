@@ -32,6 +32,13 @@ data class SequenceSchedule(
      * reached, which no screen was reading.
      */
     val lastSettled: LocalDate? = null,
+    /**
+     * The day the last finished session the block matched ran, or null when none has (ROADMAP N408).
+     *
+     * Unlike [lastSettled] this ignores skips: home reads it to know a block day was trained rather than
+     * written off, so a skipped session must not say the training is done.
+     */
+    val lastSession: LocalDate? = null,
 ) {
     /** The one-based place the block is at, for "Day 4 of 9" — the next session's own number. */
     val position: Int get() = (settled + 1).coerceAtMost(length)
@@ -80,11 +87,17 @@ fun sequenceSchedule(
         settled = walk.settled,
         isComplete = next == null,
         lastSettled = walk.last,
+        lastSession = walk.lastSession,
     )
 }
 
 /** How far the block got, before a due date is put on it. */
-private data class Walk(val next: ProgramSlot?, val last: LocalDate?, val settled: Int)
+private data class Walk(
+    val next: ProgramSlot?,
+    val last: LocalDate?,
+    val lastSession: LocalDate?,
+    val settled: Int,
+)
 
 /** The first session with neither a finished session nor a skip, and the day the last one settled. */
 private fun walk(
@@ -95,13 +108,20 @@ private fun walk(
     val skipped = skips.groupBy { it.slotId }
     val remaining = sessions.sortedBy { it.date }.toMutableList()
     var last: LocalDate? = null
+    var lastSession: LocalDate? = null
     var settled = 0
     var next: ProgramSlot? = null
     for (slot in ordered) {
         if (next != null) break
         val session = remaining.firstOrNull { it.templateId == slot.templateId }
         val event = when {
-            session != null -> session.date.also { remaining.remove(session) }
+            session != null -> {
+                remaining.remove(session)
+                val prior = lastSession
+                lastSession = if (prior == null) session.date else maxOf(prior, session.date)
+                session.date
+            }
+
             else -> skipped[slot.id]?.maxOfOrNull { it.weekStart }
         }
         if (event == null) {
@@ -111,7 +131,7 @@ private fun walk(
             last = if (last == null) event else maxOf(last, event)
         }
     }
-    return Walk(next, last, settled)
+    return Walk(next, last, lastSession, settled)
 }
 
 private const val DAYS_IN_WEEK = 7
