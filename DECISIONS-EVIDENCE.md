@@ -3515,3 +3515,29 @@ a block card and a deload day are not weekly occurrences, an empty day is not do
 rest day), `WorkoutsHomeViewModelTest` (the view model reads today's done occurrences and drops the card, and
 an undone occurrence stays), and `WorkoutsHomeScreenTest` (the done line, the next session, and no rest or
 no-plan line).
+
+## N409
+
+**What was read.** `targetRepsCurrent` is the plan's place in the rep range (N74): `TemplateSetDialog` showed
+*Reps from* and *Reps to* and its `TemplateSetEdit` passed the stored target through
+`currentRepsWithinRange`, which clamped it to the range — so nowhere in the app could a lifter change the
+count the next session prescribes (`plannedTargetFor` reads `targetRepsCurrent ?: min ?: max`). Auto
+progression writes that column (`ProgressionOffer.accepted`: a rep step moves it, a load step restarts it on
+the floor), so after a batch the note named a number the editor one tap away could not move.
+
+**Why the field and not the range.** The range's ends are the plan's band: the ceiling is where the rep step
+stops and the weight begins, and the floor is where a load step restarts the climb. Moving *Reps to* down to
+change the target also lowers the ceiling, and moving *Reps from* moves the restart — the workaround changed
+the plan to change one number.
+
+**What the field does.** Shows where the climb stands (the effective target, so a set never moved shows the
+range's floor); edits it as a stepper (N111); blank is *not stated*, and a number equal to the fallback
+stores nothing, so a plan saved untouched keeps no target it never had (N74); a number outside the range is
+refused rather than clamped, because a clamped save would say the lifter set a number the plan does not hold.
+The plan's own row keeps stating the range; the session's plan sheet already states the effective target
+(N402), and the auto note's *Edit* opens this dialog (N405).
+
+**Covered by** `TemplateSetDialogTest` (the field opens on the climb; the stepper's change is what the save
+carries while the range's ends stay; a target outside the range refuses the save; a set with no reps has no
+field; an unmoved range saves with no stored target) and `TemplateSetDraftSaverTest` (the field survives a
+rotation).

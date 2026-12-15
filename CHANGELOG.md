@@ -36,6 +36,14 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   all done says *Today’s training is done*, with the next session when a program knows it, instead of *Rest
   day* or *No workout planned today*.
 
+- **The plan's rep target is the lifter's to edit** (N409). Auto progression moves the rep count the next
+  session prescribes — where the climb stands inside the plan's range — and the set dialog showed only *Reps
+  from* and *Reps to*, passing the target through untouched. A lifter who wanted the next session at another
+  count had to move the range instead, which also moves the ceiling the rep step stops at and the floor a load
+  step restarts on. The dialog now has a *Reps target* field: the number the next session prescribes,
+  prefilled with the climb and refused outside the range rather than silently clamped, so the auto note's
+  *Edit* can change it.
+
 ## [2.41] — 2026-12-13 (versionCode 63)
 
 ### Added

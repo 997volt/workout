@@ -1,8 +1,8 @@
 # Workout — Roadmap
 
-> **What is planned, not what happened.** *Next* is the ordered batch while one is open — N409 is the current
-> batch, letting the plan's set dialog edit the rep count the next session prescribes — *Parked* is decided
-> against until a named trigger fires, and the non-goals are lines this app does not cross.
+> **What is planned, not what happened.** *Next* is the ordered batch while one is open — there is none at the
+> moment, because N409 has shipped — *Parked* is decided against until a named trigger fires, and the
+> non-goals are lines this app does not cross.
 > Shipped work is [CHANGELOG.md](CHANGELOG.md), how a release is cut is [RELEASING.md](RELEASING.md), and the
 > settled rules are [DECISIONS.md](DECISIONS.md) with their argument in
 > [DECISIONS-EVIDENCE.md](DECISIONS-EVIDENCE.md).
@@ -15,29 +15,6 @@ backlog, `R#.#` releases) are stable and go in commit messages. They were assign
 work was planned, so they do not always run in order — and an id this file does not list has
 shipped, with its entry in [CHANGELOG.md](CHANGELOG.md) for the current line or
 [CHANGELOG-1.x.md](CHANGELOG-1.x.md) for the 1.x releases.
-
-## Next — The plan's rep target is the lifter's to edit
-
-One change, reported after auto progression: the note's *Edit* opens the plan's set dialog, and the prescribed
-rep count for the next session cannot be changed there — the dialog edits the range's two ends, and the target
-inside them is the app's alone. The batch leaves this file when it ships.
-
-- **N409 — The planned-set dialog edits the rep target, not only the range.** Auto progression moves
-  `targetRepsCurrent` — where in the range the climb stands, which is the number the next session's fields open
-  on (`targetRepsCurrent ?: min ?: max`, N74) — and nothing else could: the set dialog showed *Reps from* and
-  *Reps to* only, and its save passed the stored target through clamped to the range, so a lifter who wanted
-  the next session at another count had to move the range instead, which also moves the floor a load step
-  restarts on and the ceiling the rep step stops at. **Fix**: the dialog gains a **Reps target** field (N111's
-  stepper shape) that edits the target itself — shown where the set states reps, prefilled with the number the
-  next session will use, blank for *not stated* (the range's floor), refused outside the range rather than
-  silently clamped, and therefore present on the dialog the auto note's *Edit* opens (N405). The plan's own
-  row still states the range; the session's plan sheet already states the effective target (N402). **Tests**:
-  the field shows the climb rather than the floor; editing it is what the save carries; a target outside the
-  range is refused; a set that states no reps has no field; the ± pair moves it. **Rejected**: making the
-  range's ends the target (the reported workaround: moving *Reps to* moves the ceiling too, and the floor a
-  load step restarts on with it); writing the target from the auto note itself (the plan editor is the one
-  editor, N396's rule); and clamping an out-of-range target on save, which would tell a lifter they set a
-  number the plan does not hold.
 
 ## Parked — deliberately not planned
 

@@ -1286,6 +1286,19 @@ the rule; that one argues it.
   the question home answers is what am I doing today and the report asked for it not to be offered as a to-do.
   ([evidence](DECISIONS-EVIDENCE.md#n408))
 
+- **The plan's rep target is the lifter's to edit** (N409). Auto progression moves `targetRepsCurrent` — where
+  the climb stands in the range, which is the number the next session's fields open on (N74) — and the
+  planned-set dialog was the one place it could not be changed: the dialog edited the range's ends and passed
+  the stored target through, clamped to the range. Moving an end instead also moves the ceiling the rep step
+  stops at and the floor a load step restarts on, so the workaround changed the plan to change one number.
+  The dialog now carries a **Reps target** field, shown where the set states reps and prefilled with the
+  number the next session will use; blank is *not stated* (the range's floor), a target equal to the fallback
+  stores nothing, and one outside the range is refused rather than silently clamped. Rejected: making the
+  range's ends the target (the reported workaround: it moves the band's other facts with it); writing the
+  target from the auto note's row (the plan editor is the one editor, N396); and clamping an out-of-range
+  target on save, which would tell a lifter they set a number the plan does not hold.
+  ([evidence](DECISIONS-EVIDENCE.md#n409))
+
 - **A set's number, and the plan's remainder, count only the sets that stand on their own** (N112). The
   three lists that number sets — the plan's own, the workout's logged rows and the history detail's —
   read one rule, because they are three readings of one sequence: a **warm-up takes no number**, so an
