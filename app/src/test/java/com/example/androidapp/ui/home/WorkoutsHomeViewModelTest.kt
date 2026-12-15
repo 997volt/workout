@@ -10,9 +10,9 @@ import com.example.androidapp.domain.model.DayOccurrence
 import com.example.androidapp.domain.model.MonthlyRatio
 import com.example.androidapp.domain.model.OccurrenceState
 import com.example.androidapp.domain.model.PendingOccurrence
+import com.example.androidapp.domain.model.ProgramKind
 import com.example.androidapp.domain.model.ProgramSlot
 import com.example.androidapp.domain.model.Streak
-import com.example.androidapp.domain.model.ProgramKind
 import com.example.androidapp.domain.model.WorkoutProgram
 import com.example.androidapp.domain.model.WorkoutSession
 import com.example.androidapp.domain.repository.AdherenceRepository
@@ -23,9 +23,9 @@ import com.example.androidapp.ui.testing.FakeTemplateRepository
 import com.example.androidapp.ui.testing.FakeWorkoutRepository
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
