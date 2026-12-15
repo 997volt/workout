@@ -2030,6 +2030,26 @@ class ActiveWorkoutScreenTest {
     }
 
     @Test
+    fun aTimedMovementsNextPlace_statesTheHoldNotARepCount() {
+        // N407, N220: a held movement has no reps to inherit from the set above; the value that carries
+        // is the duration the fields open on.
+        val row = plannedRow(logged = 1, planned = 3).copy(
+            isTimed = true,
+            suggestion = SetSuggestion(reps = 0, weightGrams = 80_000, durationSeconds = 45),
+            nextPlace = PlanSheetRow(
+                place = 2,
+                position = 2,
+                role = SetType.DROP,
+                target = PlannedTarget(reps = null, weightGrams = 60_000, role = SetType.DROP),
+            ),
+        )
+
+        setScreen(state(isFinished = false, isTimed = true).copy(exercises = listOf(row)))
+
+        composeTestRule.onNodeWithText("Next · Drop · 0:45 · 60 kg").assertExists()
+    }
+
+    @Test
     fun theLastPlannedSet_statesNothingAfterIt() {
         // No next place, no line: the header does not describe a set the plan does not name.
         val row = plannedRow(logged = 2, planned = 3).copy(

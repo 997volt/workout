@@ -1,6 +1,7 @@
 package com.example.androidapp.ui.workout
 
 import com.example.androidapp.domain.Load
+import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.SessionExercise
 import com.example.androidapp.domain.model.SetType
 import com.example.androidapp.domain.model.TemplateExercise
@@ -75,5 +76,24 @@ class ActiveWorkoutProgressionTest {
         assertThat(suggestion.run?.loads)
             .containsExactly(Load(80_000L, 0L), Load(60_000L, 0L)).inOrder()
         assertThat(suggestion.run?.anchor).isEqualTo(Load(100_000L, 0L))
+    }
+
+    @Test
+    fun theSnapshot_wiresTheNextPlaceFromThePlan() {
+        // N407: the header's Next line reads the row the snapshot built; the screen tests inject that row
+        // directly, so this pins the translation that fills it from the plan.
+        val state = Snapshot(
+            session = null,
+            exercises = listOf(exercise()),
+            sets = emptyList(),
+            previous = emptyMap(),
+            planned = listOf(plan().plannedEntry!!),
+            unit = WeightUnit.KILOGRAMS,
+        ).toUiState(error = null, undo = null, pendingFinishedExerciseId = null)
+
+        val next = state.exercises.single().nextPlace
+        assertThat(next?.place).isEqualTo(2)
+        assertThat(next?.role).isEqualTo(SetType.NORMAL)
+        assertThat(next?.target?.weightGrams).isEqualTo(100_000L)
     }
 }

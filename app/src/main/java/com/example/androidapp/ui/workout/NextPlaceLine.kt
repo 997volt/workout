@@ -18,7 +18,8 @@ import com.example.androidapp.domain.WeightUnit
  * The report: a plan whose fourth set was a drop said *Set 3 of 4* while the lifter was on the anchor, and
  * the drop was invisible until the drop itself was next. The next place's numbers are the plan's own — a
  * rung's load comes off the plan's target for its anchor until the bar is lifted (N79, N407), and its reps
- * are the set above's, because the plan names none for a rung.
+ * are the set above's, because the plan names none for a rung. A held movement inherits the set above's
+ * duration instead, since its fields state seconds rather than a rep count (N220).
  *
  * Absent when the plan names no place after this one: there is no next set to describe. Its own file
  * because the exercise block is at the function ceiling this project enforces, and the line is a
@@ -27,7 +28,13 @@ import com.example.androidapp.domain.WeightUnit
 @Composable
 internal fun NextPlaceLine(row: SessionExerciseRow, unit: WeightUnit, modifier: Modifier = Modifier) {
     val next = row.nextPlace ?: return
-    val numbers = nextPlaceNumbers(next, anchorReps = row.suggestion.reps, unit = unit)
+    val numbers = nextPlaceNumbers(
+        place = next,
+        anchorReps = row.suggestion.reps,
+        anchorDurationSeconds = row.suggestion.durationSeconds,
+        timed = row.isTimed,
+        unit = unit,
+    )
     Text(
         text = if (numbers == null) {
             stringResource(R.string.set_next_role, next.role.label)
@@ -44,18 +51,27 @@ internal fun NextPlaceLine(row: SessionExerciseRow, unit: WeightUnit, modifier: 
  * The next place's numbers — the plan's target, with the set above's reps standing in for a rung (N79).
  *
  * A rung's plan row carries no reps: its count is its own place's last performance, else what was just
- * done (N79) — which, while its anchor is pending, is the reps on screen. Null when the plan names neither
- * a rep count nor a load, so the line states the role alone rather than a number nobody wrote down.
+ * done (N79) — which, while its anchor is pending, is the reps on screen. A held movement has no rep count
+ * to inherit, so the set above's duration stands in instead. Null when the plan names neither a count nor
+ * a load, so the line states the role alone rather than a number nobody wrote down.
  */
 @Composable
-private fun nextPlaceNumbers(place: PlanSheetRow, anchorReps: Int, unit: WeightUnit): String? {
+private fun nextPlaceNumbers(
+    place: PlanSheetRow,
+    anchorReps: Int,
+    anchorDurationSeconds: Int?,
+    timed: Boolean,
+    unit: WeightUnit,
+): String? {
     val target = place.target
     val unitLabel = stringResource(
         if (unit == WeightUnit.KILOGRAMS) R.string.suggestion_unit_kg else R.string.suggestion_unit_lb,
     )
     val weight = loadWithUnit(target.weightGrams, target.assistanceGrams, unit, unitLabel)
-    val duration = target.durationSeconds?.let { DurationFormat.ofSeconds(it.toLong()) }
-    val reps = target.reps ?: anchorReps.takeIf { place.role.isRung }
+    val inheritedDuration = anchorDurationSeconds.takeIf { timed && place.role.isRung }
+    val duration = (target.durationSeconds ?: inheritedDuration)
+        ?.let { DurationFormat.ofSeconds(it.toLong()) }
+    val reps = target.reps ?: anchorReps.takeIf { !timed && place.role.isRung }
     return when {
         duration != null && weight.isEmpty() -> duration
         duration != null -> stringResource(R.string.suggestion_hold_at, duration, weight)
