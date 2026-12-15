@@ -980,26 +980,35 @@ private fun validateLoad(edit: TemplateSetEdit) {
 
 /** Reps are a range that can be absent at either end, and RPE sits on the scale. */
 private fun validateEffort(edit: TemplateSetEdit) {
-    val problem = when {
-        edit.targetRepsMin != null && edit.targetRepsMin !in 1..MAX_REPS ->
-            "Target reps must be between 1 and $MAX_REPS."
-        edit.targetRepsMax != null && edit.targetRepsMax !in 1..MAX_REPS ->
-            "Target reps must be between 1 and $MAX_REPS."
-        edit.targetRepsCurrent != null && edit.targetRepsCurrent !in 1..MAX_REPS ->
-            "The reps the session asks for must be between 1 and $MAX_REPS."
-        edit.targetRepsMin != null && edit.targetRepsMax != null &&
-            edit.targetRepsMin > edit.targetRepsMax ->
-            "The low end of a rep range cannot exceed the high end."
-        edit.targetRepsCurrent != null && edit.targetRepsMin != null &&
-            edit.targetRepsCurrent < edit.targetRepsMin ->
-            "The reps the session asks for cannot be below the plan's range."
-        edit.targetRepsCurrent != null && edit.targetRepsMax != null &&
-            edit.targetRepsCurrent > edit.targetRepsMax ->
-            "The reps the session asks for cannot be above the plan's range."
-
-        else -> null
-    }
+    val problem = repRangeProblem(edit) ?: repTargetProblem(edit)
     if (problem != null) throw InvalidInputException(problem)
+}
+
+/** The range's own bounds and the scale's ceiling (N14, N409). */
+private fun repRangeProblem(edit: TemplateSetEdit): String? = when {
+    edit.targetRepsMin != null && edit.targetRepsMin !in 1..MAX_REPS ->
+        "Target reps must be between 1 and $MAX_REPS."
+    edit.targetRepsMax != null && edit.targetRepsMax !in 1..MAX_REPS ->
+        "Target reps must be between 1 and $MAX_REPS."
+    edit.targetRepsCurrent != null && edit.targetRepsCurrent !in 1..MAX_REPS ->
+        "The reps the session asks for must be between 1 and $MAX_REPS."
+    edit.targetRepsMin != null && edit.targetRepsMax != null &&
+        edit.targetRepsMin > edit.targetRepsMax ->
+        "The low end of a rep range cannot exceed the high end."
+
+    else -> null
+}
+
+/** The place the climb stands must be inside the plan's range (N409). */
+private fun repTargetProblem(edit: TemplateSetEdit): String? = when {
+    edit.targetRepsCurrent != null && edit.targetRepsMin != null &&
+        edit.targetRepsCurrent < edit.targetRepsMin ->
+        "The reps the session asks for cannot be below the plan's range."
+    edit.targetRepsCurrent != null && edit.targetRepsMax != null &&
+        edit.targetRepsCurrent > edit.targetRepsMax ->
+        "The reps the session asks for cannot be above the plan's range."
+
+    else -> null
 }
 
 /**
