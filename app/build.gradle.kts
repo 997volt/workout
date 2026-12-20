@@ -62,6 +62,7 @@ ksp {
 android {
     namespace = "com.example.androidapp"
     compileSdk = 37
+    compileSdkMinor = 2
     // Pinned so the SDK package the workflow installs and the one AGP uses are the same (N280).
     buildToolsVersion = "36.0.0"
 
@@ -193,6 +194,17 @@ android {
 val detektFormattingRules: Configuration by configurations.creating {
     isCanBeConsumed = false
     isCanBeResolved = true
+}
+
+// Hilt 2.61's compiler bundles kotlin-metadata-jvm 2.3.21, whose reader stops at Kotlin metadata
+// 2.4.0 and throws on a 2.5.0 class. Align the reader with the compiler across the processor
+// classpaths rather than pinning the whole Kotlin toolchain back.
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+            useVersion(libs.versions.kotlin.get())
+        }
+    }
 }
 
 dependencies {

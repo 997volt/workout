@@ -183,8 +183,10 @@ class MeasurementSorenessTest {
         openDailyForm()
         pick(MuscleGroup.QUADS)
 
+        // A semantics click, like the add and step helpers: the form is taller than the dialog, and a
+        // coordinate tap can land outside the visible window rather than on this button (N71).
         composeTestRule.onNodeWithTag(TestTags.Measurements.SORE.remove(MuscleGroup.QUADS.name))
-            .performClick()
+            .performSemanticsAction(SemanticsActions.OnClick)
 
         composeTestRule.onNodeWithTag(TestTags.Measurements.SORE.row(MuscleGroup.QUADS.name))
             .assertDoesNotExist()

@@ -1,7 +1,7 @@
 // Top-level build file. Plugins are declared here and applied in the modules.
 // AGP 9 has built-in Kotlin support, so no separate kotlin-android plugin is needed.
-import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootExtension
-import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsRootPlugin
+import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsEnvSpec
+import org.jetbrains.kotlin.gradle.targets.js.nodejs.NodeJsPlugin
 
 plugins {
     alias(libs.plugins.android.application) apply false
@@ -14,15 +14,19 @@ plugins {
 }
 
 /**
- * The shared module's JS target applies the node plugin at the root (ROADMAP N170).
+ * The shared module's JS target applies the node plugin (ROADMAP N170).
  *
  * Its default is to download a Node distribution, which it does by adding a **project** repository —
  * and these settings refuse project repositories on purpose. The machine already has node and npm, so
  * the download is turned off instead of the guard being loosened; `kotlin.js.yarn=false` in
- * `gradle.properties` picks npm for the same reason.
+ * `gradle.properties` picks npm for the same reason. Kotlin 2.5 configures this per project through
+ * `NodeJsEnvSpec`, not the root `NodeJsRootExtension`.
  */
-plugins.withType<NodeJsRootPlugin> {
-    @Suppress("DEPRECATION_ERROR")
-    the<NodeJsRootExtension>().download = false
+allprojects {
+    plugins.withType<NodeJsPlugin> {
+        extensions.configure<NodeJsEnvSpec> {
+            download.set(false)
+        }
+    }
 }
 

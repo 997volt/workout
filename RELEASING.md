@@ -83,7 +83,7 @@ and decide deliberately: the failure signatures are in
 
 | Run | Android API |
 |---|---|
-| `build` job | `compileSdk`/`targetSdk` 37; JVM unit tests under Robolectric's SDK 35 |
+| `build` job | `compileSdk` 37.2 / `targetSdk` 37; JVM unit tests under Robolectric's SDK 35 |
 | nightly `instrumented` | 34 (`aosp_atd`) |
 | dispatch `instrumented` | **36** (`default`, the highest published `default` image) |
 | minimum | `minSdk` 26; compiled and linted, but no CI runtime |
