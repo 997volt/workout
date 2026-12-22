@@ -8,7 +8,7 @@
 # *source* changed, so no test, lint or detekt run could have seen it; bump only
 # after a release build launches on a device. Dependabot is told to skip it in
 # .github/dependabot.yml so the weekly PR cannot put it back.
-agp = "9.4.1"
+agp = "9.5.3"
 kotlin = "2.5.0"
 coreKtx = "1.19.1"
 lifecycleRuntimeKtx = "2.11.0"
