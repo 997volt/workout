@@ -218,6 +218,10 @@ enum class MetricUnit(
     },
     ;
 
+    /** A unit that measures a mass, and therefore follows the Settings weight unit (B500). */
+    internal val isMass: Boolean
+        get() = this == KILOGRAMS || this == POUNDS
+
     /** The number without its unit: the unit belongs to the label's language, as everywhere else. */
     abstract fun format(value: Double): String
 
@@ -362,7 +366,7 @@ fun MetricEntry.label(): String {
 @Composable
 internal fun MetricEntry.valueText(value: Double): String {
     val formatted = unit.format(value)
-    return if (unit == MetricUnit.KILOGRAMS || unit == MetricUnit.POUNDS) {
+    return if (unit.isMass) {
         stringResource(R.string.weight_value, formatted, stringResource(unit.labelRes))
     } else {
         formatted

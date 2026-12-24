@@ -3560,10 +3560,11 @@ same day's measurement read `Daily · 75`, the 70 kg goal read `70` and its dial
 average read `75` with `−0.487 kg per week`, and the Volume overview read `160` beside a series average of
 `352.7`. A goal typed in pounds also lost its fractional gram through `toLong()`.
 
-**What changed.** Every `MetricUnit.KILOGRAMS` entry now converts through `withUnit` and renders through one
-`valueText`; measurements, goals, the target rate and the overview read `LocalWeightUnit`, and each weight is
-shown with its unit. A pound goal rounds to grams rather than truncating, so 160 lb is 72 575 g. Percentages
-stay percentages and storage stays grams.
+**What changed.** Every `MetricUnit.KILOGRAMS` entry now converts through `withUnit`; readings, averages, the
+scrub readout, measurements, goals, the target rate and the overview read `LocalWeightUnit`, and every displayed
+weight names its unit, including the chart's axis ticks (one `isMass` predicate decides which units carry the
+weight label). A pound goal rounds to grams rather than truncating, so 160 lb is 72 575 g. Percentages stay
+percentages and storage stays grams.
 
 **Why the setting's rule applies to the body too.** N295 kept body metrics metric-owned because they are not
 the lift's load. The audit made the cost plain: the setting promises it is used wherever a weight is shown, and

@@ -11,8 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.androidapp.R
 import com.example.androidapp.ui.components.TestTags
 
 /**
@@ -105,7 +107,13 @@ private val CHART_AXIS_WIDTH = 52.dp
  * three numbers stacked in a line at the top where they named no height at all.
  */
 @Composable
-internal fun ChartAxis(height: Dp, axis: AxisBounds, format: (Double) -> String) {
+internal fun ChartAxis(
+    height: Dp,
+    axis: AxisBounds,
+    format: (Double) -> String,
+    /** Named beside a mass tick, where the unit would otherwise be inferred from context (B500). */
+    unitLabel: String? = null,
+) {
     Column(
         modifier = Modifier
             .height(height)
@@ -116,19 +124,24 @@ internal fun ChartAxis(height: Dp, axis: AxisBounds, format: (Double) -> String)
         horizontalAlignment = Alignment.End,
     ) {
         Text(
-            text = format(axis.max),
+            text = axisText(format(axis.max), unitLabel),
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.testTag(TestTags.Statistics.CHART_MAX),
         )
         Text(
-            text = format((axis.max + axis.min) / 2),
+            text = axisText(format((axis.max + axis.min) / 2), unitLabel),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
-            text = format(axis.min),
+            text = axisText(format(axis.min), unitLabel),
             style = MaterialTheme.typography.labelSmall,
             modifier = Modifier.testTag(TestTags.Statistics.CHART_MIN),
         )
     }
 }
+
+/** A tick's number, carrying the weight unit where the axis measures a mass (B500). */
+@Composable
+private fun axisText(formatted: String, unitLabel: String?): String =
+    if (unitLabel == null) formatted else stringResource(R.string.weight_value, formatted, unitLabel)

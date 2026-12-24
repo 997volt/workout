@@ -76,8 +76,17 @@ internal fun ChartFigure(
         read(recordedNeighbour(overlay.projected, scrub?.index, by))
     }
 
+    // A mass axis names the unit beside each tick (B500): the average and readings name it, and without the
+    // same words here the scale is a second bare number in the chosen unit.
+    val axisUnitLabel = if (metric.unit.isMass) stringResource(metric.unit.labelRes) else null
+
     Row(modifier = Modifier.fillMaxWidth()) {
-        ChartAxis(height = height, axis = overlay.axis, format = { metric.unit.format(it) })
+        ChartAxis(
+            height = height,
+            axis = overlay.axis,
+            format = { metric.unit.format(it) },
+            unitLabel = axisUnitLabel,
+        )
         TrendChartFrame(
             points = overlay.projected,
             goals = overlay.goals,

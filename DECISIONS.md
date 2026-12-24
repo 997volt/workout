@@ -1772,9 +1772,10 @@ the rule; that one argues it.
 - **Every mass follows the chosen unit** (B500, amending N295). Settings promises the unit wherever a weight
   is shown or typed; N295 kept body metrics metric-owned, but then a 75 kg weigh-in still read 75 in pound
   mode while a lift read 44.1 lb. Measurements, goals, every mass metric, its target rate and the volume
-  overview now read the chosen unit and carry its label, and a pound goal is saved as whole grams. Body fat and
-  muscle percentages stay percentages; storage stays grams. Rejected: converting only workout loads, which
-  would make the setting a lie for bodyweight, the data it most obviously names.
+  overview now read the chosen unit and carry its label, including the chart's axis ticks, and a pound goal is
+  saved as whole grams. Body fat and muscle percentages stay percentages; storage stays grams. Rejected:
+  converting only workout loads, which would make the setting a lie for bodyweight, the data it most obviously
+  names.
   ([evidence](DECISIONS-EVIDENCE.md#b500))
 - **The Statistics overview calls its total Sessions** (N410). The Workouts tile counted every finished
   session, activities included, while History split the same rows into Workouts and Activities. The tile now

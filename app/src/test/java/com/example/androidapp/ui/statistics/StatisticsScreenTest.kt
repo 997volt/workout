@@ -14,8 +14,10 @@ import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.filter
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -844,7 +846,7 @@ class StatisticsScreenTest {
             ),
         )
 
-        composeTestRule.onNodeWithTag(TestTags.Statistics.CHART_MIN).assertTextEquals("0")
+        composeTestRule.onNodeWithTag(TestTags.Statistics.CHART_MIN).assertTextEquals("0 kg")
     }
 
     @Test
@@ -1557,13 +1559,22 @@ class StatisticsScreenTest {
         // behaviour showed a pound lift's volume beside a kilogram body weight that was labelled nothing.
         val context = ApplicationProvider.getApplicationContext<Context>()
         setScreen(weightUnit = WeightUnit.POUNDS)
+        val average = "${Weight.format(82_500L, WeightUnit.POUNDS)} " +
+            context.getString(R.string.unit_pounds)
+        val volume = "${Weight.format(96_000_000L, WeightUnit.POUNDS)} " +
+            context.getString(R.string.unit_pounds)
 
-        composeTestRule.onNodeWithText(
-            "${Weight.format(82_500L, WeightUnit.POUNDS)} ${context.getString(R.string.unit_pounds)}",
-        ).assertExists()
-        composeTestRule.onNodeWithText(
-            "${Weight.format(96_000_000L, WeightUnit.POUNDS)} ${context.getString(R.string.unit_pounds)}",
-        ).assertExists()
+        // The axis middle can carry the same number as the average, so reach the summary row by its tag.
+        composeTestRule.onNodeWithTag(TestTags.Statistics.SUMMARY_AVERAGE)
+            .onChildren()
+            .filter(hasText(average))
+            .assertCountEquals(1)
+        composeTestRule.onNodeWithTag(TestTags.Statistics.OVERVIEW_VOLUME).assertTextEquals(volume)
+        // B500: the scale beside the figure names the same unit as the average and the readings.
+        composeTestRule.onNodeWithTag(TestTags.Statistics.CHART_MIN)
+            .assertTextContains(context.getString(R.string.unit_pounds), substring = true)
+        composeTestRule.onNodeWithTag(TestTags.Statistics.CHART_MAX)
+            .assertTextContains(context.getString(R.string.unit_pounds), substring = true)
     }
 
     @Test
