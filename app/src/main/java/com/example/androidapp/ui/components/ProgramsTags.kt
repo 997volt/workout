@@ -32,13 +32,6 @@ internal object ProgramsTags {
 
     fun phaseWeek(week: Int) = "program_phase_week_$week"
 
-    /**
-     * The active program at the foot of the list (ROADMAP N92).
-     *
-     * The card that makes the thing to open the most reachable thing on the screen, rather than the
-     * row under the app bar.
-     */
-    const val ACTIVE_CARD = "program_active_card"
     const val ADD_SLOT = "program_add_slot"
     const val NO_SLOTS = "program_no_slots"
 

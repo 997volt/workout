@@ -2,7 +2,6 @@ package com.example.androidapp.ui.programs
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -83,11 +82,9 @@ class ProgramsScreenTest {
     fun eachProgram_showsItsNameAndSlotCount() {
         setScreen()
 
-        // Addressed by row tag rather than by text: the active program's name and slot count are on its
-        // foot card too (N92), so the same strings are legitimately on screen twice.
         composeTestRule.onNodeWithTag(TestTags.Programs.row("p1")).assertIsDisplayed()
         composeTestRule.onNodeWithTag(TestTags.Programs.row("p2")).assertIsDisplayed()
-        composeTestRule.onAllNodesWithText("4 workouts").assertCountEquals(2)
+        composeTestRule.onAllNodesWithText("4 workouts").assertCountEquals(1)
         composeTestRule.onNodeWithText("6 workouts").assertIsDisplayed()
     }
 
@@ -141,49 +138,16 @@ class ProgramsScreenTest {
     fun theActiveProgram_isLabelled_ratherThanOfferingToUseItself() {
         setScreen()
 
-        // *In use* is on the row and on the foot card (N92), so this counts the label rather than
-        // demanding the screen hold it once — the assertion is that no *Use* button stands beside it.
-        composeTestRule.onAllNodesWithText("In use").assertCountEquals(2)
+        composeTestRule.onAllNodesWithText("In use").assertCountEquals(1)
         composeTestRule.onNodeWithTag(TestTags.Programs.use("p1")).assertDoesNotExist()
         // The inactive one still offers the choice.
         composeTestRule.onNodeWithTag(TestTags.Programs.use("p2")).assertIsDisplayed()
     }
 
     @Test
-    fun theActiveProgram_isDrawnAtTheFoot_asTheScreensOwnBar() {
-        // ROADMAP N92: with one program the row a lifter came to open sat under the app bar — the far end
-        // of a modern phone — while the only thing in reach was the action that makes another one. The card
-        // is the screen's bottom bar now, so position is the assertion: it is below every list row.
-        setScreen()
-
-        val card = composeTestRule.onNodeWithTag(TestTags.Programs.ACTIVE_CARD)
-        card.assertIsDisplayed()
-        val cardTop = card.getUnclippedBoundsInRoot().top
-        val lastRowBottom =
-            composeTestRule.onNodeWithTag(TestTags.Programs.row("p2")).getUnclippedBoundsInRoot().bottom
-
-        assertThat(cardTop >= lastRowBottom).isTrue()
-        // The floating button is placed **above** the bar rather than over it, which is what keeps the two
-        // from colliding without either being handed a width that has to match the other.
-        val newButtonBottom =
-            composeTestRule.onNodeWithTag(TestTags.Programs.NEW).getUnclippedBoundsInRoot().bottom
-        assertThat(cardTop >= newButtonBottom).isTrue()
-    }
-
-    @Test
-    fun theActiveCard_opensThatProgram() {
-        var opened: String? = null
-        setScreen(onOpen = { opened = it })
-
-        composeTestRule.onNodeWithTag(TestTags.Programs.ACTIVE_CARD).performClick()
-
-        assertThat(opened).isEqualTo("p1")
-    }
-
-    @Test
-    fun withSeveralActivePrograms_theCardIsOneOfThem_andTheListKeepsTheRest() {
-        // P3.12 allows more than one, so the card is the one being acted on rather than "the" program;
-        // the list above stays the reference it is, in the authored order, with both still readable.
+    fun severalActivePrograms_areEachOneLabelledRow() {
+        // P3.12 allows more than one active program. Each keeps one row with its own In use label; there
+        // is no second pinned copy competing with the list (N411).
         setScreen(
             ProgramsUiState(
                 isLoading = false,
@@ -194,21 +158,9 @@ class ProgramsScreenTest {
             ),
         )
 
-        composeTestRule.onNodeWithTag(TestTags.Programs.ACTIVE_CARD).assertIsDisplayed()
         composeTestRule.onNodeWithTag(TestTags.Programs.row("p1")).assertIsDisplayed()
         composeTestRule.onNodeWithTag(TestTags.Programs.row("p2")).assertIsDisplayed()
-    }
-
-    @Test
-    fun withNoActiveProgram_thereIsNoCard() {
-        setScreen(
-            ProgramsUiState(
-                isLoading = false,
-                programs = listOf(WorkoutProgram(id = "p2", name = "PPL", slotCount = 6)),
-            ),
-        )
-
-        composeTestRule.onNodeWithTag(TestTags.Programs.ACTIVE_CARD).assertDoesNotExist()
+        composeTestRule.onAllNodesWithText("In use").assertCountEquals(2)
     }
 
     @Test
