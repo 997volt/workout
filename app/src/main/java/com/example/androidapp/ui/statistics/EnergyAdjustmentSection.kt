@@ -189,6 +189,7 @@ private fun targetText(
         R.string.statistics_weight_goal_corridor,
         metric.unit.format(weightGoal.weightGrams.toDouble()),
         metric.unit.format(MAINTENANCE_CORRIDOR_GRAMS.toDouble()),
+        stringResource(metric.unit.labelRes),
     )
 
     rateTarget == null -> stringResource(R.string.statistics_energy_needs_weigh_in)

@@ -1,6 +1,7 @@
 package com.example.androidapp.ui.statistics
 
 import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -32,6 +33,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.androidapp.R
 import com.example.androidapp.domain.DataError
+import com.example.androidapp.domain.Weight
+import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.Equipment
 import com.example.androidapp.domain.model.Exercise
 import com.example.androidapp.domain.model.ExerciseTrendMetric
@@ -48,6 +51,7 @@ import com.example.androidapp.domain.model.StatisticsRange
 import com.example.androidapp.domain.model.TrendMetric
 import com.example.androidapp.domain.model.WeightGoal
 import com.example.androidapp.domain.repository.GoalPeriod
+import com.example.androidapp.ui.components.LocalWeightUnit
 import com.example.androidapp.ui.components.TestTags
 import com.example.androidapp.ui.statistics.chart.INLINE_CHART_MAX_HEIGHT
 import com.example.androidapp.ui.theme.AndroidAppTheme
@@ -125,23 +129,26 @@ class StatisticsScreenTest {
         onOpenAdherence: (() -> Unit)? = null,
         onSetGoal: (Double?) -> Unit = {},
         onDismissSettingsError: () -> Unit = {},
+        weightUnit: WeightUnit = WeightUnit.KILOGRAMS,
     ) {
         composeTestRule.setContent {
             AndroidAppTheme {
-                StatisticsScreen(
-                    state = state,
-                    onSelectRange = onSelectRange,
-                    onSelectMetric = onSelectMetric,
-                    onSelectExercise = onSelectExercise,
-                    onSelectRecent = onSelectRecent,
-                    onSelectFavourite = onSelectFavourite,
-                    onToggleFavourite = onToggleFavourite,
-                    onPinch = onPinch,
-                    onOpenMeasurements = onOpenMeasurements,
-                    onOpenAdherence = onOpenAdherence,
-                    onSetGoal = onSetGoal,
-                    onDismissSettingsError = onDismissSettingsError,
-                )
+                CompositionLocalProvider(LocalWeightUnit provides weightUnit) {
+                    StatisticsScreen(
+                        state = state,
+                        onSelectRange = onSelectRange,
+                        onSelectMetric = onSelectMetric,
+                        onSelectExercise = onSelectExercise,
+                        onSelectRecent = onSelectRecent,
+                        onSelectFavourite = onSelectFavourite,
+                        onToggleFavourite = onToggleFavourite,
+                        onPinch = onPinch,
+                        onOpenMeasurements = onOpenMeasurements,
+                        onOpenAdherence = onOpenAdherence,
+                        onSetGoal = onSetGoal,
+                        onDismissSettingsError = onDismissSettingsError,
+                    )
+                }
             }
         }
     }
@@ -1529,6 +1536,35 @@ class StatisticsScreenTest {
     }
 
     @Test
+    fun aPoundSetting_reachesTheWeightAverageAndTheVolumeOverview() {
+        // B500: the app unit reaches body series and the overview, and the displays name the unit. The old
+        // behaviour showed a pound lift's volume beside a kilogram body weight that was labelled nothing.
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        setScreen(weightUnit = WeightUnit.POUNDS)
+
+        composeTestRule.onNodeWithText(
+            "${Weight.format(82_500L, WeightUnit.POUNDS)} ${context.getString(R.string.unit_pounds)}",
+        ).assertExists()
+        composeTestRule.onNodeWithText(
+            "${Weight.format(96_000_000L, WeightUnit.POUNDS)} ${context.getString(R.string.unit_pounds)}",
+        ).assertExists()
+    }
+
+    @Test
+    fun theWeightTargetRate_followsTheAppUnit() {
+        // B500: the rate beside the chart is a weight per week too; it read "kg per week" in lb mode.
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        setScreen(
+            state = stateWithGoal(WeightGoal.Target(75_000L)).copy(rateTarget = -1_000.0),
+            weightUnit = WeightUnit.POUNDS,
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.ENERGY_TARGET).assertTextEquals(
+            "−${Weight.format(1_000L, WeightUnit.POUNDS)} ${context.getString(R.string.unit_pounds)} per week",
+        )
+    }
+
+    @Test
     fun aTargetWeight_saysAroundWhen() {
         // N151: the date is the rate's implication, not a deadline the rate was derived from.
         setScreen(
@@ -1676,7 +1712,7 @@ class StatisticsScreenTest {
 
         // The goal's own row is on the measurements screen now; what stays here is the rate it derives, drawn
         // as the corridor rather than as a zero.
-        composeTestRule.onNodeWithTag(TestTags.Statistics.ENERGY_TARGET).assertTextEquals("80 ±1")
+        composeTestRule.onNodeWithTag(TestTags.Statistics.ENERGY_TARGET).assertTextEquals("80 ±1 kg")
     }
 
     @Test

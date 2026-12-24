@@ -40,6 +40,7 @@ import com.example.androidapp.ui.components.TestTags
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.math.roundToLong
 
 /**
  * The target line, and the one place a target is set (ROADMAP N39).
@@ -77,7 +78,7 @@ fun GoalRow(
             modifier = Modifier.testTag(TestTags.Statistics.GOAL_SET),
         ) {
             Text(
-                text = goal?.let { metric.unit.format(it) }
+                text = goal?.let { metric.valueText(it) }
                     ?: stringResource(R.string.statistics_goal_none),
             )
         }
@@ -461,7 +462,7 @@ private fun goalOutcomeLabel(outcome: GoalOutcome, open: Boolean): Int = when (o
 @Composable
 private fun weightGoalText(goal: WeightGoal?, metric: MetricEntry): String = when (goal) {
     null -> stringResource(R.string.statistics_weight_goal_none)
-    is WeightGoal.Target -> metric.unit.format(goal.weightGrams.toDouble())
+    is WeightGoal.Target -> metric.valueText(goal.weightGrams.toDouble())
     is WeightGoal.Direction -> stringResource(
         if (goal.gain) R.string.statistics_weight_goal_gaining else R.string.statistics_weight_goal_losing,
     )
@@ -471,6 +472,7 @@ private fun weightGoalText(goal: WeightGoal?, metric: MetricEntry): String = whe
         R.string.statistics_weight_goal_corridor,
         metric.unit.format(goal.weightGrams.toDouble()),
         metric.unit.format(MAINTENANCE_CORRIDOR_GRAMS.toDouble()),
+        stringResource(metric.unit.labelRes),
     )
 }
 
@@ -769,10 +771,12 @@ private fun weightGoalFor(kind: WeightGoalKind?, typed: String, metric: MetricEn
     WeightGoalKind.LOSE -> WeightGoal.Direction(gain = false)
     WeightGoalKind.GAIN -> WeightGoal.Direction(gain = true)
     // A bodyweight to reach or hold is a body, and zero is not one (B481); the measurement field on the
-    // same screen already refuses it for the same reason (B336).
-    WeightGoalKind.TARGET -> metric.unit.parse(typed)?.takeIf { it > 0.0 }?.let { WeightGoal.Target(it.toLong()) }
+    // same screen already refuses it for the same reason (B336). The parser answers grams, which have to
+    // be a whole number in storage: 160 lb is 72,574.7792 g and truncating it lost the last gram (B500).
+    WeightGoalKind.TARGET ->
+        metric.unit.parse(typed)?.takeIf { it > 0.0 }?.let { WeightGoal.Target(it.roundToLong()) }
     WeightGoalKind.MAINTAIN ->
-        metric.unit.parse(typed)?.takeIf { it > 0.0 }?.let { WeightGoal.Maintain(it.toLong()) }
+        metric.unit.parse(typed)?.takeIf { it > 0.0 }?.let { WeightGoal.Maintain(it.roundToLong()) }
 }
 
 /**

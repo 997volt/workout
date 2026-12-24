@@ -65,16 +65,23 @@ class MetricRegistryTest {
     }
 
     @Test
-    fun exerciseLoads_followTheAppUnit_butBodyMetricsKeepTheirs() {
-        // N295: the chart's load series follows the app-wide unit; body weight and masses stay metric-owned.
-        val load = MetricRegistry.entryFor(
+    fun everyMass_followsTheAppUnit() {
+        // B500, amending N295: body weight, body composition and loads are all grams shown through the
+        // Settings unit, so a lifter who chose pounds does not see a 75 kg weigh-in beside a 352.7 lb set.
+        val masses = listOf(
+            MetricKey.Body(BodyMetric.WEIGHT),
+            MetricKey.Body(BodyMetric.FAT_MASS),
+            MetricKey.Body(BodyMetric.MUSCLE_MASS),
+            MetricKey.Body(BodyMetric.LEAN_MASS),
             MetricKey.Exercise(ExerciseTrendMetric.HEAVIEST_SET),
-            WeightUnit.POUNDS,
         )
-        val body = MetricRegistry.entryFor(MetricKey.Body(BodyMetric.WEIGHT), WeightUnit.POUNDS)
-
-        assertThat(load.unit).isEqualTo(MetricUnit.POUNDS)
-        assertThat(body.unit).isEqualTo(MetricUnit.KILOGRAMS)
+        masses.forEach { key ->
+            assertWithMessage("$key is a mass")
+                .that(MetricRegistry.entryFor(key, WeightUnit.POUNDS).unit)
+                .isEqualTo(MetricUnit.POUNDS)
+        }
+        assertThat(MetricRegistry.entryFor(MetricKey.Body(BodyMetric.BODY_FAT), WeightUnit.POUNDS).unit)
+            .isEqualTo(MetricUnit.PERCENT)
     }
 
     @Test

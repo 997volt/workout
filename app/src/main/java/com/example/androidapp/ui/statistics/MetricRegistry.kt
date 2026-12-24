@@ -352,6 +352,24 @@ fun MetricEntry.label(): String {
 }
 
 /**
+ * A reading in its display unit, with the unit named where it is a weight (B500).
+ *
+ * The Settings weight unit says it is used wherever a weight is shown, and units are presentational;
+ * a bare `75` beside a Weight average was therefore both in the wrong unit and unreadable as one. The
+ * other units are left as they were: this rule is about the weight unit, whose two values are bare
+ * numbers.
+ */
+@Composable
+internal fun MetricEntry.valueText(value: Double): String {
+    val formatted = unit.format(value)
+    return if (unit == MetricUnit.KILOGRAMS || unit == MetricUnit.POUNDS) {
+        stringResource(R.string.weight_value, formatted, stringResource(unit.labelRes))
+    } else {
+        formatted
+    }
+}
+
+/**
  * Every series, in one place (ROADMAP N35).
  *
  * A registry rather than a fourth enum: these entries describe *how to show* a series, which is a
@@ -437,8 +455,15 @@ object MetricRegistry {
     fun entryFor(key: MetricKey, weightUnit: WeightUnit = WeightUnit.KILOGRAMS): MetricEntry =
         entries.first { it.key == key }.withUnit(weightUnit)
 
+    /**
+     * The app unit reaches every stored mass, not only an exercise's load (B500, amending N295).
+     *
+     * Body weight, fat mass, muscle mass and lean mass are grams too; the Settings copy promises the
+     * unit is used wherever a weight is shown. The entry is still the one display path, so the chart,
+     * average, readings, goal and rate all change together.
+     */
     private fun MetricEntry.withUnit(weightUnit: WeightUnit): MetricEntry =
-        if (group == MetricGroup.EXERCISE && unit == MetricUnit.KILOGRAMS) {
+        if (unit == MetricUnit.KILOGRAMS) {
             copy(unit = if (weightUnit == WeightUnit.POUNDS) MetricUnit.POUNDS else MetricUnit.KILOGRAMS)
         } else {
             this

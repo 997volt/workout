@@ -80,6 +80,7 @@ import com.example.androidapp.ui.components.AppCard
 import com.example.androidapp.ui.components.AppTextButton
 import com.example.androidapp.ui.components.CenteredMessage
 import com.example.androidapp.ui.components.DEFAULT_PICK_LEVEL
+import com.example.androidapp.ui.components.LocalWeightUnit
 import com.example.androidapp.ui.components.MessageSnackbar
 import com.example.androidapp.ui.components.ScoredPick
 import com.example.androidapp.ui.components.ScoredPickStrings
@@ -87,6 +88,7 @@ import com.example.androidapp.ui.components.ScoredPicksEditor
 import com.example.androidapp.ui.components.TestTags
 import com.example.androidapp.ui.components.TopBarTitle
 import com.example.androidapp.ui.components.dataErrorMessage
+import com.example.androidapp.ui.components.label
 import com.example.androidapp.ui.history.HistoryFormat
 import com.example.androidapp.ui.statistics.BodyMetric
 import com.example.androidapp.ui.statistics.EnergyAdjustment
@@ -393,7 +395,7 @@ private fun MeasurementList(
                 AppCard {
                     WeightGoalRow(
                         goal = state.weightGoal,
-                        metric = MetricRegistry.entryFor(MetricKey.Body(BodyMetric.WEIGHT)),
+                        metric = MetricRegistry.entryFor(MetricKey.Body(BodyMetric.WEIGHT), LocalWeightUnit.current),
                         history = state.goalHistory,
                         today = state.today,
                         onSavePeriod = onSaveGoalPeriod,
@@ -569,10 +571,14 @@ private val LIST_FOOT_CLEARANCE = 88.dp
 /** What an entry reads as: which record it is, then whichever of its own numbers were taken (N113). */
 @Composable
 private fun summary(entry: BodyMeasurement): String {
+    val weightUnit = LocalWeightUnit.current
     val parts = mutableListOf(stringResource(kindLabel(entry.kind)))
     // The weight is the one number that may be absent, because a soreness-only morning is a real entry — and a
-    // stored zero states none either (B336), so the rule that hides it from the chart hides it here.
-    entry.statedWeightGrams?.let { parts += Weight.kilograms(it) }
+    // stored zero states none either (B336), so the rule that hides it from the chart hides it here. B500: it
+    // names its unit, which the settings copy promises for every displayed weight.
+    entry.statedWeightGrams?.let {
+        parts += stringResource(R.string.weight_value, Weight.format(it, weightUnit), weightUnit.label())
+    }
     entry.bodyFatTenths?.let { parts += MeasurementFormat.percent(it) }
     entry.muscleTenths?.let { parts += MeasurementFormat.percent(it) }
     TapeSite.entries.forEach { site -> entry.at(site)?.let { parts += MeasurementFormat.centimetres(it) } }
@@ -614,10 +620,12 @@ private fun MeasurementDialog(
     /** The entry being corrected, or null when this adds one. */
     initial: BodyMeasurement? = null,
 ) {
+    // B500: the field edits the body weight in the unit the Settings chose, like every other weight field.
+    val weightUnit = LocalWeightUnit.current
     // A typed zero is not a body weight, and the form refuses to write one (B336): the field states nothing, so
     // a zero alone leaves *Save* disabled and a zero beside other numbers is one fewer thing stated.
     var weight by rememberSaveable(initial?.id) {
-        mutableStateOf(initial?.statedWeightGrams?.let { Weight.kilograms(it) }.orEmpty())
+        mutableStateOf(initial?.statedWeightGrams?.let { Weight.format(it, weightUnit) }.orEmpty())
     }
     var bodyFat by rememberSaveable(initial?.id) {
         mutableStateOf(initial?.bodyFatTenths?.let { MeasurementFormat.percent(it) }.orEmpty())
@@ -648,7 +656,7 @@ private fun MeasurementDialog(
         id = initial?.id.orEmpty(),
         measuredAt = dayState.measuredAt,
         kind = kind,
-        weightGrams = statedBodyWeightGrams(Weight.parseKilograms(weight)),
+        weightGrams = statedBodyWeightGrams(Weight.parse(weight, weightUnit)),
         bodyFatTenths = tenths(bodyFat),
         muscleTenths = tenths(muscle),
         tape = tape.mapNotNull { (site, text) -> millimetres(text)?.let { site to it } }.toMap(),
@@ -724,6 +732,7 @@ internal fun DailyFields(
             onValueChange = onWeightChange,
             testTag = TestTags.Measurements.WEIGHT,
             imeAction = ImeAction.Next,
+            suffix = LocalWeightUnit.current.label(),
         )
         NumberField(
             label = stringResource(R.string.measurements_body_fat),
@@ -845,6 +854,7 @@ private fun NumberField(
     imeAction: ImeAction,
     isError: Boolean = false,
     errorText: String? = null,
+    suffix: String? = null,
 ) {
     val focusManager = LocalFocusManager.current
     val bringIntoView = remember { BringIntoViewRequester() }
@@ -855,6 +865,7 @@ private fun NumberField(
         singleLine = true,
         isError = isError,
         label = { Text(label) },
+        suffix = suffix?.let { unit -> { Text(unit) } },
         supportingText = errorText?.let { message -> { Text(message) } },
         // Every field this renders is decimal — 82.5 kg, 18.3 %, 86.4 cm — and a digits-only keyboard
         // offers no separator on the IMEs that honour it (B290).

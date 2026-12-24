@@ -22,7 +22,9 @@ import com.example.androidapp.domain.model.TapeSite
 import com.example.androidapp.domain.model.at
 import com.example.androidapp.domain.model.statedWeightGrams
 import com.example.androidapp.ui.components.AppTextButton
+import com.example.androidapp.ui.components.LocalWeightUnit
 import com.example.androidapp.ui.components.TestTags
+import com.example.androidapp.ui.components.label
 import com.example.androidapp.ui.history.HistoryFormat
 import java.time.ZoneId
 
@@ -92,10 +94,13 @@ internal fun MeasurementDetailsDialog(entry: BodyMeasurement, onDismiss: () -> U
  */
 @Composable
 private fun measurementDetails(entry: BodyMeasurement): List<Pair<String, String>> {
+    val weightUnit = LocalWeightUnit.current
     val details = mutableListOf<Pair<String, String>>()
-    // A stored zero is no weight (B336), so it is not a row of the details either.
+    // A stored zero is no weight (B336), so it is not a row of the details either. B500: the row states
+    // the unit, as the summary line beside it now does.
     entry.statedWeightGrams?.let {
-        details += stringResource(R.string.measurements_weight) to Weight.kilograms(it)
+        details += stringResource(R.string.measurements_weight) to
+            stringResource(R.string.weight_value, Weight.format(it, weightUnit), weightUnit.label())
     }
     entry.bodyFatTenths?.let {
         details += stringResource(R.string.measurements_body_fat) to MeasurementFormat.percent(it)

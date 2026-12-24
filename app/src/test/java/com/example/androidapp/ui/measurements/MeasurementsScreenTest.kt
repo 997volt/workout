@@ -1,6 +1,7 @@
 package com.example.androidapp.ui.measurements
 
 import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -30,6 +31,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.androidapp.R
 import com.example.androidapp.domain.DataError
 import com.example.androidapp.domain.Weight
+import com.example.androidapp.domain.WeightUnit
 import com.example.androidapp.domain.model.BodyMeasurement
 import com.example.androidapp.domain.model.Level
 import com.example.androidapp.domain.model.MeasurementKind
@@ -39,6 +41,7 @@ import com.example.androidapp.domain.model.TapeSite
 import com.example.androidapp.domain.model.WeightGoal
 import com.example.androidapp.domain.model.WeightGoalKind
 import com.example.androidapp.domain.repository.GoalPeriod
+import com.example.androidapp.ui.components.LocalWeightUnit
 import com.example.androidapp.ui.components.TestTags
 import com.example.androidapp.ui.history.HistoryFormat
 import com.example.androidapp.ui.statistics.EnergyAdjustment
@@ -94,29 +97,32 @@ class MeasurementsScreenTest {
         onRemoveGoalPeriod: (String) -> Unit = {},
         goalPeriodUi: GoalPeriodUi = GoalPeriodUi(),
         loading: Boolean = false,
+        weightUnit: WeightUnit = WeightUnit.KILOGRAMS,
     ) {
         composeTestRule.setContent {
             AndroidAppTheme {
-                MeasurementsScreen(
-                    state = state,
-                    loading = loading,
-                    onSave = onSave,
-                    onDelete = onDelete,
-                    onBack = {},
-                    error = error,
-                    onDismissError = onDismissError,
-                    initialAdd = initialAdd,
-                    initialEdit = initialEdit,
-                    pendingUndo = pendingUndo,
-                    onUndo = onUndo,
-                    onDismissUndo = onDismissUndo,
-                    rateVerdict = rateVerdict,
-                    onDismissRateVerdict = onDismissRateVerdict,
-                    onSaveGoalPeriod = onSaveGoalPeriod,
-                    onRemoveGoalPeriod = onRemoveGoalPeriod,
-                    goalPeriodUi = goalPeriodUi,
-                    onDismissGoalSave = {},
-                )
+                CompositionLocalProvider(LocalWeightUnit provides weightUnit) {
+                    MeasurementsScreen(
+                        state = state,
+                        loading = loading,
+                        onSave = onSave,
+                        onDelete = onDelete,
+                        onBack = {},
+                        error = error,
+                        onDismissError = onDismissError,
+                        initialAdd = initialAdd,
+                        initialEdit = initialEdit,
+                        pendingUndo = pendingUndo,
+                        onUndo = onUndo,
+                        onDismissUndo = onDismissUndo,
+                        rateVerdict = rateVerdict,
+                        onDismissRateVerdict = onDismissRateVerdict,
+                        onSaveGoalPeriod = onSaveGoalPeriod,
+                        onRemoveGoalPeriod = onRemoveGoalPeriod,
+                        goalPeriodUi = goalPeriodUi,
+                        onDismissGoalSave = {},
+                    )
+                }
             }
         }
     }
@@ -763,8 +769,82 @@ class MeasurementsScreenTest {
         composeTestRule.onNodeWithTag(TestTags.Measurements.DETAILS).assertExists()
         composeTestRule.onNodeWithTag(TestTags.Measurements.DETAILS_TITLE).assertExists()
         composeTestRule.onNodeWithText(context.getString(R.string.measurements_weight)).assertExists()
-        composeTestRule.onNodeWithText(Weight.kilograms(82_400L)).assertExists()
+        composeTestRule.onNodeWithText(
+            "${Weight.format(82_400L, WeightUnit.KILOGRAMS)} ${context.getString(R.string.unit_kilograms)}",
+        ).assertExists()
         composeTestRule.onNodeWithText(context.getString(R.string.measurements_body_fat)).assertExists()
+    }
+
+    @Test
+    fun aPoundSetting_isUsedByTheListDetailAndEditForm() {
+        // B500: the Settings weight unit promises every displayed weight, and body measurements are the
+        // most obvious one. The list, the detail and the form's seeded field all read lb rather than kg.
+        setScreen(weightUnit = WeightUnit.POUNDS)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val weight = "${Weight.format(82_400L, WeightUnit.POUNDS)} ${context.getString(R.string.unit_pounds)}"
+        val summary = listOf(
+            context.getString(R.string.measurements_kind_daily),
+            weight,
+            MeasurementFormat.percent(183),
+        ).joinToString(" · ")
+
+        composeTestRule.onNodeWithTag(TestTags.Measurements.row("m1"))
+            .assertTextContains(summary, substring = true)
+        composeTestRule.onNodeWithTag(TestTags.Measurements.row("m1")).performClick()
+        composeTestRule.onNodeWithText(weight).assertExists()
+        composeTestRule.onNodeWithTag(TestTags.Measurements.DETAILS_CLOSE).performClick()
+
+        composeTestRule.onNodeWithTag(TestTags.Measurements.EDIT).performClick()
+        composeTestRule.onNodeWithTag(TestTags.Measurements.row("m1")).performClick()
+        composeTestRule.onNodeWithTag(TestTags.Measurements.WEIGHT)
+            .assertTextContains(Weight.format(82_400L, WeightUnit.POUNDS))
+        composeTestRule.onNodeWithText(context.getString(R.string.unit_pounds)).assertExists()
+    }
+
+    @Test
+    fun aWeightTypedInPounds_isStoredInGrams() {
+        // B500: the form parses what the field states, in the unit the field is labelled with. 180 lb is
+        // 81.647 kg, not 180 kg.
+        var saved: BodyMeasurement? = null
+        setScreen(
+            initialAdd = MeasurementKind.DAILY,
+            weightUnit = WeightUnit.POUNDS,
+            onSave = { saved = it },
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.Measurements.WEIGHT).performTextInput("180")
+        composeTestRule.onNodeWithTag(TestTags.Measurements.CONFIRM).performClick()
+
+        assertEquals(Weight.parse("180", WeightUnit.POUNDS), saved?.weightGrams)
+    }
+
+    @Test
+    fun aWeightGoalInPounds_isReadAsPounds() {
+        // B500: the goal card and its dialog are weights too; 75 kg is 165.3 lb, and a target typed as 160
+        // is stored as 160 lb.
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val target = 75_000L
+        var saved: WeightGoal? = null
+        setScreen(
+            state = stateWithGoal(WeightGoal.Target(target)),
+            weightUnit = WeightUnit.POUNDS,
+            onSaveGoalPeriod = { _, _, _, value -> saved = value },
+        )
+
+        composeTestRule.onNodeWithText(
+            "${Weight.format(target, WeightUnit.POUNDS)} ${context.getString(R.string.unit_pounds)}",
+        ).assertExists()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.WEIGHT_GOAL_SET).performClick()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.WEIGHT_GOAL_FIELD)
+            .assertTextContains(Weight.format(target, WeightUnit.POUNDS))
+        composeTestRule.onNodeWithTag(TestTags.Statistics.WEIGHT_GOAL_FIELD).performTextClearance()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.WEIGHT_GOAL_FIELD).performTextInput("160")
+        composeTestRule.onNodeWithTag(TestTags.Statistics.WEIGHT_GOAL_CONFIRM).performClick()
+
+        assertEquals(
+            WeightGoal.Target(requireNotNull(Weight.parse("160", WeightUnit.POUNDS))),
+            saved,
+        )
     }
 
     @Test

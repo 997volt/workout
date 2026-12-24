@@ -13,6 +13,7 @@ import com.example.androidapp.ui.components.TestTags
 import com.example.androidapp.ui.history.HistoryFormat
 import com.example.androidapp.ui.statistics.MetricEntry
 import com.example.androidapp.ui.statistics.MetricReading
+import com.example.androidapp.ui.statistics.valueText
 import java.time.Instant
 import java.time.ZoneId
 
@@ -95,7 +96,7 @@ internal fun recordedNeighbour(projected: List<ChartPoint>, current: Int?, step:
 internal fun ScrubReadout(point: ScrubPoint, metric: MetricEntry) {
     Text(
         text = HistoryFormat.date(point.at, zone = ZoneId.systemDefault()) + " \u00b7 " +
-            metric.unit.format(point.value),
+            metric.valueText(point.value),
         style = MaterialTheme.typography.labelMedium,
         // Announced as it changes (N206): a value that only exists for a sighted finger is a value half the
         // readers of this screen cannot have.

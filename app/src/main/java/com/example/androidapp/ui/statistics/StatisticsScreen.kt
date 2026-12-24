@@ -58,6 +58,7 @@ import com.example.androidapp.ui.components.MessageSnackbar
 import com.example.androidapp.ui.components.TabRootTopBar
 import com.example.androidapp.ui.components.TestTags
 import com.example.androidapp.ui.components.dataErrorMessage
+import com.example.androidapp.ui.components.label
 import com.example.androidapp.ui.history.HistoryFormat
 import com.example.androidapp.ui.statistics.chart.SeriesChart
 import com.example.androidapp.ui.theme.EyebrowStyle
@@ -509,6 +510,7 @@ private fun RangeChip(kind: RangeKind, selected: Boolean, onSelectRange: (Statis
 /** The three numbers, and no more (ROADMAP N35). */
 @Composable
 private fun Overview(overview: StatisticsOverview) {
+    val weightUnit = LocalWeightUnit.current
     AppCard {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Number(
@@ -518,7 +520,13 @@ private fun Overview(overview: StatisticsOverview) {
             )
             Number(
                 labelRes = R.string.statistics_overview_volume,
-                value = Weight.kilograms(overview.volumeGrams),
+                // B500: the overview's grams follow the same display unit as the series it totals, and
+                // name the unit so a bare 160 cannot pass for the wrong one.
+                value = stringResource(
+                    R.string.weight_value,
+                    Weight.format(overview.volumeGrams, weightUnit),
+                    weightUnit.label(),
+                ),
                 testTag = TestTags.Statistics.OVERVIEW_VOLUME,
             )
             Number(
@@ -568,7 +576,7 @@ private fun SeriesSummary(series: MetricSeries, metric: MetricEntry) {
         series.average()?.let { average ->
             ReadingRow(
                 label = stringResource(R.string.statistics_average),
-                value = metric.unit.format(average),
+                value = metric.valueText(average),
                 testTag = TestTags.Statistics.SUMMARY_AVERAGE,
             )
         }
@@ -630,7 +638,7 @@ private fun ReadingsSection(series: MetricSeries, metric: MetricEntry) {
             readings.forEachIndexed { index, reading ->
                 ReadingRow(
                     label = HistoryFormat.date(reading.at, zone = ZoneId.systemDefault()),
-                    value = metric.unit.format(reading.value),
+                    value = metric.valueText(reading.value),
                     testTag = TestTags.Statistics.reading(index),
                 )
             }

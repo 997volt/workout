@@ -613,7 +613,7 @@
     <string name="statistics_weight_goal_losing">Losing weight</string>
     <string name="statistics_weight_goal_gaining">Gaining weight</string>
     <!-- A maintenance goal is a corridor, so its target reads as the weight and the corridor either way. -->
-    <string name="statistics_weight_goal_corridor">%1$s ±%2$s</string>
+    <string name="statistics_weight_goal_corridor">%1$s ±%2$s %3$s</string>
     <!-- N137: what became of each period of the weight goal. The outcome words are the verdicts the reader
          gives, and "no goal" is a period of its own rather than a miss. -->
     <!-- N39: a plan's target drawn on a lift's chart, named so it is not read as the lifter's own goal. -->
@@ -661,6 +661,8 @@
     <string name="statistics_energy_note">From your weight trend, not from what you eat. This app keeps no food data, and the number to eat is yours to set where you log it.</string>
     <string name="unit_kilograms">kg</string>
     <string name="unit_pounds">lb</string>
+    <!-- B500: the number and its unit travel separately so a translation can place the label. -->
+    <string name="weight_value">%1$s %2$s</string>
     <string name="unit_centimetres">cm</string>
     <string name="unit_percent">%</string>
     <string name="unit_reps">reps</string>
