@@ -655,8 +655,9 @@ private fun CategoryPicker(
  * QUADS — and a picker that cannot offer the field cannot express that.
  *
  * *Not stated* therefore has to say **what it resolves to**, or the inherited value is invisible: the option
- * carries the category's answer when one supplies it, and is plain "None" when nothing does. Equipment is the
- * exception (N110) — a family spans equipment, so it is only ever the row's own.
+ * reads "Inherited · Adductors" when the family supplies one (N414), so it cannot be mistaken for a second
+ * Adductors choice, and is plain "None" when nothing does. Equipment is the exception (N110) — a family spans
+ * equipment, so it is only ever the row's own.
  */
 @Composable
 private fun ExerciseEditFields(
@@ -711,8 +712,8 @@ private fun ExerciseEditFields(
             testTag = TestTags.Muscle.FIELD,
             onSelect = { onDraftChange(draft.withPrimary(it)) },
             // Tagged by the enum's name rather than its label, so a test names the group and not the
-            // English word for it (B71).
-            optionTag = { group -> group?.let { TestTags.Muscle.option(it.name) } },
+            // English word for it (B71); the inherited option's changing label has its own tag (N414).
+            optionTag = { group -> group?.name?.let(TestTags.Muscle::option) ?: TestTags.Muscle.PRIMARY_INHERIT },
         )
 
         // The one list-valued field: empty is *not stated* and reads the nearest row above that names one

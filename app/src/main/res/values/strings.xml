@@ -108,7 +108,7 @@
     <string name="exercise_detail_none">None</string>
     <!-- What an unstated field resolves to (ROADMAP N110): the option says both that the row states nothing
          and what the resolver will answer, so the inherited value is visible in the picker itself. -->
-    <string name="exercise_detail_not_stated_inherits">None · %1$s</string>
+    <string name="exercise_detail_not_stated_inherits">Inherited · %1$s</string>
     <!-- The secondary list a movement states for itself, or reads from its family (ROADMAP N403). Empty is
          *not stated*, so the chip names the list it would read and the row that states it — plain otherwise,
          because "reads nothing from nowhere" is not something a lifter can act on. -->

@@ -2,6 +2,7 @@ package com.example.androidapp.ui.exercises
 
 import android.content.Context
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -582,6 +583,59 @@ class ExerciseDetailScreenTest {
 
         composeTestRule.onNodeWithTag(TestTags.EXERCISE_DETAIL_CATEGORY).assertDoesNotExist()
         composeTestRule.onNodeWithText("Quads").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theEditor_callsTheInheritedPrimaryInherited_andNamesItsValue() {
+        // N414: the editor used to print "None · Adductors" beside a literal Adductors option, so the
+        // inherited state read as a second muscle. It now says whose value it is reading.
+        val category = bench.copy(
+            id = "cat-adductors",
+            name = "Adductors",
+            primaryMuscle = MuscleGroup.ADDUCTORS,
+        )
+        val movement = seeded.copy(
+            id = "hip-adduction",
+            name = "Hip Adduction",
+            parentId = category.id,
+            primaryMuscle = null,
+            movementPattern = null,
+        )
+        show(
+            ExerciseDetailUiState(
+                isLoading = false,
+                isEditing = true,
+                exercise = movement,
+                head = category,
+                headName = category.name,
+                ancestors = listOf(category),
+                categoryOptions = listOf(category),
+            ),
+        )
+
+        fun fieldTexts(): List<String> =
+            composeTestRule.onNodeWithTag(TestTags.Muscle.FIELD)
+                .fetchSemanticsNode()
+                .config[SemanticsProperties.Text]
+                .map { it.text }
+
+        composeTestRule.onNodeWithTag(TestTags.Muscle.FIELD)
+            .performScrollTo()
+            .assertTextContains("Inherited · Adductors")
+        assertTrue(fieldTexts().contains("Inherited · Adductors"))
+
+        composeTestRule.onNodeWithTag(TestTags.Muscle.FIELD).performClick()
+        composeTestRule.onNodeWithTag(TestTags.Muscle.option("ADDUCTORS"))
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitForIdle()
+        assertTrue("the explicit pick replaces the inherited label", fieldTexts().contains("Adductors"))
+        assertTrue(fieldTexts().none { it == "Inherited · Adductors" })
+
+        composeTestRule.onNodeWithTag(TestTags.Muscle.FIELD).performClick()
+        composeTestRule.onNodeWithTag(TestTags.Muscle.PRIMARY_INHERIT).performClick()
+        composeTestRule.waitForIdle()
+        assertTrue("the inherited choice names the family's value again", "Inherited · Adductors" in fieldTexts())
     }
 
     @Test
