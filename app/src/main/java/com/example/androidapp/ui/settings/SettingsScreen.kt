@@ -80,6 +80,12 @@ private const val CHOICES_PER_ROW = 5
 @Composable
 fun SettingsRoute(
     onOpenDiagnostics: () -> Unit,
+    /**
+     * A successful clear has emptied the store. The shell rebuilds the tabs' stacks so none can restore a
+     * deleted program or session, and shows the confirmation on the new screen (B502). The outcome is
+     * acknowledged before this runs, so the replacement composition cannot replay it.
+     */
+    onResetNavigation: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
     transferViewModel: DataTransferViewModel = hiltViewModel(),
@@ -111,14 +117,13 @@ fun SettingsRoute(
         onConfirmPassword = { transferViewModel.onConfirmPassword(transferActions.exportEncrypted) },
         onDismissPassword = transferViewModel::onDismissPassword,
     )
-    val clearedText = stringResource(R.string.clear_done)
     val notFoundText = stringResource(R.string.workout_error_not_found)
     val storageText = stringResource(R.string.workout_error_storage)
     ClearOutcomeEffect(
-        clearOutcome,
-        { message = clearedText },
-        { message = dataErrorMessage(it, notFound = notFoundText, storage = storageText) },
-        transferViewModel::onClearOutcomeShown,
+        outcome = clearOutcome,
+        onClear = { transferViewModel.onClearOutcomeShown().also { onResetNavigation() } },
+        onFail = { message = dataErrorMessage(it, notFound = notFoundText, storage = storageText) },
+        onAcknowledge = transferViewModel::onClearOutcomeShown,
     )
     val chooseBackupFolder = rememberBackupFolderPicker(
         currentFolder = state.backup.folder,

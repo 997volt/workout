@@ -6,12 +6,20 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
@@ -21,6 +29,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.example.androidapp.R
 import com.example.androidapp.ui.HousekeepingViewModel
 import com.example.androidapp.ui.adherence.AdherenceRoute
 import com.example.androidapp.ui.components.HousekeepingAlert
@@ -51,6 +60,7 @@ import com.example.androidapp.ui.weekly.WeeklyReviewRoute
 import com.example.androidapp.ui.workout.ActiveWorkoutRoute
 import com.example.androidapp.ui.workout.ExercisePickerRoute
 import com.example.androidapp.ui.workout.PlanHandOff
+import kotlinx.coroutines.launch
 
 /**
  * The app's single navigation graph (ROADMAP F2, P1.2).
@@ -62,15 +72,24 @@ import com.example.androidapp.ui.workout.PlanHandOff
  * The graph is grouped into one extension per area rather than listed flat here:
  * a single function holding every destination stops being readable long before it
  * stops compiling, and the group is usually what a new screen belongs to.
+ *
+ * Delete everything replaces the navigation controller **and its host** by a generation, so no saved tab
+ * stack can restore a deleted screen; the host is keyed with the controller so the rebuilt entries start
+ * their lifecycles rather than sitting at their initial loading state (B502).
  */
 @Composable
 fun AppNavHost(
     modifier: Modifier = Modifier,
-    navController: NavHostController = rememberNavController(),
     // A default so a test can supply its own (the compose-rules ViewModelInjection rule); the shell is
     // the one composable that owns the housekeeping notice, so the ViewModel belongs to it.
     housekeepingViewModel: HousekeepingViewModel = hiltViewModel(),
 ) {
+    // B502: Delete everything must not leave a saved tab stack pointing at a deleted program. A new
+    // NavHostController drops every saved stack and the ViewModels behind them, so the reset is a
+    // generation key rather than a sequence of clears that cannot safely remove the Workouts tab's
+    // saved children (its root is also the graph's start destination).
+    var navigationGeneration by rememberSaveable { mutableIntStateOf(0) }
+    val navController = key(navigationGeneration) { rememberNavController() }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
 
@@ -79,6 +98,12 @@ fun AppNavHost(
     // `TabHighlight` rather than here so it can be asserted without the application graph (B264).
     val highlight = rememberSaveable(saver = TabHighlight.Saver) { TabHighlight() }
     LaunchedEffect(destination?.route) { highlight.onRoute(destination?.route) }
+
+    // B502: the rebuilt graph lands on Home. Its confirmation is the shell's, so it survives the Settings
+    // screen that was replaced by the reset.
+    val (shellSnackbarHost, onResetNavigation) = rememberShellClearNotice {
+        navigationGeneration++
+    }
 
     // The unit every weight is read in, provided once here rather than threaded through every
     // screen between this and the field that shows a number (ROADMAP N64).
@@ -116,6 +141,7 @@ fun AppNavHost(
                 )
             }
         },
+        snackbarHost = { SnackbarHost(shellSnackbarHost) },
         modifier = modifier,
     ) { innerPadding ->
         // The shell owns the bottom system inset, exactly once (B358). A tab screen's bar already
@@ -125,21 +151,40 @@ fun AppNavHost(
         val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val bottom = if (showBar) innerPadding.calculateBottomPadding() else navBottom
         CompositionLocalProvider(LocalWeightUnit provides weightUnit) {
-            NavHost(
-                navController = navController,
-                startDestination = WorkoutsHome,
-                // Applied once here instead of by every screen (ROADMAP N34).
-                modifier = Modifier
-                    .padding(bottom = bottom)
-                    .consumeWindowInsets(WindowInsets.navigationBars),
-            ) {
-                homeDestinations(navController)
-                workoutDestinations(navController)
-                templateDestinations(navController)
-                programDestinations(navController)
-                historyDestinations(navController)
+            key(navigationGeneration) {
+                NavHost(
+                    navController = navController,
+                    startDestination = WorkoutsHome,
+                    // Applied once here instead of by every screen (ROADMAP N34).
+                    modifier = Modifier
+                        .padding(bottom = bottom)
+                        .consumeWindowInsets(WindowInsets.navigationBars),
+                ) {
+                    homeDestinations(navController, onResetNavigation)
+                    workoutDestinations(navController)
+                    templateDestinations(navController)
+                    programDestinations(navController)
+                    historyDestinations(navController)
+                }
             }
         }
+    }
+}
+
+/**
+ * The shell's clear notice and reset action (B502).
+ *
+ * The Snackbar host sits outside the generation-keyed NavHost, so the notice survives the rebuild. The
+ * reset runs before the message is queued so the new graph is what the lifter sees behind it.
+ */
+@Composable
+private fun rememberShellClearNotice(onReset: () -> Unit): Pair<SnackbarHostState, () -> Unit> {
+    val host = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val message = stringResource(R.string.clear_done)
+    return host to {
+        onReset()
+        scope.launch { host.showSnackbar(message) }
     }
 }
 
@@ -189,7 +234,10 @@ private fun NavHostController.openDeloadConfirm(
 }
 
 /** Home, the exercise library, one exercise's detail, and the app's settings. */
-private fun NavGraphBuilder.homeDestinations(navController: NavHostController) {
+private fun NavGraphBuilder.homeDestinations(
+    navController: NavHostController,
+    onResetNavigation: () -> Unit,
+) {
     composable<Measurements> { entry ->
         MeasurementsRoute(
             onBack = { navController.popBackStack() },
@@ -208,6 +256,7 @@ private fun NavGraphBuilder.homeDestinations(navController: NavHostController) {
     composable<Settings> {
         SettingsRoute(
             onOpenDiagnostics = { navController.navigate(Diagnostics) },
+            onResetNavigation = onResetNavigation,
         )
     }
 
