@@ -609,7 +609,9 @@ private fun ProgramEditorBody(
         return
     }
 
-    Column(modifier = modifier.fillMaxSize()) {
+    // B501: the whole editor scrolls. The header is most of a short phone's height, and a page that
+    // only scrolls below a fixed header makes a swipe across the header look like a dead screen.
+    Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         state.program?.let { program ->
             ProgramNameField(
                 program = program,
@@ -674,6 +676,9 @@ private fun ProgramEditorBody(
                 onRemoveSlot = onRemoveSlot,
                 onOpenTemplate = onOpenTemplate,
                 onPreviewSlot = onPreviewSlot,
+                // B501: the list is the editor's scrolling remainder. Without the weight it asked for
+                // the whole column's height from a position below the header, so its lower rows — the
+                // weekday chips included — fell past the tab bar and no gesture could reach them.
             )
         }
     }

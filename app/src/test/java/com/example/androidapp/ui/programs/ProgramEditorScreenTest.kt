@@ -1,7 +1,9 @@
 package com.example.androidapp.ui.programs
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -9,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.androidapp.domain.model.DeloadedSet
 import com.example.androidapp.domain.model.Equipment
@@ -743,6 +747,33 @@ class ProgramEditorScreenTest {
         composeTestRule.onNodeWithTag(TestTags.Programs.slotWeekday("s2", "FRIDAY")).performClick()
 
         assertThat(chosen).containsExactly("s2" to DayOfWeek.FRIDAY)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h603dp")
+    fun swipingTheWeeklyHeader_reachesTheWeekdayChips() {
+        // B501: on the real window above the tab bar, the header fills most of the editor. The list was
+        // scrollable, but a swipe that began on the header could not move it, so the weekday row read as
+        // unreachable. The whole page is the scroll now.
+        setScreen(
+            state = twoSlots.copy(
+                program = twoSlots.program?.copy(kind = ProgramKind.WEEKLY),
+                slots = listOf(twoSlots.slots[0]),
+            ),
+        )
+
+        composeTestRule.onNodeWithTag(TestTags.Programs.slotWeekday("s1", "THURSDAY"))
+            .assertIsNotDisplayed()
+        composeTestRule.onNodeWithText("Active program").performTouchInput {
+            swipe(
+                start = center,
+                end = Offset(center.x, center.y - 300f),
+                durationMillis = 400,
+            )
+        }
+
+        composeTestRule.onNodeWithTag(TestTags.Programs.slotWeekday("s1", "THURSDAY"))
+            .assertIsDisplayed()
     }
 
     @Test

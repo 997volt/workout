@@ -4,13 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
@@ -71,7 +67,9 @@ internal fun AddSlotFab(onClick: () -> Unit) {
  * The program's days, in the order they are done (P3.3, P3.9).
  *
  * The run's place is marked where the order is authored, and in a block it says which day of the
- * block that is rather than "next up" (N178).
+ * block that is rather than "next up" (N178). A plain `Column` rather than its own `LazyColumn`
+ * because its parent is the page's one vertical scroll now (B501): a nested list took the header's
+ * swipe away and made the top of the editor look unscrollable.
  */
 @Composable
 internal fun ProgramSlotList(
@@ -85,11 +83,8 @@ internal fun ProgramSlotList(
     onPreviewSlot: (String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 96.dp),
-    ) {
-        itemsIndexed(items = slots, key = { _, slot -> slot.id }) { index, slot ->
+    Column(modifier = modifier.fillMaxWidth().padding(bottom = 96.dp)) {
+        slots.forEachIndexed { index, slot ->
             ProgramSlotBlock(
                 slot = slot,
                 isFirst = index == 0,
