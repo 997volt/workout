@@ -55,10 +55,12 @@ class NewExerciseDialogTest {
         show()
 
         composeTestRule.onNodeWithTag(TestTags.NEW_EXERCISE_SAVE).assertIsNotEnabled()
+        composeTestRule.onNodeWithText("A name is required.").assertIsDisplayed()
 
         composeTestRule.onNodeWithTag(TestTags.NEW_EXERCISE_NAME).performTextInput("Sled Push")
 
         composeTestRule.onNodeWithTag(TestTags.NEW_EXERCISE_SAVE).assertIsEnabled()
+        composeTestRule.onNodeWithText("A name is required.").assertDoesNotExist()
     }
 
     @Test

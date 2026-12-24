@@ -84,6 +84,12 @@ fun NewExerciseDialog(
                     modifier = Modifier.fillMaxWidth().testTag(testTags.name),
                     singleLine = true,
                     label = { Text(stringResource(R.string.exercise_name_label)) },
+                    // N413: the disabled Add needs its reason on screen, not only in its colour.
+                    supportingText = if (trimmed.isEmpty()) {
+                        { Text(stringResource(R.string.exercise_name_required)) }
+                    } else {
+                        null
+                    },
                 )
                 Text(
                     text = hint,

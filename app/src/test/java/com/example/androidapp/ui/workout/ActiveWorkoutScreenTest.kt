@@ -127,6 +127,8 @@ class ActiveWorkoutScreenTest {
         countsAgainstProgram: Boolean = false,
         restTimerEnabled: Boolean = true,
         defaultRestSeconds: Int = 90,
+        activityMetricsSaved: Boolean = false,
+        onDismissActivityMetricsNotice: () -> Unit = {},
         /**
          * The superset callback, passed directly rather than through [Actions] because the screen
          * silences it for the first row (B28): a test that needs the entry on row 0 has to be able to
@@ -166,6 +168,8 @@ class ActiveWorkoutScreenTest {
                     onAddExercise = actions.onAddExercise,
                     onSetActivity = actions.onSetActivity,
                     onSetActivityMetrics = actions.onSetActivityMetrics,
+                    activityMetricsSaved = activityMetricsSaved,
+                    onDismissActivityMetricsNotice = onDismissActivityMetricsNotice,
                     onLogSet = actions.onLogSet,
                     onToggleSuperset = onToggleSuperset,
                     personalRecord = personalRecord,
@@ -832,6 +836,24 @@ class ActiveWorkoutScreenTest {
 
         assertEquals(45 * 60, duration)
         assertEquals(2_500L, distance)
+    }
+
+    @Test
+    fun savingActivityNumbers_confirmsTheWrite() {
+        // N413: the duration and distance fields stay on screen after a save, so the tap needs a visible
+        // answer beyond the unchanged fields.
+        setScreen(
+            state = state(
+                isFinished = false,
+                sets = emptyList(),
+                activity = Activity.SWIMMING,
+                activityDurationSeconds = 45 * 60,
+                activityDistanceMeters = 2_500,
+            ),
+            activityMetricsSaved = true,
+        )
+
+        composeTestRule.onNodeWithText("Activity numbers saved.").assertExists()
     }
 
     @Test

@@ -81,6 +81,8 @@
          dialog says so rather than presenting empty taxonomy fields. -->
     <string name="exercise_new">New exercise</string>
     <string name="exercise_name_label">Name</string>
+    <!-- N413: the Add action stays disabled until a name is present; say why. -->
+    <string name="exercise_name_required">A name is required.</string>
     <string name="exercise_new_add">Add</string>
     <!-- A movement made from the library, which is where a plan is authored (ROADMAP N232). -->
     <string name="exercise_new_movement">New movement</string>
@@ -262,6 +264,7 @@
     <string name="active_workout_activity_duration">Duration (minutes)</string>
     <string name="active_workout_activity_distance">Distance (km)</string>
     <string name="active_workout_activity_save">Save activity numbers</string>
+    <string name="active_workout_activity_saved">Activity numbers saved.</string>
     <string name="active_workout_activity_note">An activity holds no sets — the day is what it records.</string>
     <string name="active_workout_activity_clear">Not an activity</string>
     <string name="activity_picker_title">What did you do?</string>
@@ -584,6 +587,8 @@
     <!-- The shared two-date window refuses a start after the end rather than exporting a reversed or empty
          window (N35, N332). -->
     <string name="custom_range_order">Choose a start on or before the end.</string>
+    <!-- N413: Apply stays disabled until both ends exist; say why. -->
+    <string name="custom_range_choose_both">Choose both dates to apply.</string>
     <string name="statistics_readings">Readings (%1$d)</string>
     <!-- The disclosure's state, which its label does not say and its icon does not read out (N221). -->
     <string name="statistics_readings_collapsed">Collapsed</string>

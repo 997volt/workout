@@ -439,6 +439,31 @@ class ActiveWorkoutViewModelTest {
     }
 
     @Test
+    fun savingActivityMetrics_writesAndRaisesTheConfirmation() = runTest(dispatcher) {
+        // N413: the fields stay on screen, so the write has to answer the tap. A failed write answers
+        // through the error channel instead; this test pins the success signal and its one-shot reset.
+        val repository = FakeWorkoutRepository().apply {
+            sessions.value = WorkoutSession(
+                id = "s1",
+                startedAt = FIXED_INSTANT,
+                activity = Activity.SWIMMING,
+            )
+        }
+        val viewModel = viewModelFor(repository)
+        observe(viewModel)
+        settle()
+
+        viewModel.onSetActivityMetrics(45 * 60, 2_500L)
+        settle()
+
+        assertEquals(45 * 60 to 2_500L, repository.lastActivityMetrics)
+        assertTrue(viewModel.activityMetricsSaved.value)
+
+        viewModel.onActivityMetricsSavedShown()
+        assertFalse(viewModel.activityMetricsSaved.value)
+    }
+
+    @Test
     fun makingAnActivityAWorkoutAgain_clearsIt() = runTest(dispatcher) {
         val repository = FakeWorkoutRepository().apply {
             sessions.value = WorkoutSession(id = "s1", startedAt = FIXED_INSTANT, activity = Activity.CYCLING)
@@ -3986,6 +4011,9 @@ class ActiveWorkoutViewModelTest {
         /** What the session was made into, so a test can read the write back (ROADMAP N141). */
         var lastActivity: Activity? = null
 
+        /** The last activity numbers saved, so a test can read the write back (N413). */
+        var lastActivityMetrics: Pair<Int?, Long?>? = null
+
         override suspend fun setActivityMetrics(
 
             sessionId: String,
@@ -3994,7 +4022,10 @@ class ActiveWorkoutViewModelTest {
 
             distanceMeters: Long?,
 
-        ): DataResult<Unit> = DataResult.Success(Unit)
+        ): DataResult<Unit> {
+            lastActivityMetrics = durationSeconds to distanceMeters
+            return DataResult.Success(Unit)
+        }
 
         override suspend fun setSessionActivity(sessionId: String, activity: Activity?): DataResult<Unit> {
             lastActivity = activity

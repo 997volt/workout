@@ -81,8 +81,16 @@ fun CustomRangeDialog(
                     formatDate = formatDate,
                     onClick = { picking = false },
                 )
-                if (isReversed(from, to)) {
-                    Text(stringResource(R.string.custom_range_order))
+                if (!ordered) {
+                    Text(
+                        stringResource(
+                            if (isReversed(from, to)) {
+                                R.string.custom_range_order
+                            } else {
+                                R.string.custom_range_choose_both
+                            },
+                        ),
+                    )
                 }
             }
         },

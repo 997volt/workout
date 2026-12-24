@@ -444,6 +444,10 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val setWrite = MutableStateFlow<SetWrite?>(null)
     val setWriteOutcome: StateFlow<SetWrite?> = setWrite.asStateFlow()
 
+    /** True once an activity's duration/distance saved, so the screen can confirm it (N413). */
+    private val _activityMetricsSaved = MutableStateFlow(false)
+    val activityMetricsSaved: StateFlow<Boolean> = _activityMetricsSaved.asStateFlow()
+
     /**
      * Shared so the session is not queried once per downstream flow.
      */
@@ -1784,10 +1788,20 @@ class ActiveWorkoutViewModel @Inject constructor(
         val sessionId = uiState.value.sessionId ?: return
         viewModelScope.launch {
             when (val result = workoutRepository.setActivityMetrics(sessionId, durationSeconds, distanceMeters)) {
-                is DataResult.Success -> lastError.value = null
+                is DataResult.Success -> {
+                    lastError.value = null
+                    // N413: the fields stay on screen, so the saved write needs a visible answer.
+                    _activityMetricsSaved.value = true
+                }
+
                 is DataResult.Failure -> lastError.value = result.error
             }
         }
+    }
+
+    /** The saved confirmation has been shown and may be raised again by the next write (N413). */
+    fun onActivityMetricsSavedShown() {
+        _activityMetricsSaved.value = false
     }
 
     /** Dismisses the stall notice, which is what actually closes the screen (ROADMAP N305). */

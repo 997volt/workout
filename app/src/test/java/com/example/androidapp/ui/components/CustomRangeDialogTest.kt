@@ -49,6 +49,14 @@ class CustomRangeDialogTest {
     }
 
     @Test
+    fun missingAnEnd_saysWhyApplyIsHeld() {
+        show(from = null, to = LocalDate.of(2026, 1, 10))
+
+        composeTestRule.onNodeWithTag("apply").assertIsNotEnabled()
+        composeTestRule.onNodeWithText("Choose both dates to apply.").assertExists()
+    }
+
+    @Test
     fun aStartAfterTheEnd_isRefusedAndSaid() {
         show(LocalDate.of(2026, 3, 20), LocalDate.of(2026, 1, 10))
 

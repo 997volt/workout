@@ -113,6 +113,7 @@ fun ActiveWorkoutRoute(
     }
     val recoveryHold by viewModel.recoveryHold.collectAsStateWithLifecycle()
     val setWriteOutcome by viewModel.setWriteOutcome.collectAsStateWithLifecycle()
+    val activityMetricsSaved by viewModel.activityMetricsSaved.collectAsStateWithLifecycle()
 
     ActiveWorkoutScreen(
         state = state,
@@ -121,6 +122,8 @@ fun ActiveWorkoutRoute(
         onSubstituteExercise = onSubstituteExercise,
         onSetActivity = viewModel::onSetActivity,
         onSetActivityMetrics = viewModel::onSetActivityMetrics,
+        activityMetricsSaved = activityMetricsSaved,
+        onDismissActivityMetricsNotice = viewModel::onActivityMetricsSavedShown,
         onLogSet = viewModel::onLogSet,
         onToggleSuperset = viewModel::onToggleSuperset,
         stallNotice = stallNotice,
@@ -298,8 +301,21 @@ fun ActiveWorkoutScreen(
     onSubstituteExercise: (String) -> Unit = {},
     /** Stores an activity's optional numbers (N293). */
     onSetActivityMetrics: (Int?, Long?) -> Unit = { _, _ -> },
+    /** True once an activity's numbers saved, so the screen can confirm the write (N413). */
+    activityMetricsSaved: Boolean = false,
+    onDismissActivityMetricsNotice: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    val activitySavedText = stringResource(R.string.active_workout_activity_saved)
+    val currentDismissActivityMetricsNotice by rememberUpdatedState(onDismissActivityMetricsNotice)
+    // N413: the activity's fields deliberately stay on screen after a save; the snackbar is the answer
+    // to the tap, and only a successful write raises it.
+    LaunchedEffect(activityMetricsSaved) {
+        if (activityMetricsSaved) {
+            snackbarHostState.showSnackbar(activitySavedText)
+            currentDismissActivityMetricsNotice()
+        }
+    }
 
     // The set being edited, by id (B283): a `SetRow` is not saveable, and a rotation must not close a
     // dialog whose own fields are `rememberSaveable`. The row is looked up from the state that has it.
