@@ -74,8 +74,9 @@ internal fun MetricPicker(selected: MetricKey, onSelectMetric: (MetricKey) -> Un
  *
  * **A group first**, because the registry's four groups are the only split that is always the same size — the
  * headings this replaces made a flat list readable, not short. **The joint sites are one row**: twenty-four
- * *Left knee*-shaped entries are one question ("which site?") behind *Joint pain*, so the workout and exercise
- * lists are their own series rather than a grid of sites.
+ * *Left knee*-shaped entries are one question ("which site?") behind *Joint pain by site*, so the workout and
+ * exercise lists are their own series rather than a grid of sites — and that row says it is by site, because
+ * each group also has its own overall *Joint pain* series beside it (N412).
  */
 @Composable
 private fun MetricMenuContents(selected: MetricKey, onSelect: (MetricKey) -> Unit) {

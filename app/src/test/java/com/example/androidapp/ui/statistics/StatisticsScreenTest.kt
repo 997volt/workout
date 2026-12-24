@@ -19,6 +19,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -461,6 +462,20 @@ class StatisticsScreenTest {
 
         composeTestRule.onNodeWithTag(TestTags.Statistics.METRIC_JOINT_BACK).performClick()
         composeTestRule.onNodeWithTag(TestTags.Statistics.METRIC_JOINT).assertExists()
+    }
+
+    @Test
+    fun theTwoJointPainRows_sayWhichOneIsBySite() {
+        // N412: a group has both its overall Joint pain series and the row that opens the joint sites.
+        // The two used to read identically; the site row now says so.
+        setScreen()
+
+        composeTestRule.onNodeWithTag(TestTags.Statistics.METRIC).performClick()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.metricGroupChoice(MetricGroup.EXERCISE.name))
+            .performClick()
+
+        composeTestRule.onAllNodesWithText("Joint pain").assertCountEquals(1)
+        composeTestRule.onNodeWithText("Joint pain by site").assertExists()
     }
 
     @Test
