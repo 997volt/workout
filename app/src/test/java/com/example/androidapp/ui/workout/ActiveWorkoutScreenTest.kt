@@ -127,8 +127,8 @@ class ActiveWorkoutScreenTest {
         countsAgainstProgram: Boolean = false,
         restTimerEnabled: Boolean = true,
         defaultRestSeconds: Int = 90,
-        activityMetricsSaved: Boolean = false,
-        onDismissActivityMetricsNotice: () -> Unit = {},
+        activityMetricsSavedToken: Int = 0,
+        onDismissActivityMetricsNotice: (Int) -> Unit = {},
         /**
          * The superset callback, passed directly rather than through [Actions] because the screen
          * silences it for the first row (B28): a test that needs the entry on row 0 has to be able to
@@ -168,7 +168,7 @@ class ActiveWorkoutScreenTest {
                     onAddExercise = actions.onAddExercise,
                     onSetActivity = actions.onSetActivity,
                     onSetActivityMetrics = actions.onSetActivityMetrics,
-                    activityMetricsSaved = activityMetricsSaved,
+                    activityMetricsSavedToken = activityMetricsSavedToken,
                     onDismissActivityMetricsNotice = onDismissActivityMetricsNotice,
                     onLogSet = actions.onLogSet,
                     onToggleSuperset = onToggleSuperset,
@@ -850,7 +850,7 @@ class ActiveWorkoutScreenTest {
                 activityDurationSeconds = 45 * 60,
                 activityDistanceMeters = 2_500,
             ),
-            activityMetricsSaved = true,
+            activityMetricsSavedToken = 1,
         )
 
         composeTestRule.onNodeWithText("Activity numbers saved.").assertExists()

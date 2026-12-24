@@ -3702,20 +3702,23 @@ reason, not a bug in the enabled state.
 
 **What changed.** The new-movement name field shows *A name is required.* while Add is held; the custom range
 shows *Choose both dates to apply.* unless both ends are set (or the start-after-end sentence when they are
-reversed). Activity metrics now raise a one-shot ViewModel signal only after `setActivityMetrics` succeeds;
-the active workout shows *Activity numbers saved* in its snackbar and acknowledges it. A failed write still
-uses the existing error channel. Rejected: enabling the two already-correct disabled actions solely to show
-an error on tap, which would make a second validity state; and a toast after every action, which adds noise
+reversed). Activity metrics now raise a token after each successful `setActivityMetrics`; the active workout
+shows *Activity numbers saved* in its snackbar for that token and acknowledges it from a `finally`, so a
+second save raises a new token while the first notice is showing, a stale acknowledgment cannot consume the
+newer one, and leaving the screen mid-snackbar does not replay the notice on return. A failed write still uses
+the existing error channel. Rejected: enabling the two already-correct disabled actions solely to show an
+error on tap, which would make a second validity state; and a toast after every action, which adds noise
 where the screen already answers.
 
 **What persists.** Activity duration and distance are columns on the existing activity session, written by an
-update. Repeating the save updates that row; it cannot add a session. Tests pin the save's repository call and
-the success signal, not a duplicate-row path.
+update. Repeating the save updates that row; it cannot add a session. Tests pin the save's repository call, the
+token per success and the token-checked acknowledgment, not a duplicate-row path.
 
 **Covered by** `NewExerciseDialogTest.addIsDisabled_untilANameIsTyped` (which also checks the reason appears
 and goes away), `CustomRangeDialogTest.missingAnEnd_saysWhyApplyIsHeld`,
-`ActiveWorkoutScreenTest.savingActivityNumbers_confirmsTheWrite` and
-`ActiveWorkoutViewModelTest.savingActivityMetrics_writesAndRaisesTheConfirmation`.
+`ActiveWorkoutScreenTest.savingActivityNumbers_confirmsTheWrite`,
+`ActiveWorkoutViewModelTest.savingActivityMetrics_writesAndRaisesTheConfirmation` and
+`ActiveWorkoutViewModelTest.aSecondActivitySave_keepsItsOwnConfirmation`.
 
 ## N414
 

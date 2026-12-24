@@ -113,7 +113,7 @@ fun ActiveWorkoutRoute(
     }
     val recoveryHold by viewModel.recoveryHold.collectAsStateWithLifecycle()
     val setWriteOutcome by viewModel.setWriteOutcome.collectAsStateWithLifecycle()
-    val activityMetricsSaved by viewModel.activityMetricsSaved.collectAsStateWithLifecycle()
+    val activityMetricsSavedToken by viewModel.activityMetricsSavedToken.collectAsStateWithLifecycle()
 
     ActiveWorkoutScreen(
         state = state,
@@ -122,7 +122,7 @@ fun ActiveWorkoutRoute(
         onSubstituteExercise = onSubstituteExercise,
         onSetActivity = viewModel::onSetActivity,
         onSetActivityMetrics = viewModel::onSetActivityMetrics,
-        activityMetricsSaved = activityMetricsSaved,
+        activityMetricsSavedToken = activityMetricsSavedToken,
         onDismissActivityMetricsNotice = viewModel::onActivityMetricsSavedShown,
         onLogSet = viewModel::onLogSet,
         onToggleSuperset = viewModel::onToggleSuperset,
@@ -301,19 +301,23 @@ fun ActiveWorkoutScreen(
     onSubstituteExercise: (String) -> Unit = {},
     /** Stores an activity's optional numbers (N293). */
     onSetActivityMetrics: (Int?, Long?) -> Unit = { _, _ -> },
-    /** True once an activity's numbers saved, so the screen can confirm the write (N413). */
-    activityMetricsSaved: Boolean = false,
-    onDismissActivityMetricsNotice: () -> Unit = {},
+    /** The token of the latest successful activity-number write; zero means nothing to confirm (N413). */
+    activityMetricsSavedToken: Int = 0,
+    onDismissActivityMetricsNotice: (Int) -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     val activitySavedText = stringResource(R.string.active_workout_activity_saved)
     val currentDismissActivityMetricsNotice by rememberUpdatedState(onDismissActivityMetricsNotice)
-    // N413: the activity's fields deliberately stay on screen after a save; the snackbar is the answer
-    // to the tap, and only a successful write raises it.
-    LaunchedEffect(activityMetricsSaved) {
-        if (activityMetricsSaved) {
+    // N413: the activity's fields deliberately stay on screen after a save; the snackbar answers each
+    // successful write. The token gives every save its own effect, and the finally acknowledges even when the
+    // screen leaves mid-snackbar so the next visit does not repeat a stale confirmation.
+    LaunchedEffect(activityMetricsSavedToken) {
+        val token = activityMetricsSavedToken
+        if (token == 0) return@LaunchedEffect
+        try {
             snackbarHostState.showSnackbar(activitySavedText)
-            currentDismissActivityMetricsNotice()
+        } finally {
+            currentDismissActivityMetricsNotice(token)
         }
     }
 

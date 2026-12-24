@@ -1847,9 +1847,11 @@ the rule; that one argues it.
 - **An empty form says why, and a saved form confirms the write in place** (N413). New movement's Add and the
   custom range's Apply were disabled on empty input without a sentence, so the tap read as a silent failure;
   each now carries its reason while the action stays held. A successful activity-number save leaves its fields
-  on screen, so the active workout shows one confirmation in its snackbar after the write succeeds; a failure
-  keeps the error channel. Rejected: a toast after every action, because only actions whose effect is not
-  visible in place need feedback. ([evidence](DECISIONS-EVIDENCE.md#n413))
+  on screen, so the active workout raises one confirmation per successful write in its snackbar; the
+  confirmation is acknowledged for the write it answered, so a second save while the first is showing is still
+  confirmed and leaving the screen does not repeat it. A failure keeps the error channel. Rejected: a toast
+  after every action, because only actions whose effect is not visible in place need feedback.
+  ([evidence](DECISIONS-EVIDENCE.md#n413))
 - **A tab root has no Up arrow** (B357). A root is where the tab goes; an arrow offers to go somewhere the
   lifter did not come from, and on these roots it called `popBackStack()` and went Home. The rule lives in
   `TabRootTopBar` so all four roots get it, while pushed screens keep their own back arrow.

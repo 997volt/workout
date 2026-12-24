@@ -444,9 +444,14 @@ class ActiveWorkoutViewModel @Inject constructor(
     private val setWrite = MutableStateFlow<SetWrite?>(null)
     val setWriteOutcome: StateFlow<SetWrite?> = setWrite.asStateFlow()
 
-    /** True once an activity's duration/distance saved, so the screen can confirm it (N413). */
-    private val _activityMetricsSaved = MutableStateFlow(false)
-    val activityMetricsSaved: StateFlow<Boolean> = _activityMetricsSaved.asStateFlow()
+    /**
+     * The token of the latest successful activity-number write, so each save answers its own tap (N413).
+     *
+     * Zero means there is no confirmation waiting; every success raises it, and the screen acknowledges the
+     * token it showed. A second save while the first notice is on screen therefore still raises a new token.
+     */
+    private val _activityMetricsSavedToken = MutableStateFlow(0)
+    val activityMetricsSavedToken: StateFlow<Int> = _activityMetricsSavedToken.asStateFlow()
 
     /**
      * Shared so the session is not queried once per downstream flow.
@@ -1791,7 +1796,7 @@ class ActiveWorkoutViewModel @Inject constructor(
                 is DataResult.Success -> {
                     lastError.value = null
                     // N413: the fields stay on screen, so the saved write needs a visible answer.
-                    _activityMetricsSaved.value = true
+                    _activityMetricsSavedToken.update { it + 1 }
                 }
 
                 is DataResult.Failure -> lastError.value = result.error
@@ -1799,9 +1804,14 @@ class ActiveWorkoutViewModel @Inject constructor(
         }
     }
 
-    /** The saved confirmation has been shown and may be raised again by the next write (N413). */
-    fun onActivityMetricsSavedShown() {
-        _activityMetricsSaved.value = false
+    /**
+     * The confirmation for [token] has been shown, so a later screen visit does not repeat it (N413).
+     *
+     * The token is checked because the screen can leave mid-snackbar and acknowledge an older write after a
+     * newer one has already raised its own token; the newer notice must survive that.
+     */
+    fun onActivityMetricsSavedShown(token: Int) {
+        _activityMetricsSavedToken.update { current -> if (current == token) 0 else current }
     }
 
     /** Dismisses the stall notice, which is what actually closes the screen (ROADMAP N305). */

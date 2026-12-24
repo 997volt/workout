@@ -441,7 +441,7 @@ class ActiveWorkoutViewModelTest {
     @Test
     fun savingActivityMetrics_writesAndRaisesTheConfirmation() = runTest(dispatcher) {
         // N413: the fields stay on screen, so the write has to answer the tap. A failed write answers
-        // through the error channel instead; this test pins the success signal and its one-shot reset.
+        // through the error channel instead; this test pins the success token and its one-shot reset.
         val repository = FakeWorkoutRepository().apply {
             sessions.value = WorkoutSession(
                 id = "s1",
@@ -457,10 +457,40 @@ class ActiveWorkoutViewModelTest {
         settle()
 
         assertEquals(45 * 60 to 2_500L, repository.lastActivityMetrics)
-        assertTrue(viewModel.activityMetricsSaved.value)
+        assertEquals(1, viewModel.activityMetricsSavedToken.value)
 
-        viewModel.onActivityMetricsSavedShown()
-        assertFalse(viewModel.activityMetricsSaved.value)
+        viewModel.onActivityMetricsSavedShown(1)
+        assertEquals(0, viewModel.activityMetricsSavedToken.value)
+    }
+
+    @Test
+    fun aSecondActivitySave_keepsItsOwnConfirmation() = runTest(dispatcher) {
+        // N413: a save while the first confirmation is still on screen raises a new token; acknowledging the
+        // older one must not consume it or the second write would be silent.
+        val repository = FakeWorkoutRepository().apply {
+            sessions.value = WorkoutSession(
+                id = "s1",
+                startedAt = FIXED_INSTANT,
+                activity = Activity.SWIMMING,
+            )
+        }
+        val viewModel = viewModelFor(repository)
+        observe(viewModel)
+        settle()
+
+        viewModel.onSetActivityMetrics(45 * 60, 2_500L)
+        settle()
+        val first = viewModel.activityMetricsSavedToken.value
+        viewModel.onSetActivityMetrics(50 * 60, 3_000L)
+        settle()
+
+        val second = viewModel.activityMetricsSavedToken.value
+        assertNotEquals(first, second)
+        viewModel.onActivityMetricsSavedShown(first)
+        assertEquals(second, viewModel.activityMetricsSavedToken.value)
+
+        viewModel.onActivityMetricsSavedShown(second)
+        assertEquals(0, viewModel.activityMetricsSavedToken.value)
     }
 
     @Test

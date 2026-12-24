@@ -53,8 +53,8 @@ id a 1.x commit names is still looked up by it. This file carries the current re
 - **Empty forms say why, and saved activity numbers say so** (N413). New movement's Add and the custom date
   range's Apply were disabled on empty input but gave no reason; they now show A name is required and Choose
   both dates to apply while they stay held. Saving an activity's duration or distance now confirms with
-  Activity numbers saved once the repository write succeeds, while a failed write keeps the existing error
-  path.
+  Activity numbers saved once the repository write succeeds; each successful save gets its own confirmation,
+  a later screen visit does not repeat it, and a failed write keeps the existing error path.
 
 - **An inherited primary muscle says Inherited** (N414). The exercise editor's unstated option read
   None · Adductors beside a literal Adductors option, while the read view resolved Adductors. It now reads
