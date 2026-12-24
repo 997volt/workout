@@ -115,7 +115,7 @@ class StatisticsScreenTest {
         state: StatisticsUiState = StatisticsUiState(
             isLoading = false,
             range = StatisticsRange(RangeKind.LAST_MONTH),
-            overview = StatisticsOverview(workouts = 12, volumeGrams = 96_000_000L, personalRecords = 4),
+            overview = StatisticsOverview(sessions = 12, volumeGrams = 96_000_000L, personalRecords = 4),
             series = series,
         ),
         onSelectRange: (StatisticsRange) -> Unit = {},
@@ -157,9 +157,10 @@ class StatisticsScreenTest {
     fun theThreeNumbers_areTheOverview() {
         setScreen()
 
-        composeTestRule.onNodeWithTag(TestTags.Statistics.OVERVIEW_WORKOUTS).assertExists()
+        composeTestRule.onNodeWithTag(TestTags.Statistics.OVERVIEW_SESSIONS).assertExists()
         composeTestRule.onNodeWithTag(TestTags.Statistics.OVERVIEW_VOLUME).assertExists()
         composeTestRule.onNodeWithTag(TestTags.Statistics.OVERVIEW_RECORDS).assertExists()
+        composeTestRule.onNodeWithText("SESSIONS").assertExists()
     }
 
     @Test
@@ -215,7 +216,7 @@ class StatisticsScreenTest {
         setScreen(
             state = StatisticsUiState(
                 isLoading = false,
-                overview = StatisticsOverview(workouts = 3, volumeGrams = 1_000L, personalRecords = null),
+                overview = StatisticsOverview(sessions = 3, volumeGrams = 1_000L, personalRecords = null),
             ),
         )
 
@@ -876,7 +877,7 @@ class StatisticsScreenTest {
 
         val chart = composeTestRule.onNodeWithTag(TestTags.Statistics.CHART)
             .getUnclippedBoundsInRoot().top
-        val overview = composeTestRule.onNodeWithTag(TestTags.Statistics.OVERVIEW_WORKOUTS)
+        val overview = composeTestRule.onNodeWithTag(TestTags.Statistics.OVERVIEW_SESSIONS)
             .getUnclippedBoundsInRoot().top
 
         assertThat(overview).isGreaterThan(chart)
@@ -1088,7 +1089,7 @@ class StatisticsScreenTest {
             .getUnclippedBoundsInRoot().top
         val targetRate = composeTestRule.onNodeWithTag(TestTags.Statistics.ENERGY)
             .getUnclippedBoundsInRoot().top
-        val overview = composeTestRule.onNodeWithTag(TestTags.Statistics.OVERVIEW_WORKOUTS)
+        val overview = composeTestRule.onNodeWithTag(TestTags.Statistics.OVERVIEW_SESSIONS)
             .getUnclippedBoundsInRoot().top
         val readings = composeTestRule.onNodeWithTag(TestTags.Statistics.READINGS_TOGGLE)
             .getUnclippedBoundsInRoot().top

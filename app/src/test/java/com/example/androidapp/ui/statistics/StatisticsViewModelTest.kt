@@ -99,7 +99,7 @@ class StatisticsViewModelTest {
     }
 
     @Test
-    fun theOverview_countsTheWorkoutsInTheRange() = runTest(dispatcher) {
+    fun theOverview_countsTheSessionsInTheRange() = runTest(dispatcher) {
         val viewModel = viewModel(
             range = StatisticsRange(RangeKind.LAST_7_DAYS),
             sessions = listOf(
@@ -114,7 +114,7 @@ class StatisticsViewModelTest {
         advanceUntilIdle()
 
         val overview = viewModel.uiState.value.overview
-        assertThat(overview.workouts).isEqualTo(2)
+        assertThat(overview.sessions).isEqualTo(2)
         assertThat(overview.volumeGrams).isEqualTo(15_000L)
         assertWithMessage("the record count comes from its own query").that(overview.personalRecords).isEqualTo(3)
     }

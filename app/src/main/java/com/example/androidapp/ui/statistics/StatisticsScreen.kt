@@ -514,9 +514,9 @@ private fun Overview(overview: StatisticsOverview) {
     AppCard {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Number(
-                labelRes = R.string.statistics_overview_workouts,
-                value = overview.workouts.toString(),
-                testTag = TestTags.Statistics.OVERVIEW_WORKOUTS,
+                labelRes = R.string.statistics_overview_sessions,
+                value = overview.sessions.toString(),
+                testTag = TestTags.Statistics.OVERVIEW_SESSIONS,
             )
             Number(
                 labelRes = R.string.statistics_overview_volume,

@@ -6,7 +6,7 @@ import com.example.androidapp.domain.model.WeightGoalKind
  * The Statistics screen's own tags (ROADMAP N35).
  */
 internal object StatisticsTags {
-    const val OVERVIEW_WORKOUTS = "statistics_overview_workouts"
+    const val OVERVIEW_SESSIONS = "statistics_overview_sessions"
     const val OVERVIEW_VOLUME = "statistics_overview_volume"
     const val OVERVIEW_RECORDS = "statistics_overview_records"
     const val METRIC = "statistics_metric"

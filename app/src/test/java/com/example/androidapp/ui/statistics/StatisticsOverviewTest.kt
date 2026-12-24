@@ -1,13 +1,14 @@
 package com.example.androidapp.ui.statistics
 
-import com.google.common.truth.Truth.assertThat
-import com.example.androidapp.domain.model.StatisticsRange
+import com.example.androidapp.domain.model.Activity
 import com.example.androidapp.domain.model.RangeKind
+import com.example.androidapp.domain.model.StatisticsRange
 import com.example.androidapp.domain.model.WorkoutSummary
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
-import org.junit.Test
 
 /** What the overview counts, and what it refuses to claim (ROADMAP N35). */
 class StatisticsOverviewTest {
@@ -16,7 +17,7 @@ class StatisticsOverviewTest {
     private val today = LocalDate.of(2026, 10, 2)
 
     @Test
-    fun itCountsTheWorkoutsInsideTheRange_andAddsTheirVolume() {
+    fun itCountsTheSessionsInsideTheRange_andAddsTheirVolume() {
         val overview = statisticsOverview(
             range = StatisticsRange(RangeKind.LAST_7_DAYS),
             today = today,
@@ -29,7 +30,7 @@ class StatisticsOverviewTest {
             zone = zone,
         )
 
-        assertThat(overview.workouts).isEqualTo(2)
+        assertThat(overview.sessions).isEqualTo(2)
         assertThat(overview.volumeGrams).isEqualTo(20_500_000L)
     }
 
@@ -47,7 +48,7 @@ class StatisticsOverviewTest {
             zone = zone,
         )
 
-        assertThat(overview.workouts).isEqualTo(1)
+        assertThat(overview.sessions).isEqualTo(1)
         assertThat(overview.volumeGrams).isEqualTo(1_000L)
     }
 
@@ -63,15 +64,33 @@ class StatisticsOverviewTest {
             zone = zone,
         )
 
-        assertThat(overview.workouts).isEqualTo(2)
+        assertThat(overview.sessions).isEqualTo(2)
         assertThat(overview.volumeGrams).isEqualTo(12_000L)
+    }
+
+    @Test
+    fun anActivityCountsAsASession_butAddsNoVolume() {
+        // N410: the tile is Sessions because it counts a run as well as a lift; only the lift has sets
+        // to add to the volume.
+        val overview = statisticsOverview(
+            range = StatisticsRange(RangeKind.ALL),
+            today = today,
+            sessions = listOf(
+                session(LocalDate.of(2026, 10, 1), volume = 7_000L),
+                session(LocalDate.of(2026, 10, 2), volume = 0L, activity = Activity.RUNNING),
+            ),
+            zone = zone,
+        )
+
+        assertThat(overview.sessions).isEqualTo(2)
+        assertThat(overview.volumeGrams).isEqualTo(7_000L)
     }
 
     @Test
     fun anEmptyRange_isZerosRatherThanNothing() {
         val overview = statisticsOverview(StatisticsRange(RangeKind.LAST_7_DAYS), today, emptyList(), zone)
 
-        assertThat(overview.workouts).isEqualTo(0)
+        assertThat(overview.sessions).isEqualTo(0)
         assertThat(overview.volumeGrams).isEqualTo(0L)
     }
 
@@ -99,14 +118,20 @@ class StatisticsOverviewTest {
         assertThat(overview.personalRecords).isEqualTo(4)
     }
 
-    private fun session(date: LocalDate, hour: Int = 12, volume: Long) = WorkoutSummary(
+    private fun session(
+        date: LocalDate,
+        hour: Int = 12,
+        volume: Long,
+        activity: Activity? = null,
+    ) = WorkoutSummary(
         id = "s-$date-$hour",
         startedAt = date.atTime(hour, 0).atZone(zone).toInstant(),
         finishedAt = date.atTime(hour, 30).atZone(zone).toInstant(),
-        exerciseCount = 1,
-        setCount = 3,
+        exerciseCount = if (activity == null) 1 else 0,
+        setCount = if (activity == null) 3 else 0,
         volumeGrams = volume,
         zoneOffsetMinutes = 0,
-        repeatableExerciseCount = 1,
+        repeatableExerciseCount = if (activity == null) 1 else 0,
+        activity = activity,
     )
 }
