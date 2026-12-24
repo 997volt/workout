@@ -975,8 +975,10 @@ the rule; that one argues it.
   split whose size never changes, so the menu is a group choice and then that group's list rather than one
   eighty-item column with headings — the headings said *which kind* of series a word was, which a group choice
   says better. **The twenty-four joint sites are one row**: they are a second question ("which site?") behind
-  *Joint pain*, at the workout level and the per-lift one, so both lists are their own series. A search still
+  *Joint pain by site*, at the workout level and the per-lift one, so both lists are their own series; each
+  group also keeps its overall *Joint pain* series, and the picker names the difference (N412). A search still
   reaches a site directly, because a filter that hid the thing typed is not a filter.
+  ([evidence](DECISIONS-EVIDENCE.md#n412))
 
 - **The series menu can be searched, the search reaches every group, and it matches the group's name too**
   (N198, B210). The menu is every series the registry holds, so a list of headings was never going to be short
@@ -1103,6 +1105,18 @@ the rule; that one argues it.
   all, and without the tap's write the next tap on that tab would read as a switch. `TabHighlight` holds it, saves
   it by name, and is asserted on its own, because rendering the host needs Hilt and every screen.
   ([evidence](DECISIONS-EVIDENCE.md#n223))
+
+- **Delete everything rebuilds the navigation graph** (B502, an exception to N223's saved stacks). Clearing
+  data removed the rows, but every tab's saved back stack still held screens naming them, so returning to
+  Workouts could render a deleted program. The shell now keys its `NavHostController` **and its `NavHost`** to
+  a generation and increments it after a successful clear: the rebuilt graph drops all saved tab stacks and
+  their ViewModels, lands on Workouts' home and shows the deletion notice from the shell itself. The host is
+  keyed with the controller because keying only the controller left the rebuilt entries visible but never
+  started; every screen sat at its initial loading state until the process restarted. Rejected: clearing each
+  tab with `clearBackStack` or `popUpTo`, which removed the Settings stack the clear was running on, or let
+  the Workouts root restore its saved children; a per-tab `restoreState = false` only hid that on one visit. This
+  is not an ordinary tab switch, so N223's preserved-stack rule still holds between switches.
+  ([evidence](DECISIONS-EVIDENCE.md#b502))
 
 - **The moving average's period counts readings, not days** (N40). A seven-day window for
   a lift trained twice a week would often average one reading, and a window that is
@@ -1753,10 +1767,18 @@ the rule; that one argues it.
 - **Trained-muscle counts are counts, not a target** (N289). The same credit rule as the plan balance (primary
   1, secondary 0.5, warm-ups excluded) is applied to logged working sets in a window; the result is shown as
   counts only. P2.8's balance warnings remain parked until a target exists to warn against.
-- **Statistics follows the app unit for exercise loads, not for body metrics** (N295, narrowing N64). A chart
-  whose values are grams of load should read in the unit the lifter chose; body weight and composition remain
-  metric-owned because they are not the exercise's load and a body series should not change when the lift changes.
-  The resolution happens in the metric entry at the screen, beside `LocalWeightUnit`, and storage stays grams.
+- **Every mass follows the chosen unit** (B500, amending N295). Settings promises the unit wherever a weight
+  is shown or typed; N295 kept body metrics metric-owned, but then a 75 kg weigh-in still read 75 in pound
+  mode while a lift read 44.1 lb. Measurements, goals, every mass metric, its target rate and the volume
+  overview now read the chosen unit and carry its label, and a pound goal is saved as whole grams. Body fat and
+  muscle percentages stay percentages; storage stays grams. Rejected: converting only workout loads, which
+  would make the setting a lie for bodyweight, the data it most obviously names.
+  ([evidence](DECISIONS-EVIDENCE.md#b500))
+- **The Statistics overview calls its total Sessions** (N410). The Workouts tile counted every finished
+  session, activities included, while History split the same rows into Workouts and Activities. The tile now
+  says *Sessions*; the count is unchanged, and History keeps the split. Rejected: adding an Activities tile
+  beside it, which would put a taxonomy where the overview states one total.
+  ([evidence](DECISIONS-EVIDENCE.md#n410))
 - **History search reaches notes and exercise names without per-row reads** (N288). The history projection
   carries a GROUP_CONCAT of the live exercise names and the session note; the pure filter searches those and
   says which extra field matched, so the row does not look as if the plan name explained the hit.
@@ -1819,6 +1841,12 @@ the rule; that one argues it.
 - **A disabled primary action must state its reason** (B368). A disabled Finish with no sentence is a silent
   dead end, so when no set can finish the session it is replaced by the same-slot reason, announced politely;
   Log set stays visible because its fields are right above it, with the missing value named below.
+- **An empty form says why, and a saved form confirms the write in place** (N413). New movement's Add and the
+  custom range's Apply were disabled on empty input without a sentence, so the tap read as a silent failure;
+  each now carries its reason while the action stays held. A successful activity-number save leaves its fields
+  on screen, so the active workout shows one confirmation in its snackbar after the write succeeds; a failure
+  keeps the error channel. Rejected: a toast after every action, because only actions whose effect is not
+  visible in place need feedback. ([evidence](DECISIONS-EVIDENCE.md#n413))
 - **A tab root has no Up arrow** (B357). A root is where the tab goes; an arrow offers to go somewhere the
   lifter did not come from, and on these roots it called `popBackStack()` and went Home. The rule lives in
   `TabRootTopBar` so all four roots get it, while pushed screens keep their own back arrow.
@@ -1970,22 +1998,19 @@ the rule; that one argues it.
   as the workout's is, and it goes with the exercise that owns the set, so an Undo can never outlive the
   block it would restore into. **The box sits at the scaffold's foot**, not over the list, so the block's
   *Add set* — the control the delete lives beside — is never covered.
-- **The active program rides the programs screen's bottom bar** (N92). The list is top-aligned and its only
-  foot clearance was the *New program* FAB, so with a single program the row to open sat under the app bar —
-  the least reachable place on a modern phone — while the action that makes *another* program was the thing
-  in reach. The **active** program is drawn as a card in the scaffold's own `bottomBar`, so it is fixed at
-  the foot and the list scrolls above it. **It is added to the list, never swapped with a row**: the list
-  stays the reference it is, every program in the authored order (P3.12), and the card is the one being
-  acted on. With several active programs it shows the first and the list carries the rest; with none there
-  is no card, so neither case is rearranged to suit the single-program one. The card repeats what the row
-  says — name, slot count, *In use* — because the two are the same fact read in two places rather than two
-  facts; it offers no *Use*, since activating the program it is already showing would do nothing.
-  **The FAB and the bar cannot collide**, which the scaffold settles by placing a floating action *above* a
-  bottom bar. Putting the button into the bar beside the card was rejected — the two would have to share a
-  row on the narrowest phones — and drawing the card *beside* the floating button was rejected too: it makes
-  the card's width a function of the button's label and the font scale, and a number that drifts hides
-  content rather than crowding it. The list keeps clearance for the button, now measured from one bar higher
-  than before.
+- **An active program is one row on Programs** (N411, reversing N92). N92 pinned the active program as a
+  card in the scaffold's bottom bar, so after *Use* the screen showed the same program twice — its row and an
+  unlabelled card, both reading *In use* — with nothing saying which was authoritative. The card is gone; the
+  program's own row carries the active state, and the list again keeps clearance only for the *New program*
+  FAB. Rejected: keeping the card with a heading or another purpose, because the list row already is the
+  program's entry and the card repeated its facts; and removing the state from the row, because the program
+  list is where a program is managed. ([evidence](DECISIONS-EVIDENCE.md#n411))
+- **The program editor is one scroll, header included** (B501). On a short window the weekly editor's header
+  filled the view while only the lazy slot list below scrolled, so a swipe begun on the header moved nothing
+  and the Due weekday row could not be reached. The page is now one vertical scroll, the slot list is an
+  ordinary column and the bottom inset is trailing space, so the weekday row is reachable from a swipe
+  anywhere. Rejected: keeping the lazy list and giving it weight, because the reported gesture began on the
+  header, which stayed outside whatever that list scrolled. ([evidence](DECISIONS-EVIDENCE.md#b501))
 - **Programs and Templates link to each other from their own bars** (N93). They are siblings — home's action
   row opens both (N42) — and the only path from one to the other was back home and in, which is a trip
   between two views of the same thing: a plan and the schedule that orders it. Each bar carries the entry,
@@ -2031,6 +2056,14 @@ the rule; that one argues it.
   row, which answers a question the form answers; and making a family's own list editable, which stays
   read-only (N117) and is the one hole this leaves — a wrong inherited list is fixed per movement or not at
   all. ([evidence](DECISIONS-EVIDENCE.md#n403))
+- **The unstated primary muscle says Inherited, and names what it reads** (N414). The edit form's null option
+  displayed *None · Adductors* beside the picker's literal *Adductors*, while the read view resolved
+  *Adductors*, so the form could not say whether the movement named a primary of its own. The option now says
+  *Inherited · Adductors* — the shared not-stated wording also covers movement pattern — and the inherited
+  option has its own tag because its label follows the family. The read view keeps resolving the effective
+  value; own-versus-inherited is stated in the form, as N403's rule already says. Rejected: showing only
+  *None*, which would hide the value used by volume and recovery, and removing the explicit *Adductors*
+  choice, which would leave no override. ([evidence](DECISIONS-EVIDENCE.md#n414))
 - **The movement pattern is a row's own when it states one, and its family's when it does not** (N96,
   amended by N103 and N110). Whether a family presses or hinges is the family's to decide, so the seed states it once
   on the category and no movement under it states one — but the **rule** is own-if-stated, the same one the

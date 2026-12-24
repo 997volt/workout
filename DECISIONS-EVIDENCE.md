@@ -3549,3 +3549,175 @@ carries while the range's ends stay; a target outside the range refuses the save
 field; an unmoved range saves with no stored target; lowering, raising or widening a range leaves an unstated
 target unstored) and `TemplateSetDraftSaverTest` (the field and whether it was touched survive a rotation);
 `TemplateRepositoryTest` refuses a current rep below or above its range at the write boundary.
+
+## B500
+
+**What was read.** The shell provides `LocalWeightUnit` from Settings, and N64's rule is that display follows the
+chosen unit while storage stays grams. `MetricEntry.withUnit` converted only `MetricGroup.EXERCISE`; the
+measurements list, detail and goal dialog read kilograms through `Weight.format` without asking the unit, and
+the goal form parsed pounds as kilograms. In the audit's pound setting, History read `44.1 lb × 8` while the
+same day's measurement read `Daily · 75`, the 70 kg goal read `70` and its dialog printed `kg`, the Weight
+average read `75` with `−0.487 kg per week`, and the Volume overview read `160` beside a series average of
+`352.7`. A goal typed in pounds also lost its fractional gram through `toLong()`.
+
+**What changed.** Every `MetricUnit.KILOGRAMS` entry now converts through `withUnit` and renders through one
+`valueText`; measurements, goals, the target rate and the overview read `LocalWeightUnit`, and each weight is
+shown with its unit. A pound goal rounds to grams rather than truncating, so 160 lb is 72 575 g. Percentages
+stay percentages and storage stays grams.
+
+**Why the setting's rule applies to the body too.** N295 kept body metrics metric-owned because they are not
+the lift's load. The audit made the cost plain: the setting promises it is used wherever a weight is shown, and
+the body is where a lifter reads one. A presentational setting cannot be half-presentational. Rejected: keep
+N295 and convert only workout loads, which leaves the same bare number meaning two different masses.
+
+**Covered by** `MetricRegistryTest.everyMass_followsTheAppUnit`,
+`MeasurementsScreenTest.aPoundSetting_isUsedByTheListDetailAndEditForm`,
+`MeasurementsScreenTest.aWeightTypedInPounds_isStoredInGrams`,
+`MeasurementsScreenTest.aWeightGoalInPounds_isReadAsPounds`,
+`StatisticsScreenTest.aPoundSetting_reachesTheWeightAverageAndTheVolumeOverview` and
+`StatisticsScreenTest.theWeightTargetRate_followsTheAppUnit`.
+
+## B501
+
+**What was read.** `ProgramEditorBody` was a plain `Column` and the only scroll was the `LazyColumn` of slots
+inside it, so the name field, Active program and Program kind chips sat outside the scroll. On a viewport of
+411 x 731 dp — 603 dp above the tab bar, the audit's window — the header filled the visible area and the slot
+list had almost no viewport. Swiping the header did nothing and the weekday rows of the first slots could not
+be reached. A `LazyColumn` with the remaining height did not change the reported gesture: the gesture started
+on the header, which no child scroll could see.
+
+**What changed.** The editor body is the vertical scroll; the slots are an ordinary `Column` inside it, with
+the bottom clearance added as trailing space. The weekday chips are reachable from a swipe anywhere, as they
+already were in One block.
+
+**Why the page and not the list.** Bounding the list's height only changes where the list scrolls, not whether a
+header swipe reaches a scroll. The regression test starts its swipe on `Active program`, so it fails before
+this change and passes after it. Rejected: keeping the lazy list and giving it weight, because that is the
+layout the audit's gesture did not reach. The draft's weekday and program-kind behaviour are unchanged.
+
+**Covered by** `ProgramEditorScreenTest.swipingTheWeeklyHeader_reachesTheWeekdayChips` at
+`w411dp-h603dp`; the test fails against the pre-fix page and passes with the page scroll. On the emulator the
+weekly editor was also scrolled from its top to the Training day chips.
+
+## B502
+
+**What was read.** `clearAllUserData` removes the database rows, but Navigation keeps each tab's saved back
+stack independent of the store. With a program's editor open in Workouts and Settings showing the clear
+outcome, the clear left the Workouts stack holding the program route; returning to Workouts could redraw a
+program that no longer existed. `WorkoutsHome` is the graph's start destination, which makes its saved root the
+one no per-route clear can safely remove.
+
+**What changed.** The shell owns the `NavHostController` and its `NavHost` because a successful clear now
+replaces both, keyed by a navigation-generation counter. The counter increments after the Settings clear
+outcome is acknowledged; the rebuilt graph drops every saved tab stack and ViewModel, starts at Workouts' home,
+and shows *Everything deleted* in the shell's own snackbar, which is outside the replaced content.
+
+**What was tried and rejected.** Clearing each tab's stack with `clearBackStack` or `popUpTo(start, inclusive)`
+was tried first: clearing `WorkoutsHome` while Settings was on the stack removed the Settings entry the clear
+was running on, and the alternative form let Workouts restore its own saved children. A per-tab
+`restoreState = false` hid the old stack only until the next normal visit. Then the controller was keyed alone
+and the emulator showed the rebuilt screens at their initial `Loading history…`/`Loading statistics…` state
+indefinitely; replacing the `NavHost` with the controller is what lets the new entries start. Only the rebuilt
+navigation is different from N223's ordinary tab switches, whose saved stacks still survive.
+
+**Covered by** the clear-outcome side in `DataTransferViewModelTest`
+(`clearingEverything_answersCleared_orTheFailure`, `aClearOutcome_outlivesTheViewModel`) and
+`ClearOutcomeEffectTest` (`aPublishedOutcome_isSaidOnce_andAcknowledged`,
+`theMessage_survivesARecreatedComposition`), and by an emulator check: the example *Full body, 3 days*
+program was inserted, its editor opened from Workouts, then Delete everything was confirmed. *Everything
+deleted* appeared, Workouts showed its loaded empty home rather than the editor, and Programs showed *No
+programs yet*. History and Statistics deep stacks were not separately replayed in that manual check; the host
+replacement covers them, and the interim controller-only build showed both of their roots loading until the
+process restarted.
+
+## N410
+
+**What was read.** The overview tile's field was named `workouts`, and the overview query counts every finished
+session; History's filter splits those sessions into Workouts and Activities by the session's activity marker.
+The audit's one strength session plus one running activity gave `WORKOUTS 2` in the overview and Workouts 1 /
+Activities 1 in History: the same word named two totals.
+
+**Why Sessions.** The tile's number is every finished session, so its label now says that. History is where the
+Workout/Activity distinction is a filter and already states it. Rejected: counting only workout sessions (the
+tile would stop being the overview's total), or adding a second Activities tile (a taxonomy in a one-total
+summary).
+
+**Covered by** `StatisticsOverviewTest.anActivityCountsAsASession_butAddsNoVolume` and the overview's count
+tests; `StatisticsScreenTest` asserts the overview's renamed tag and its visible `SESSIONS` label.
+
+## N411
+
+**What was read.** Programs had two readings of one active program: its list row and an `ActiveProgramCard` in
+the scaffold's `bottomBar`. Both carried the program name, slot count and *In use*, and the card offered no
+*Use* because the program was already active. The audit's one active program therefore appeared twice and the
+screen did not say which entry was authoritative.
+
+**Why the list row wins.** Programs is where a program is managed, so its active state belongs on that row;
+the pinned card was a duplicate answer to the same question. The card and its bar are removed, the row's *In
+use* state remains, and the *New program* FAB gets its list clearance back. Several active programs are
+allowed (P3.12), and each now has one labelled row. Rejected: keeping the card with a heading or another
+purpose, which would still duplicate the row; and removing the state from the row, which would hide which
+program is followed. N92's reach argument for the card gave way to one unambiguous entry.
+
+**Covered by** `ProgramsScreenTest.theActiveProgram_isLabelled_ratherThanOfferingToUseItself`,
+`ProgramsScreenTest.severalActivePrograms_areEachOneLabelledRow` and the existing use-action test.
+
+## N412
+
+**What was read.** A metric group's list held the overall `JOINT_PAIN` series and a site-picker row whose
+purpose is to open the twenty-four sites. Both rows used `statistics_metric_joint`, *Joint pain*, and the site
+picker's back row used the same word. The registry and the group split are deliberate: the overall series
+answers whether the session hurt, the site list answers where.
+
+**What changed.** The site-picker row says *Joint pain by site* and its back label says *← Joint pain by
+site*; the overall series keeps *Joint pain*. Rejected: removing either row, because they are different
+questions and different series; and adding *Per lift* to both labels, which the group chip already says and
+which would still leave two identical rows.
+
+**Covered by** `StatisticsScreenTest.theTwoJointPainRows_sayWhichOneIsBySite`, which opens the Per lift group
+and finds one *Joint pain* and one *Joint pain by site*.
+
+## N413
+
+**What was read.** Source inspection found the *Add* button was already `enabled = trimmed.isNotEmpty()` and
+the custom range's *Apply* already `enabled = ordered`; neither explained the disabled state, and the audit's
+taps on them produced no sentence. `Save activity numbers` wrote the session's duration and distance with no
+success state, and the fields remain on screen after the write, so the tap had nothing distinct to answer it.
+The N413 finding's "appears available" was an accurate description of how a disabled action reads without a
+reason, not a bug in the enabled state.
+
+**What changed.** The new-movement name field shows *A name is required.* while Add is held; the custom range
+shows *Choose both dates to apply.* unless both ends are set (or the start-after-end sentence when they are
+reversed). Activity metrics now raise a one-shot ViewModel signal only after `setActivityMetrics` succeeds;
+the active workout shows *Activity numbers saved* in its snackbar and acknowledges it. A failed write still
+uses the existing error channel. Rejected: enabling the two already-correct disabled actions solely to show
+an error on tap, which would make a second validity state; and a toast after every action, which adds noise
+where the screen already answers.
+
+**What persists.** Activity duration and distance are columns on the existing activity session, written by an
+update. Repeating the save updates that row; it cannot add a session. Tests pin the save's repository call and
+the success signal, not a duplicate-row path.
+
+**Covered by** `NewExerciseDialogTest.addIsDisabled_untilANameIsTyped` (which also checks the reason appears
+and goes away), `CustomRangeDialogTest.missingAnEnd_saysWhyApplyIsHeld`,
+`ActiveWorkoutScreenTest.savingActivityNumbers_confirmsTheWrite` and
+`ActiveWorkoutViewModelTest.savingActivityMetrics_writesAndRaisesTheConfirmation`.
+
+## N414
+
+**What was read.** The editor's unstated primary option was labelled by
+`exercise_detail_not_stated_inherits` — `None · %1$s` — with the value resolved from the nearest ancestor,
+while the read view showed the effective primary on its own. The picker offered that option beside the enum's
+literal *Adductors*, so a movement that inherited the family's muscle appeared to name none and the muscle at
+once.
+
+**What changed.** The same label now reads *Inherited · %1$s*; it is shared with movement pattern, which
+resolves the same way. The inherited primary option has its own `PRIMARY_INHERIT` tag because its text changes
+with the family, and the read view keeps stating the resolved value. Choosing the literal *Adductors* shows
+that value, and choosing the inherited option returns the inherited label. Rejected: showing only *None*,
+which hides the value used by muscle volume and the recovery gate, and removing the literal *Adductors*
+option, which would leave no override.
+
+**Covered by** `ExerciseDetailScreenTest.theEditor_callsTheInheritedPrimaryInherited_andNamesItsValue`, plus
+the existing detail-resolution tests (`aFiledMovement_namesItsFamily_andTakesTheMuscleFromIt` and
+`aMovementsTaxonomy_isResolvedFromItsCategory`).

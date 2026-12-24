@@ -13,6 +13,53 @@ repeated here.
 **1.0–1.18 live in [CHANGELOG-1.x.md](CHANGELOG-1.x.md)**, kept whole rather than deleted because the
 id a 1.x commit names is still looked up by it. This file carries the current release.
 
+## [Unreleased]
+
+### Fixed
+
+- **Every weight reads in the chosen unit** (B500). Settings promises the unit wherever a weight is shown or
+  typed, but switching to pounds was honoured by workout loads while body measurements, weight goals, body
+  metrics and the Statistics volume overview still printed kilograms. The chosen unit now reaches the
+  measurement list and detail, the goal and its target rate, every mass metric and the overview total; each
+  displayed weight carries its unit label, and a weight goal typed in pounds rounds to whole grams instead of
+  truncating. Body fat and muscle percentages stay percentages.
+
+- **The weekly program editor scrolls from its header** (B501). In Every week, the program editor was taller
+  than the screen but only the workout-slot list scrolled, so a swipe begun on the header moved nothing and the
+  Due weekday row could not be reached. The whole editor is now one vertical scroll, and its weekday row is
+  reachable from a swipe anywhere, as it already was in One block.
+
+- **Delete everything starts the app's screens over** (B502). The clear removed the records, but each tab's
+  navigation stack still held screens naming them; returning to Workouts could redisplay a deleted program's
+  Muscle balance screen. A successful clear now replaces the shell's navigation controller and rebuilds its
+  host, so every tab drops its saved stack and screen state, the rebuilt screens load normally, and the app
+  lands on Workouts' home with the deletion notice shown by the shell itself. A deleted program or session
+  can no longer render.
+
+- **The Statistics overview calls its total Sessions** (N410). The Workouts tile counted every finished
+  session while History split the same rows into Workouts and Activities, so the word was two totals. The
+  tile now says Sessions and still counts both; History's split is unchanged.
+
+- **An active program appears once on Programs** (N411). The pinned card above the tab bar repeated the same
+  active program as a row, with the same title and In use badge. The card is gone; the row's badge is the one
+  status, the New program button keeps its clearance, and several active programs each appear once. This
+  reverses N92's pinned-card rule.
+
+- **The joint-site picker says Joint pain by site** (N412). Each group showed an overall Joint pain series and
+  a row that opened the twenty-four joint sites, both named Joint pain. The site row and its back label now
+  say Joint pain by site, while the overall series keeps Joint pain.
+
+- **Empty forms say why, and saved activity numbers say so** (N413). New movement's Add and the custom date
+  range's Apply were disabled on empty input but gave no reason; they now show A name is required and Choose
+  both dates to apply while they stay held. Saving an activity's duration or distance now confirms with
+  Activity numbers saved once the repository write succeeds, while a failed write keeps the existing error
+  path.
+
+- **An inherited primary muscle says Inherited** (N414). The exercise editor's unstated option read
+  None · Adductors beside a literal Adductors option, while the read view resolved Adductors. It now reads
+  Inherited · Adductors (the shared wording also covers movement pattern); choosing Adductors explicitly
+  changes the field, and clearing it returns to the inherited label. The read view still resolves the value.
+
 ## [2.42] — 2026-12-15 (versionCode 64)
 
 ### Added
