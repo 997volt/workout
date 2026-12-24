@@ -60,6 +60,7 @@ import com.example.androidapp.ui.components.TestTags
 import com.example.androidapp.ui.components.dataErrorMessage
 import com.example.androidapp.ui.components.label
 import com.example.androidapp.ui.theme.TileAccent
+import com.example.androidapp.ui.transfer.ClearOutcomeEffect
 import com.example.androidapp.ui.transfer.DataTransferViewModel
 import com.example.androidapp.ui.transfer.rememberDataTransferActions
 import java.time.ZoneId
@@ -80,12 +81,6 @@ private const val CHOICES_PER_ROW = 5
 @Composable
 fun SettingsRoute(
     onOpenDiagnostics: () -> Unit,
-    /**
-     * A successful clear has emptied the store. The shell rebuilds the tabs' stacks so none can restore a
-     * deleted program or session, and shows the confirmation on the new screen (B502). The outcome is
-     * acknowledged before this runs, so the replacement composition cannot replay it.
-     */
-    onResetNavigation: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
     transferViewModel: DataTransferViewModel = hiltViewModel(),
@@ -97,9 +92,9 @@ fun SettingsRoute(
     val decrypting by transferViewModel.decrypting.collectAsStateWithLifecycle()
 
     // The data actions report into a snackbar and a held failure, the shape the home screen used
-    // before they moved (F7, F8). The clear runs in the ViewModel (B456), so its one-shot outcome is
-    // observed here rather than awaited by a composition scope a rotation would cancel.
-    // Saveable so a rotation after the clear (or another transfer) has answered still shows the
+    // before they moved (F7, F8). The clear runs in the ViewModel (B456); its success is the shell's to
+    // observe, because the clear outlives this screen (B502), and only a failure is said here.
+    // Saveable so a rotation after a transfer or a failed clear has answered still shows the
     // sentence (B456/N323): a String survives a Bundle; the DataError that produced it does not.
     var message by rememberSaveable { mutableStateOf<String?>(null) }
     val clearing by transferViewModel.clearing.collectAsStateWithLifecycle()
@@ -121,7 +116,7 @@ fun SettingsRoute(
     val storageText = stringResource(R.string.workout_error_storage)
     ClearOutcomeEffect(
         outcome = clearOutcome,
-        onClear = { transferViewModel.onClearOutcomeShown().also { onResetNavigation() } },
+        onClear = null,
         onFail = { message = dataErrorMessage(it, notFound = notFoundText, storage = storageText) },
         onAcknowledge = transferViewModel::onClearOutcomeShown,
     )

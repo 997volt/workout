@@ -1109,13 +1109,15 @@ the rule; that one argues it.
 - **Delete everything rebuilds the navigation graph** (B502, an exception to N223's saved stacks). Clearing
   data removed the rows, but every tab's saved back stack still held screens naming them, so returning to
   Workouts could render a deleted program. The shell now keys its `NavHostController` **and its `NavHost`** to
-  a generation and increments it after a successful clear: the rebuilt graph drops all saved tab stacks and
-  their ViewModels, lands on Workouts' home and shows the deletion notice from the shell itself. The host is
+  a generation and increments it from its own observation of a successful clear — not from the Settings screen
+  that started it, which the clear can outlive (B470) — the rebuilt graph drops all saved tab stacks and their
+  ViewModels, lands on Workouts' home and shows the deletion notice from the shell itself. The host is
   keyed with the controller because keying only the controller left the rebuilt entries visible but never
   started; every screen sat at its initial loading state until the process restarted. Rejected: clearing each
   tab with `clearBackStack` or `popUpTo`, which removed the Settings stack the clear was running on, or let
-  the Workouts root restore its saved children; a per-tab `restoreState = false` only hid that on one visit. This
-  is not an ordinary tab switch, so N223's preserved-stack rule still holds between switches.
+  the Workouts root restore its saved children; a per-tab `restoreState = false` only hid that on one visit,
+  and letting the Settings route own the reset deferred it whenever the clear finished after that screen was
+  left. This is not an ordinary tab switch, so N223's preserved-stack rule still holds between switches.
   ([evidence](DECISIONS-EVIDENCE.md#b502))
 
 - **The moving average's period counts readings, not days** (N40). A seven-day window for

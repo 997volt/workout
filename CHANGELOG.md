@@ -33,8 +33,9 @@ id a 1.x commit names is still looked up by it. This file carries the current re
   navigation stack still held screens naming them; returning to Workouts could redisplay a deleted program's
   Muscle balance screen. A successful clear now replaces the shell's navigation controller and rebuilds its
   host, so every tab drops its saved stack and screen state, the rebuilt screens load normally, and the app
-  lands on Workouts' home with the deletion notice shown by the shell itself. A deleted program or session
-  can no longer render.
+  lands on Workouts' home with the deletion notice shown by the shell itself. The shell observes the clear's
+  success itself, so a clear that finishes after the lifter has left Settings still resets every tab rather
+  than waiting for that screen to return. A deleted program or session can no longer render.
 
 - **The Statistics overview calls its total Sessions** (N410). The Workouts tile counted every finished
   session while History split the same rows into Workouts and Activities, so the word was two totals. The

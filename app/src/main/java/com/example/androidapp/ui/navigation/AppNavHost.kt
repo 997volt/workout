@@ -7,19 +7,15 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
@@ -29,7 +25,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.example.androidapp.R
 import com.example.androidapp.ui.HousekeepingViewModel
 import com.example.androidapp.ui.adherence.AdherenceRoute
 import com.example.androidapp.ui.components.HousekeepingAlert
@@ -60,7 +55,6 @@ import com.example.androidapp.ui.weekly.WeeklyReviewRoute
 import com.example.androidapp.ui.workout.ActiveWorkoutRoute
 import com.example.androidapp.ui.workout.ExercisePickerRoute
 import com.example.androidapp.ui.workout.PlanHandOff
-import kotlinx.coroutines.launch
 
 /**
  * The app's single navigation graph (ROADMAP F2, P1.2).
@@ -99,11 +93,9 @@ fun AppNavHost(
     val highlight = rememberSaveable(saver = TabHighlight.Saver) { TabHighlight() }
     LaunchedEffect(destination?.route) { highlight.onRoute(destination?.route) }
 
-    // B502: the rebuilt graph lands on Home. Its confirmation is the shell's, so it survives the Settings
-    // screen that was replaced by the reset.
-    val (shellSnackbarHost, onResetNavigation) = rememberShellClearNotice {
-        navigationGeneration++
-    }
+    // B502: success is observed above Settings because the clear can outlive that screen (B470); the notice
+    // survives the reset because its host sits outside the generation-keyed NavHost.
+    val shellSnackbarHost = rememberShellClearHost(onResetNavigation = { navigationGeneration++ })
 
     // The unit every weight is read in, provided once here rather than threaded through every
     // screen between this and the field that shows a number (ROADMAP N64).
@@ -160,7 +152,7 @@ fun AppNavHost(
                         .padding(bottom = bottom)
                         .consumeWindowInsets(WindowInsets.navigationBars),
                 ) {
-                    homeDestinations(navController, onResetNavigation)
+                    homeDestinations(navController)
                     workoutDestinations(navController)
                     templateDestinations(navController)
                     programDestinations(navController)
@@ -168,23 +160,6 @@ fun AppNavHost(
                 }
             }
         }
-    }
-}
-
-/**
- * The shell's clear notice and reset action (B502).
- *
- * The Snackbar host sits outside the generation-keyed NavHost, so the notice survives the rebuild. The
- * reset runs before the message is queued so the new graph is what the lifter sees behind it.
- */
-@Composable
-private fun rememberShellClearNotice(onReset: () -> Unit): Pair<SnackbarHostState, () -> Unit> {
-    val host = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val message = stringResource(R.string.clear_done)
-    return host to {
-        onReset()
-        scope.launch { host.showSnackbar(message) }
     }
 }
 
@@ -234,10 +209,7 @@ private fun NavHostController.openDeloadConfirm(
 }
 
 /** Home, the exercise library, one exercise's detail, and the app's settings. */
-private fun NavGraphBuilder.homeDestinations(
-    navController: NavHostController,
-    onResetNavigation: () -> Unit,
-) {
+private fun NavGraphBuilder.homeDestinations(navController: NavHostController) {
     composable<Measurements> { entry ->
         MeasurementsRoute(
             onBack = { navController.popBackStack() },
@@ -256,7 +228,6 @@ private fun NavGraphBuilder.homeDestinations(
     composable<Settings> {
         SettingsRoute(
             onOpenDiagnostics = { navController.navigate(Diagnostics) },
-            onResetNavigation = onResetNavigation,
         )
     }
 

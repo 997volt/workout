@@ -3608,27 +3608,40 @@ program that no longer existed. `WorkoutsHome` is the graph's start destination,
 one no per-route clear can safely remove.
 
 **What changed.** The shell owns the `NavHostController` and its `NavHost` because a successful clear now
-replaces both, keyed by a navigation-generation counter. The counter increments after the Settings clear
-outcome is acknowledged; the rebuilt graph drops every saved tab stack and ViewModel, starts at Workouts' home,
-and shows *Everything deleted* in the shell's own snackbar, which is outside the replaced content.
+replaces both, keyed by a navigation-generation counter. The shell observes the clear's outcome through its own
+`ShellClearViewModel`; the counter increments from that success handler, not from the Settings screen that
+started the clear. The rebuilt graph drops every saved tab stack and ViewModel, starts at Workouts' home, and
+shows *Everything deleted* in the shell's own snackbar, which is outside the replaced content and remembers
+the notice across a rotation. Failure stays with Settings, whose message names the error.
 
 **What was tried and rejected.** Clearing each tab's stack with `clearBackStack` or `popUpTo(start, inclusive)`
 was tried first: clearing `WorkoutsHome` while Settings was on the stack removed the Settings entry the clear
 was running on, and the alternative form let Workouts restore its own saved children. A per-tab
 `restoreState = false` hid the old stack only until the next normal visit. Then the controller was keyed alone
 and the emulator showed the rebuilt screens at their initial `Loading history…`/`Loading statistics…` state
-indefinitely; replacing the `NavHost` with the controller is what lets the new entries start. Only the rebuilt
+indefinitely; replacing the `NavHost` with the controller is what lets the new entries start. The first reset
+wiring also let the Settings route drive the reset; because the clear runs under `NonCancellable` and its
+outcome is app-scoped (B470), a lifter who switched tabs while it was writing would have the success land with
+no Settings composition to observe it, leaving the other tabs' saved stacks restorable until Settings was
+opened again. The shell now owns success so that the reset cannot wait for a screen the clear can outlive; the
+effect's nullable handlers keep a non-owner from acknowledging an outcome it does not handle. Only the rebuilt
 navigation is different from N223's ordinary tab switches, whose saved stacks still survive.
 
 **Covered by** the clear-outcome side in `DataTransferViewModelTest`
-(`clearingEverything_answersCleared_orTheFailure`, `aClearOutcome_outlivesTheViewModel`) and
-`ClearOutcomeEffectTest` (`aPublishedOutcome_isSaidOnce_andAcknowledged`,
-`theMessage_survivesARecreatedComposition`), and by an emulator check: the example *Full body, 3 days*
+(`clearingEverything_answersCleared_orTheFailure`, `aClearOutcome_outlivesTheViewModel`),
+`ShellClearViewModelTest` (`aClearThatOutlivesSettings_isSeenAndAcknowledgedByTheShell`),
+`ShellClearNoticeTest` (`aClearedOutcome_resetsOnce_andIsSaidWithoutSettings`,
+`theNotice_isKeptOnRecreation_withoutResettingAgain`), and `ClearOutcomeEffectTest`
+(`aClearedOutcome_isSaidOnce_andAcknowledged`,
+`aClearedOutcome_leftForTheShell_isNotAcknowledgedBySettings`,
+`aFailedOutcome_leftForSettings_isNotAcknowledgedByTheShell`,
+`theFailureMessage_survivesARecreatedComposition`), and by an emulator check: the example *Full body, 3 days*
 program was inserted, its editor opened from Workouts, then Delete everything was confirmed. *Everything
 deleted* appeared, Workouts showed its loaded empty home rather than the editor, and Programs showed *No
 programs yet*. History and Statistics deep stacks were not separately replayed in that manual check; the host
 replacement covers them, and the interim controller-only build showed both of their roots loading until the
-process restarted.
+process restarted. The shell-effect tests mount no Settings route, so they pin the success path that a Settings
+observer would miss.
 
 ## N410
 
